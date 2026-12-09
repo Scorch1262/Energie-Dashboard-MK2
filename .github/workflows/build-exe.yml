@@ -1,0 +1,112 @@
+name: Build Windows EXE
+
+# Läuft bei jedem Push und manuell. Ein Release wird nur angelegt,
+# wenn es für die Versionsnummer aus app.py (APP_VERSION) noch keinen Tag gibt.
+# Ohne bestandene Tests (inkl. aller Sicherheitstests der Solar-Steuerung) wird keine exe gebaut.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: Energie-Dashboard-MK2
+  PYINSTALLER: "pyinstaller==6.22.3"
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Einheitentests (Energiefluss, Tarife, Wärmepumpe, Solar-Sicherheit, Lastspitzen)
+        run: python -m unittest tests.test_energie_fluss tests.test_wp_werte tests.test_wp_konfig tests.test_solar_sicherheit tests.test_solar_lastspitze -v
+      - name: Wärmepumpe Ende-zu-Ende (Programm + K40-Simulator + MQTT)
+        run: python -m unittest tests.test_wp_ende_zu_ende -v
+      - name: Solar Integration (Programm + Wechselrichter-Simulator, Steuerung und Sperrfälle)
+        run: python -m unittest tests.test_solar_integration -v
+      - name: Gesamttest (alle Bereiche + Messstellen per MQTT + Import)
+        run: python -m unittest tests.test_energie_gesamt -v
+
+  build:
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Version auslesen
+        id: ver
+        shell: bash
+        run: |
+          VER=$(python -c "import re;print(re.search(r'APP_VERSION\s*=\s*\"([^\"]+)\"', open('app.py', encoding='utf-8').read()).group(1))")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if git rev-parse "v$VER" >/dev/null 2>&1; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Version: $VER"
+
+      - name: PyInstaller installieren
+        run: python -m pip install --upgrade pip "${{ env.PYINSTALLER }}"
+
+      - name: EXE bauen
+        run: >
+          pyinstaller --noconfirm --clean --onefile --console
+          --name ${{ env.APP_NAME }}
+          --icon icon.ico
+          --collect-submodules wp
+          --collect-submodules solar
+          --collect-submodules energie
+          app.py
+
+      - name: Kurztest der exe
+        shell: bash
+        run: ./dist/${{ env.APP_NAME }}.exe --version
+
+      - name: Paket zusammenstellen
+        shell: bash
+        run: |
+          PKG="${APP_NAME}-v${{ steps.ver.outputs.version }}-windows"
+          mkdir -p "out/$PKG/daten" "out/$PKG/tools/linux" "out/$PKG/tools/openwrt" "out/$PKG/docs"
+          cp "dist/${APP_NAME}.exe" "out/$PKG/"
+          cp README.md CHANGELOG.md config.beispiel.json "out/$PKG/"
+          cp tools/huawei_simulator.py tools/k40_simulator.py tools/mini_broker.py tools/messstellen_simulator.py "out/$PKG/tools/"
+          cp tools/linux/*.service "out/$PKG/tools/linux/"
+          cp tools/openwrt/energie-dashboard "out/$PKG/tools/openwrt/"
+          cp docs/*.png "out/$PKG/docs/"
+          printf 'Hier legt das Programm seine Daten ab:\r\n- protokoll.log     Protokoll aller Bereiche\r\n- energie\\          Tagesbilanzen (tage.json) und Verlauf der Energie-Uebersicht\r\n- solar\\            Verlauf, Statistik, Zustand von Smart-Laden und Lastspitzen\r\n- waermepumpe\\      Verlauf, Tageszaehler, erkannte Werte\r\n\r\nDaten der bisherigen Programme koennen vor dem ersten Start in die Unterordner\r\nsolar bzw. waermepumpe kopiert werden (gleiche Dateinamen).\r\n' > "out/$PKG/daten/LIESMICH.txt"
+          cd out && 7z a "../$PKG.zip" "$PKG" > /dev/null
+          echo "PKG=$PKG" >> "$GITHUB_ENV"
+
+      - name: Artefakt hochladen
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.PKG }}
+          path: ${{ env.PKG }}.zip
+
+      - name: Release anlegen
+        if: steps.ver.outputs.release == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: ${{ env.APP_NAME }} v${{ steps.ver.outputs.version }}
+          files: ${{ env.PKG }}.zip
+          generate_release_notes: true

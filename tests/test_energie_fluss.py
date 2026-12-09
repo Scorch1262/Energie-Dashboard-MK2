@@ -1,0 +1,213 @@
+"""Einheitentests: Energiefluss, Tarife, Messstellen, Bilanz (nur Standardbibliothek, kein Netzwerk)."""
+
+import os
+import random
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from energie import fluss, messstellen, tarife  # noqa: E402
+from energie.bilanz import Bilanz, summieren  # noqa: E402
+
+
+def summen(m):
+    q, s = {}, {}
+    for quelle, ziele in m.items():
+        for senke, w in ziele.items():
+            q[quelle] = q.get(quelle, 0) + w
+            s[senke] = s.get(senke, 0) + w
+    return q, s
+
+
+class Fluss(unittest.TestCase):
+    def test_pv_deckt_alles(self):
+        r = fluss.berechnen(dict(pv=6000, akku=1500, wr=4300, huawei_netz=1800, wp_innen=300, wp_aussen=1500,
+                                 unter=[{"id": "wohnung1", "zweig": "haus", "w": 800}]))
+        m = r["matrix"]
+        self.assertEqual(set(m), {"pv"})
+        self.assertAlmostEqual(m["pv"]["akku"], 1500)
+        self.assertAlmostEqual(m["pv"]["wohnung1"], 800)
+        self.assertAlmostEqual(m["pv"]["haushalt"], 1700)
+        self.assertAlmostEqual(r["werte"]["netz"], 0)
+        self.assertEqual(r["werte"]["autarkie_pct"], 100)
+
+    def test_kaskade_netz_zuerst_in_die_wp(self):
+        # Haushaltszweig gibt 500 W ab, WP braucht 2000 W -> 1500 W aus dem Netz, alles WP-Tarif
+        r = fluss.berechnen(dict(pv=2600, akku=0, wr=2500, huawei_netz=500, wp_innen=200, wp_aussen=1800))
+        q, s = summen(r["matrix"])
+        self.assertAlmostEqual(r["quellen"]["netz_wp"], 1500)
+        self.assertAlmostEqual(r["quellen"]["netz_haus"], 0)
+        self.assertAlmostEqual(s["wp_innen"] + s["wp_aussen"], 2000)
+        self.assertAlmostEqual(r["matrix"]["pv"]["wp_innen"] + r["matrix"]["pv"]["wp_aussen"], 500)
+
+    def test_netzladung_des_speichers_gehoert_zum_haushaltstarif(self):
+        r = fluss.berechnen(dict(pv=0, akku=3000, wr=-3100, huawei_netz=-3500, wp_innen=40, wp_aussen=0))
+        m = r["matrix"]
+        self.assertAlmostEqual(m["netz_haus"]["akku"], 3000)
+        self.assertAlmostEqual(m["netz_haus"]["haushalt"], 400)
+        self.assertAlmostEqual(m["netz_wp"]["wp_innen"], 40)
+        self.assertAlmostEqual(r["werte"]["verluste"], 100)
+
+    def test_einspeisung_nie_aus_dem_netz(self):
+        r = fluss.berechnen(dict(pv=8000, akku=0, wr=7800, huawei_netz=7000, wp_innen=50, wp_aussen=0, netz_z1=-6950))
+        self.assertNotIn("einspeisung", r["matrix"].get("netz_haus", {}))
+        self.assertAlmostEqual(r["matrix"]["pv"]["einspeisung"], 6950)
+
+    def test_z2_als_ersatz_fuer_shellys(self):
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-300, wp_z2=2500))
+        self.assertEqual(r["herkunft"]["wp"], "Zähler des WP-Zweigs")
+        self.assertAlmostEqual(r["senken"]["wp"], 2500)
+        self.assertAlmostEqual(r["werte"]["netz"], 2800)
+
+    def test_ohne_wechselrichter_shelly_ersatz(self):
+        r = fluss.berechnen(dict(solar_shelly=1500, wp_innen=100, wp_aussen=900, netz_z1=200))
+        self.assertIn("Shelly", r["herkunft"]["solar"])
+        self.assertAlmostEqual(r["werte"]["haus"], 700)
+
+    def test_unterzaehler_hinter_wp_zaehler(self):
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-500, wp_innen=100, wp_aussen=1000,
+                                 unter=[{"id": "ladepunkt1", "zweig": "wp", "w": 11000}]))
+        self.assertAlmostEqual(r["matrix"]["netz_wp"]["ladepunkt1"], 11000)
+        self.assertAlmostEqual(r["quellen"]["netz_haus"], 500)
+
+    def test_nichts_bekannt(self):
+        r = fluss.berechnen({})
+        self.assertFalse(r["vollstaendig"])
+        self.assertEqual(r["matrix"], {})
+
+    def test_zufall_bilanz_stimmt_immer(self):
+        rnd = random.Random(7)
+        for _ in range(20000):
+            pv = rnd.choice([0, rnd.uniform(0, 12000)])
+            akku = rnd.uniform(-5000, 5000)
+            wr = pv - akku - rnd.uniform(0, 300) if rnd.random() < 0.8 else rnd.uniform(-5000, 9000)
+            e = dict(pv=pv, akku=akku, wr=wr, huawei_netz=rnd.uniform(-8000, 8000),
+                     wp_innen=rnd.choice([None, rnd.uniform(-20, 4000)]), wp_aussen=rnd.choice([None, rnd.uniform(0, 4000)]),
+                     wp_z2=rnd.choice([None, rnd.uniform(0, 6000)]), wp_gateway=rnd.choice([None, rnd.uniform(0, 5000)]),
+                     netz_z1=rnd.choice([None, rnd.uniform(-9000, 9000)]),
+                     unter=[{"id": u, "zweig": rnd.choice(["haus", "wp"]), "w": rnd.choice([None, rnd.uniform(0, 3000)])}
+                            for u in ("wohnung1", "ladepunkt1") if rnd.random() < 0.5])
+            r = fluss.berechnen(e)
+            m = r["matrix"]
+            for qq, ziele in m.items():
+                for ss, w in ziele.items():
+                    self.assertGreaterEqual(w, 0, (qq, ss, e))
+                    self.assertNotEqual((qq, ss), ("netz_haus", "einspeisung"))
+                    self.assertNotEqual((qq, ss), ("netz_wp", "einspeisung"))
+                    self.assertNotEqual((qq, ss), ("netz_wp", "akku"))
+            q, s = summen(m)
+            # Quellen = Senken (bis auf Rundung)
+            self.assertAlmostEqual(sum(q.values()), sum(s.values()), delta=2.0)
+            # WP-Tarif nie mehr als der WP-Zweig
+            wp_senken = sum(w for k, w in s.items() if k in ("wp", "wp_innen", "wp_aussen", "wohnung1", "ladepunkt1")
+                            and any(u["id"] == k and u["zweig"] == "wp" for u in e["unter"]) or k in ("wp", "wp_innen", "wp_aussen"))
+            self.assertLessEqual(q.get("netz_wp", 0), wp_senken + 2.0, e)
+            # Netz-Bezug = Summe beider Tarife
+            self.assertAlmostEqual(r["quellen"]["netz_haus"] + r["quellen"]["netz_wp"], r["werte"]["bezug"], delta=0.5)
+
+    def test_anteile(self):
+        a = fluss.anteile({"pv": {"wp": 400}, "netz_wp": {"wp": 600}}, "wp")
+        self.assertEqual(a, {"pv": 40.0, "netz_wp": 60.0})
+
+
+class Tarife(unittest.TestCase):
+    def test_standard(self):
+        t, f = tarife.pruefen(None)
+        self.assertEqual(f, [])
+        self.assertTrue(t["haus"]["laedt_speicher"])
+
+    def test_dynamischer_preis(self):
+        t, _ = tarife.pruefen({"haus": {"aufschlag_ct": 20, "mwst_pct": 19}})
+        p, q = tarife.preis(t["haus"], 0, lambda ts: 100.0)       # 100 €/MWh = 10 ct
+        self.assertEqual(q, "boerse")
+        self.assertAlmostEqual(p, 35.7)
+        p, q = tarife.preis(t["haus"], 0, lambda ts: None)
+        self.assertEqual(q, "ersatz")
+
+    def test_namen_und_fehler(self):
+        t, f = tarife.pruefen({"haus": {"name": "Tibber"}, "wp": {"name": "", "art": "xyz", "mqtt_topic": "a/#"}})
+        self.assertEqual(t["haus"]["name"], "Tibber")
+        self.assertEqual(t["wp"]["name"], "Wärmepumpe")
+        self.assertEqual(t["wp"]["art"], "dynamisch")
+        self.assertTrue(f)
+
+    def test_mqtt_preis(self):
+        t, _ = tarife.pruefen({"wp": {"art": "mqtt", "mqtt_topic": "tibber/preis"}})
+        self.assertEqual(tarife.preis(t["wp"], 0, None, lambda: 23.4), (23.4, "mqtt"))
+        self.assertEqual(tarife.preis(t["wp"], 0, None, lambda: None)[1], "ersatz")
+
+    def test_wp_vertrag_laedt_nie_speicher(self):
+        t, _ = tarife.pruefen({"wp": {"laedt_speicher": True}})
+        self.assertFalse(t["wp"]["laedt_speicher"])
+
+
+class Messstellen(unittest.TestCase):
+    def test_pruefen(self):
+        m, f = messstellen.pruefen({"z1": {"rolle": "wp"}, "z2": {"rolle": "wp"}, "wp_innen": {"topic": "a/#"}})
+        self.assertTrue(f)
+        self.assertEqual(m["wp_innen"]["topic"], "")
+        self.assertNotEqual(m["z1"]["rolle"], m["z2"]["rolle"])
+
+    def test_zahl_lesen(self):
+        self.assertEqual(messstellen.zahl_lesen(b"-426"), -426)
+        self.assertEqual(messstellen.zahl_lesen(b'{"E320":{"Power":12}}', "E320.Power"), 12)
+        with self.assertRaises(ValueError):
+            messstellen.zahl_lesen(b'{"a":1}')
+        with self.assertRaises(ValueError):
+            messstellen.zahl_lesen(b"nan")
+
+    def test_messwerte_und_alter(self):
+        cfg = {"messstellen": messstellen.pruefen({"wp_innen": {"topic": "s/Power"}})[0],
+               "heizung": messstellen.DEFAULT_HEIZUNG, "tarife": tarife.pruefen(None)[0]}
+        mw = messstellen.Messwerte(lambda: cfg)
+        self.assertIn("s/Power", mw.topics())
+        self.assertIn("homematic/#", mw.topics())
+        mw.on_message("s/Power", b"1234.5")
+        self.assertEqual(mw.wert("wp_innen", 60), 1234.5)
+        mw.on_message("s/Power", b"kaputt")           # unbrauchbar -> Zeitstempel bleibt
+        self.assertEqual(mw.wert("wp_innen", 60), 1234.5)
+        self.assertTrue(mw.roh("wp_innen")["fehler"])
+        mw.werte["wp_innen"]["zeit"] -= 120
+        self.assertIsNone(mw.wert("wp_innen", 60))
+
+    def test_heizung_json_und_einzeln(self):
+        h = messstellen.Heizung()
+        h.nachricht("homematic", "homematic/keller/fbh/json",
+                    b'{"name":"FBH","raum":"Keller","bad/ventil":40,"bad/ventiltemperatur":27.5,"ventil_3":10,"rssi_geraet":-60}')
+        h.nachricht("homematic", "homematic/keller/thermo/json", b'{"name":"Thermo","temperatur":21}')
+        h.nachricht("homematic", "homematic/og/fal/kueche/ventil", b"55")
+        s = h.snapshot({"homematic/keller/fbh|bad": "Badezimmer"})
+        self.assertEqual(len(s), 2)
+        fbh = [g for g in s if g["name"] == "FBH"][0]
+        self.assertEqual([z["name"] for z in fbh["zonen"]], ["Kanal 3", "Badezimmer"])
+        self.assertEqual(fbh["mittel"], 25.0)
+        og = [g for g in s if g["topic"] == "homematic/og/fal"][0]
+        self.assertEqual(og["zonen"][0]["ventil"], 55)
+
+
+class BilanzTest(unittest.TestCase):
+    def test_buchen_kosten_und_summe(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = Bilanz(os.path.join(d, "tage.json"))
+            m = {"netz_haus": {"haushalt": 1000}, "netz_wp": {"wp_aussen": 2000}, "pv": {"einspeisung": 500, "haushalt": 300}}
+            jetzt = time.time()
+            b.buchen(jetzt, 3600, m, {"haus": 30.0, "wp": 20.0}, 8.0, lambda s: "wp" if s.startswith("wp") else "haus")
+            t = b.tag(time.strftime("%Y-%m-%d", time.localtime(jetzt)))
+            self.assertAlmostEqual(t["kosten"]["haus"], 0.30)
+            self.assertAlmostEqual(t["kosten"]["wp"], 0.40)
+            self.assertAlmostEqual(t["erloes"], 0.04)
+            self.assertAlmostEqual(t["v"]["haushalt"], 0.09)
+            b.zaehlerstand(jetzt, "z1", 100.0, 50.0)
+            b.zaehlerstand(jetzt, "z1", 101.5, 50.2)
+            b.speichern()
+            b2 = Bilanz(os.path.join(d, "tage.json"))
+            s = summieren([x for _k, x in b2.tage_liste()])
+            self.assertAlmostEqual(s["z"]["z1"]["bezug"], 1.5)
+            self.assertAlmostEqual(s["netz"]["wp"], 2000)
+
+
+if __name__ == "__main__":
+    unittest.main()

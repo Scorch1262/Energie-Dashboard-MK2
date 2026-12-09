@@ -1,0 +1,53 @@
+# Übergabe – Energie-Dashboard-MK2
+
+Technische Notizen für die Weiterentwicklung. Nutzerdoku siehe `README.md`.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `app.py` | `APP_VERSION`, gemeinsame Konfiguration (`DEFAULT_CONFIG`, `validate`, eine `config.json`), Protokoll (Queue-Thread, `daten/protokoll.log`), Webserver mit Routing, Energie-APIs, Import, Windows (QuickEdit, Standby, Beenden-Handler), Watchdog |
+| `solar/app_solar.py` | ehem. `app.py` des Huawei-Solar-Dashboards v1.5.3 als Bereich (Handler, Steuerung, Smart, Lastspitzen, MQTT-Auswahl) |
+| `wp/app_wp.py` | ehem. `app.py` des Bosch-WP-Dashboards v1.1.0 als Bereich |
+| `solar/*`, `wp/*` | unverändert übernommen; nur `webui.py` angepasst (Platzhalter `__BEREICHE__`, Broker-/Port-Felder ausgeblendet, Hinweise) |
+| `energie/messstellen.py` | Messstellen-Definition, Prüfung, `Messwerte` (MQTT-Empfang, Alter), `Heizung` (HmIP-Bridge) |
+| `energie/fluss.py` | Energiefluss – reine Funktion `berechnen(eingaenge)` |
+| `energie/tarife.py` | Verträge, Prüfung, Preis je Zeitpunkt, Preiskurve |
+| `energie/bilanz.py` | Tagesbilanzen (`tage.json`), `summieren`, Verlauf 48 h |
+| `energie/dienst.py` | Thread „Energie“ (Takt 2 s): Eingänge sammeln → Fluss → buchen → Verlauf → MQTT |
+| `energie/suche.py` | Topic-Suche (eigene kurze Verbindung, `#`) |
+| `energie/webui.py` | Hauptseite; CSS wird aus `solar/webui.py` übernommen, damit alles gleich aussieht |
+
+## Bereiche im Hauptprogramm
+
+- Jeder Bereich behält seine **Einstellungs-„Ansicht“** in der alten Form (`{"web", "gateway", "mqtt"}` bzw. `{"web", "wechselrichter", …}`). `ansicht(master)` baut sie aus der gemeinsamen Konfiguration, `abschnitt(cfg, master)` schreibt zurück. Broker (`host`, `port`, `benutzer`, `passwort`), `client_id` (+`-solar`/`-wp`), `web.port` und `system` kommen immer aus dem Hauptprogramm; Speichern aus einem Bereich kann sie nicht ändern. `mqtt.aktiv` der Ansicht = Broker aktiv UND `abschnitt.mqtt.senden`.
+- Nach Änderungen der gemeinsamen Einstellungen ruft `app.py` `master_geaendert()` der Bereiche auf (Ansicht neu, MQTT neu verbinden). Nach einem Import `neu_laden()`.
+- **Webserver**: `/solar/…` und `/wp/…` werden an den Handler des Bereichs „ausgeliehen“ (`Handler._ausleihen`: Instanz per `__new__`, `__dict__` der Verbindung übernehmen, Pfad ohne Präfix). Die Seiten nutzen relative URLs (`api/data`), deshalb funktionieren sie unverändert unter dem Präfix. `/solar` → 301 auf `/solar/`.
+- CSRF: Hauptprogramm und Solar verlangen `Content-Type: application/json` und passenden `Origin`; Wärmepumpe wie bisher nur `Origin`.
+- Drei MQTT-Verbindungen zum selben Broker: Solar (Senden + Verbraucher-Sensoren für Lastspitzen), Wärmepumpe (nur Senden), Energie (Senden + alle Messstellen, `homematic/#`). Die bisherigen Topics `huawei_solar/…` und `bosch_wp/…` bleiben gleich.
+
+## Energiefluss (`energie/fluss.py`)
+
+- Vorrang der Quellen: WP = Shelly innen+außen → Zähler WP-Zweig → einer der Shellys → Gateway. Solar = Wechselrichter (Modbus) → Shelly Solaranlage. Netz = Zähler Rolle „netz“ → WP-Zweig − Huawei-Zähler → WP-Zweig + Zähler „haus“.
+- Haushalt per Bilanz `wr + netz − wp_zweig`. Negativ → 0, der fehlende Rest erscheint als Quelle „unbekannt“; überzählige Quellen als Senke „differenz“; beides als `abweichung`.
+- Kaskade: `netz_wp = min(wp_zweig, bezug)`, Rest `netz_haus`. Danach Prioritäten (siehe Docstring). Innerhalb der Zweige anteilige Aufteilung auf Unterzähler/Shellys.
+- Test `test_zufall_bilanz_stimmt_immer` (20 000 Fälle): keine negativen Flüsse, Quellen = Senken, Netz speist nie ein, WP-Tarif nie mehr als WP-Zweig.
+
+## Bilanz
+
+- Buchung je Takt (`dt ≤ 30 s`, größere Lücken werden nicht gebucht). Je Tag: `e` (Wh je `quelle>senke`), `k` (€ Netzkosten je Senke), `v` (€ vermieden), `netz`, `kosten`, `einsp_wh`, `erloes`, `preis_sum` (für Ø-Preis), `z` (Zählerstände `b0/b/e0/e`).
+- Speichern alle 5 min und beim Beenden/Schließen des Fensters.
+
+## Entscheidungen
+
+- Port **8100** (8000, 8080–8083, 8085–8099, 5000–5003 belegt; 8084/8095 der Vorgänger sind während des Umstiegs evtl. noch belegt).
+- Bereichsoberflächen werden nicht neu geschrieben, sondern eingebettet – die getesteten Sicherheitsabläufe bleiben unangetastet.
+- Import setzt Solar-Steuerung immer in den sicheren Zustand (gesperrt, Probebetrieb) und verlangt die aktuelle PIN, wenn eine gesetzt ist.
+- Ein leerer Vertragsname wird abgelehnt (kein stilles Zurücksetzen).
+
+## Offen / nicht am echten Gerät geprüft
+
+- Getestet mit Huawei- und K40-Simulator, Mini-Broker, Messstellen-Simulator und im Browser (Desktop, iPhone-Größe). Echte Geräte standen nicht zur Verfügung.
+- Vorzeichen des Shelly an der Solaranlage (Faktor ggf. −1; die Seite weist darauf hin).
+- Rollen von Z1/Z2 im echten Zählerschrank (Standard: Z1 Netzanschluss, Z2 Wärmepumpe).
+- Abrechnung der Netzbetreiber bei Messkonzept 8 kann von der augenblicksgenauen Kaskaden-Rechnung abweichen.

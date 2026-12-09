@@ -1,0 +1,46 @@
+{
+  "web": {"port": 8100, "titel": "Energie"},
+  "mqtt": {"aktiv": true, "host": "192.168.200.10", "port": 1883, "benutzer": "", "passwort": "",
+           "client_id": "energie-dashboard"},
+  "system": {"standby_verhindern": true},
+  "energie": {
+    "mqtt": {"senden": true, "basis_topic": "energie", "retain": true, "nur_aenderungen": false,
+             "erzwingen_s": 60, "json_topic": false, "intervall_s": 10, "ausgeschlossen": []},
+    "max_alter_s": 60,
+    "messstellen": {
+      "wp_innen": {"name": "Wärmepumpe innen", "aktiv": true, "topic": "shellypmminig3-xxxxxxxxxxxx/Power", "json_pfad": "", "faktor": 1},
+      "wp_aussen": {"name": "Wärmepumpe außen", "aktiv": true, "topic": "shelly3em63g3-xxxxxxxxxxxx/Power", "json_pfad": "", "faktor": 1},
+      "solar": {"name": "Solaranlage inkl. Speicher", "aktiv": true, "topic": "shelly3em63g3-yyyyyyyyyyyy/Power", "json_pfad": "", "faktor": 1},
+      "z1": {"name": "Zähler Z1", "aktiv": true, "rolle": "netz", "topic": "/Keller/Schaltschrank/Z1/power", "json_pfad": "", "faktor": 1,
+             "bezug_topic": "/Keller/Schaltschrank/Z1/e_in", "bezug_pfad": "",
+             "einsp_topic": "/Keller/Schaltschrank/Z1/e_out", "einsp_pfad": "", "zaehler_faktor": 1},
+      "z2": {"name": "Zähler Z2", "aktiv": true, "rolle": "wp", "topic": "/Keller/Schaltschrank/Z2/power", "json_pfad": "", "faktor": 1,
+             "bezug_topic": "/Keller/Schaltschrank/Z2/e_in", "bezug_pfad": "",
+             "einsp_topic": "/Keller/Schaltschrank/Z2/e_out", "einsp_pfad": "", "zaehler_faktor": 1},
+      "wohnung1": {"name": "Wohnung 1", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
+      "wohnung2": {"name": "Wohnung 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
+      "ladepunkt1": {"name": "E-Auto Ladepunkt 1", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
+      "ladepunkt2": {"name": "E-Auto Ladepunkt 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"}
+    },
+    "heizung": {"aktiv": true, "basis_topic": "homematic", "namen": {}},
+    "tarife": {
+      "haus": {"name": "Tibber", "art": "dynamisch", "aufschlag_ct": 18.0, "mwst_pct": 19, "fest_ct": 30.0,
+               "grundpreis_eur_monat": 0, "mqtt_topic": "", "mqtt_pfad": "", "mqtt_faktor": 1, "laedt_speicher": true},
+      "wp": {"name": "SimplyGreen", "art": "dynamisch", "aufschlag_ct": 12.0, "mwst_pct": 19, "fest_ct": 25.0,
+             "grundpreis_eur_monat": 0, "mqtt_topic": "", "mqtt_pfad": "", "mqtt_faktor": 1, "laedt_speicher": false},
+      "einspeisung_ct": 7.94
+    }
+  },
+  "solar": {
+    "titel": "Solaranlage",
+    "wechselrichter": {"host": "192.168.200.50", "port": 502, "unit_id": 1, "intervall_s": 10, "timeout_s": 15,
+                       "verbindungs_pause_s": 1.5},
+    "mqtt": {"senden": true, "basis_topic": "huawei_solar", "retain": true, "nur_aenderungen": false,
+             "erzwingen_s": 60, "json_topic": true, "ausgeschlossen": []}
+  },
+  "waermepumpe": {
+    "titel": "Wärmepumpe",
+    "gateway": {"host": "192.168.200.40", "client_name": "Bosch-WP-Dashboard", "intervall_s": 30, "langsam_s": 120},
+    "mqtt": {"senden": true, "basis_topic": "bosch_wp", "retain": true, "json_topic": false}
+  }
+}
