@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, urlparse
 
 from energie import messstellen as MS
 from energie import tarife as TF
+from energie.bilanz import summieren
 from energie.dienst import EnergieDienst
 from energie.icons import ICONS
 from energie.suche import topics_suchen
@@ -38,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 CONFIG_VERSION = 1
 
 
@@ -552,6 +553,28 @@ def bilanz_daten(art):
                                                                   {k.split(">")[1] for k in b["e"]}})
 
 
+def monate_daten(n=13):
+    """Je Monat: Netzbezug, Arbeitspreis, Grundpreis (anteilig nach erfassten Tagen) je Vertrag."""
+    tf = get_energie()["tarife"]
+    mon = {}
+    for key, t in dienst.bilanz.tage_liste(800):
+        mon.setdefault(key[:7], []).append(t)
+    out = []
+    for m in sorted(mon)[-n:]:
+        s = summieren(mon[m])
+        tarife_m = {}
+        for tid in TF.TARIF_IDS:
+            kwh = s["netz"][tid] / 1000.0
+            arbeit = s["kosten"][tid]
+            grund = TF.grundpreis_tag(tf[tid]) * s["tage"]
+            tarife_m[tid] = {"name": tf[tid]["name"], "kwh": round(kwh, 3), "arbeit": round(arbeit, 2),
+                             "grund": round(grund, 2), "summe": round(arbeit + grund, 2),
+                             "mittel_ct": round(arbeit / kwh * 100, 2) if kwh > 0.001 else None}
+        out.append({"monat": m, "tage": s["tage"], "tarife": tarife_m, "einsp_kwh": round(s["einsp_wh"] / 1000, 3),
+                    "erloes": round(s["erloes"], 2), "zaehler": s["z"]})
+    return out
+
+
 def tage_daten(n):
     out = []
     for key, t in dienst.bilanz.tage_liste(n):
@@ -618,12 +641,16 @@ class Handler(BaseHTTPRequestHandler):
     def _ausleihen(self, cls, prefix):
         """Anfrage an einen Bereich weiterreichen (dessen Handler mit dieser Verbindung)."""
         obj = cls.__new__(cls)
-        obj.__dict__.update(self.__dict__)
+        # Verbindung übernehmen, aber NICHT den Kopfzeilen-Puffer: sonst teilen sich beide
+        # dieselbe Liste und die Kopfzeilen dieser Antwort landen bei der nächsten Anfrage
+        # auf derselben Keep-Alive-Verbindung noch einmal vor deren Antwort.
+        obj.__dict__.update({k: v for k, v in self.__dict__.items() if k != "_headers_buffer"})
         obj.path = self.path[len(prefix):] or "/"
         try:
             getattr(obj, "do_" + self.command)()
         finally:
             self.close_connection = obj.close_connection
+            self.__dict__.pop("_headers_buffer", None)
 
     def _bereich(self):
         p = urlparse(self.path).path
@@ -684,6 +711,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 n = 31
             return self._send(200, {"tage": tage_daten(n)})
+        if p == "/api/monate":
+            try:
+                n = max(1, min(60, int(q.get("n", ["13"])[0])))
+            except ValueError:
+                n = 13
+            return self._send(200, {"monate": monate_daten(n)})
         if p == "/api/preise":
             return self._send(200, preise_daten())
         if p == "/api/config":

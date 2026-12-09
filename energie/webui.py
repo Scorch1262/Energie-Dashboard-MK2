@@ -8,12 +8,13 @@ _CSS = _SOLAR_PAGE.split("<style>", 1)[1].split("</style>", 1)[0]
 
 # Bereichs-Umschalter oben auf jeder Seite (Energie · Solar · Wärmepumpe)
 BEREICHE_NAV = """<style>
-.bereiche{flex-basis:100%;order:-1;display:flex;gap:6px;align-items:center;margin:0 0 2px;flex-wrap:wrap}
-.bereiche a{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
-  border:1px solid var(--line);background:var(--bg2);padding:4px 10px;display:flex;align-items:center;gap:7px;text-decoration:none}
+.bereiche{flex-basis:100%;order:-1;display:flex;gap:8px;align-items:center;margin:0 0 6px;flex-wrap:wrap}
+.bereiche a{font-family:var(--mono);font-size:13.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;
+  border:1px solid var(--line2);background:var(--bg2);padding:10px 20px;min-height:44px;display:flex;align-items:center;gap:10px;text-decoration:none}
 .bereiche a:hover{color:var(--txt);border-color:var(--line2)}
 .bereiche a.on{color:var(--amber);border-color:rgba(245,165,36,.55);background:rgba(245,165,36,.08)}
-.bereiche a i{font-style:normal;font-size:12px}
+.bereiche a i{font-style:normal;font-size:17px}
+@media (max-width:600px){.bereiche{gap:6px}.bereiche a{flex:1;justify-content:center;padding:10px 8px;font-size:12px;letter-spacing:.08em}}
 </style>
 <nav class="bereiche"><a href="/" data-b="energie"><i>&#9670;</i>Energie</a><a href="/solar/" data-b="solar"><i>&#9728;</i>Solar</a><a href="/wp/" data-b="wp"><i>&#9832;</i>W&auml;rmepumpe</a></nav>
 """
@@ -174,6 +175,12 @@ __BEREICHE__
     <div class="legend" id="lgP" style="padding-top:10px"></div>
     <div class="pb" style="padding-top:0"><div class="chartwrap"><canvas id="cvP"></canvas><div class="tip" id="tipP"></div></div></div>
   </div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Monate je Anbieter</b><span class="r"><span class="seg" id="moMode"><button data-m="kwh" class="on">Bezug kWh</button><button data-m="eur">Kosten €</button></span></span></div>
+    <div class="legend" id="lgM" style="padding-top:10px"></div>
+    <div class="pb" style="padding-top:0"><div class="chartwrap" style="height:240px"><canvas id="cvM"></canvas><div class="tip" id="tipM"></div></div>
+      <div style="overflow-x:auto;margin-top:12px"><table class="tbl" id="moTab"></table></div>
+      <div class="note">Netzbezug je Vertrag nach dem Kaskadenprinzip, Arbeitspreis = Bezug × Preis im Augenblick des Bezugs (aus den Vertragsangaben errechnet), Grundpreis anteilig nach erfassten Tagen mit dem aktuell eingestellten Grundpreis. Die Rechnung des Anbieters kann leicht abweichen.</div></div>
+  </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Stromverträge</b><span class="r">Namen und Preise</span></div><div class="pb">
     <div class="ctl" id="tForm"></div>
     <div class="form" style="margin-top:14px">
@@ -321,7 +328,7 @@ function onView(){ if(VIEW==='ov'){ loadVerlauf(); } if(VIEW==='vb'){ loadBilanz
 
 // ---------- Daten ----------
 async function poll(){
-  try{ const r=await fetch('api/data',{cache:'no-store'}); const erst=!D; D=await r.json(); render(); if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(CFG){ msBuild(); tBuild(); } } }
+  try{ const r=await fetch('api/data',{cache:'no-store'}); const erst=!D; D=await r.json(); render(); if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(MON) drawMonate(); if(CFG){ msBuild(); tBuild(); } } }
   catch(e){ showBanner('Keine Verbindung zum Programm …'); }
 }
 function showBanner(t){ const b=$('banner'); b.innerHTML=t||''; b.style.display=t?'block':'none'; }
@@ -397,11 +404,20 @@ function sankey(el,M,fmt){
 function node(x,y,r,lab,val,col,on){ return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="${r}" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="${y-6}">${esc(lab)}</text><text class="nv" x="${x}" y="${y+12}">${esc(val)}</text></g>`; }
 function meter(x,y,lab,sub){ return `<g class="meter"><rect x="${x-30}" y="${y-15}" width="60" height="30"/><text x="${x}" y="${y-1}">${esc(lab)}</text><text x="${x}" y="${y+10}" style="font-size:8.5px">${esc(sub||'')}</text></g>`; }
 function flow(d,col,w,rev){ const on=Math.abs(w||0)>20; return `<path class="ln" d="${d}"/><path class="fl${on?' on':''}${rev?' rev':''}" d="${d}" style="stroke:${col}"/>`; }
+function zNode(x,zid,lab,ersatz,col,rolle){
+  // Zähler als Knoten: Messwert des Zählers, sonst berechneter Wert (≈)
+  let v=null, txt='–', unter='';
+  const m=zid&&D.messstellen?D.messstellen[zid]:null; const w=m&&m.werte?m.werte[zid]:null;
+  if(w&&w.v!=null&&w.frisch){ v=w.v; txt=pws(Math.abs(v)); unter=v>20?'Bezug':v<-20?'Einspeisung':''; }
+  else if(ersatz!=null){ v=ersatz; txt='≈'+pws(Math.abs(ersatz)); unter='berechnet'; }
+  const on=Math.abs(v||0)>20;
+  return `<g class="node${on?' act':''}"><circle cx="${x}" cy="90" r="32" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="82">${esc(lab)}</text><text class="nv" x="${x}" y="98" style="font-size:11.5px">${esc(txt)}</text></g>`+
+    `<text class="sk-v" x="${x}" y="138" text-anchor="middle" style="font-size:10px">${esc(rolle+(unter?' · '+unter:''))}</text>`; }
 function renderSchema(){
   const F=D.fluss; const svg=$('schema'); if(!F){ svg.innerHTML=''; return; }
   const w=F.werte, s=F.senken, R=D.rollen||{};
   const netz=w.netz||0, wp=w.wp||0, hz=(w.netz==null?null:netz-wp), wr=w.wr, ak=w.akku||0;
-  const zWp=R.z2==='wp'?'Z2':R.z1==='wp'?'Z1':'WP-Zähler', zN=R.z1==='netz'?'Z1':R.z2==='netz'?'Z2':'Zähler';
+  const zWp=R.z2==='wp'?'Z2':R.z1==='wp'?'Z1':'WP-Z.', zN=R.z1==='netz'?'Z1':R.z2==='netz'?'Z2':'ZÄHLER';
   const split=s.wp_innen!=null||s.wp_aussen!=null;
   const cons=['haushalt',...UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]!=='wp')];
   const wpUnter=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]==='wp');
@@ -421,9 +437,9 @@ function renderSchema(){
   cons.forEach((k,i)=>{ g+=flow(`M300,300 C420,300 470,${ys[i]} 594,${ys[i]}`, SF[k], s[k], false); });
   // Knoten
   g+=node(70,90,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
-  g+=meter(190,90,zN,netz>20?'Bezug':netz<-20?'Einspeisung':'');
+  g+=zNode(185,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
   g+=`<circle class="jn" cx="300" cy="90" r="5"/>`;
-  g+=meter(420,90,zWp,'Wärmepumpe');
+  g+=zNode(430,R.z2==='wp'?'z2':R.z1==='wp'?'z1':null,zWp,wp,'#f472b6','Wärmepumpe');
   g+=node(570,90,34,'WÄRMEPUMPE',pws(wp),'#fb923c',wp>20);
   wpAll.forEach((k,i)=>{ const y=wpAll.length===1?90:40+i*(110/Math.max(1,wpAll.length-1));
     g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="728" cy="${y}" r="26" style="${(s[k]||0)>20?'stroke:'+(SF[k]||'#fb923c'):''}"/><text class="nv" x="728" y="${y+5}" style="font-size:11px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="760" y="${y+4}">${esc(sName(k))}</text>`; });
@@ -576,7 +592,23 @@ function drawTage(){
 // ---------- Kosten ----------
 let PREISE=null, KH=null, KM=null;
 async function loadPreise(){ try{ const r=await fetch('api/preise',{cache:'no-store'}); PREISE=await r.json(); drawPreise(); renderKarten(); }catch(e){} }
-async function loadKosten(){ try{ const [a,b]=await Promise.all([fetch('api/bilanz?zeitraum=heute',{cache:'no-store'}),fetch('api/bilanz?zeitraum=monat',{cache:'no-store'})]); KH=await a.json(); KM=await b.json(); renderKarten(); }catch(e){} }
+let MON=null, moMode='kwh';
+document.querySelectorAll('#moMode button').forEach(b=>b.onclick=()=>{ moMode=b.dataset.m; document.querySelectorAll('#moMode button').forEach(x=>x.classList.toggle('on',x===b)); drawMonate(); });
+async function loadMonate(){ try{ const r=await fetch('api/monate?n=13',{cache:'no-store'}); MON=(await r.json()).monate; drawMonate(); }catch(e){} }
+function monatLang(m){ const n=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']; return n[+m.slice(5)-1]+' '+m.slice(0,4); }
+function drawMonate(){
+  if(!MON) return; const labels=MON.map(m=>monatLang(m.monat).slice(0,3)+' '+m.monat.slice(2,4));
+  const stacks=[['haus','#60a5fa'],['wp','#f472b6']].map(([t,c])=>({n:tName(t),c,v:MON.map(m=>moMode==='kwh'?m.tarife[t].kwh:m.tarife[t].summe)}));
+  $('lgM').innerHTML=stacks.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
+  barChart($('cvM'),$('tipM'),{labels,stacks,titel:MON.map(m=>monatLang(m.monat)),fmt:moMode==='kwh'?(v=>nf(v,v<10?2:0)+' kWh'):(v=>nf(v,2)+' €')});
+  const th=t=>`<th>${esc(tName(t))} kWh</th><th>Arbeit</th><th>Grund</th><th>Summe</th><th>Ø ct</th>`;
+  const td=x=>`<td>${nf(x.kwh,1)}</td><td>${nf(x.arbeit,2)} €</td><td>${nf(x.grund,2)} €</td><td><b>${nf(x.summe,2)} €</b></td><td>${x.mittel_ct==null?'–':nf(x.mittel_ct,1)}</td>`;
+  const rows=[...MON].reverse().map(m=>`<tr><td class="l">${esc(monatLang(m.monat))} <span class="small">${m.tage} T.</span></td>${td(m.tarife.haus)}${td(m.tarife.wp)}<td>${nf(m.tarife.haus.summe+m.tarife.wp.summe,2)} €</td><td>${nf(m.einsp_kwh,1)} kWh · ${nf(m.erloes,2)} €</td></tr>`);
+  const sum=k=>MON.reduce((a,m)=>a+m.tarife.haus[k]+m.tarife.wp[k],0);
+  $('moTab').innerHTML=`<tr><th>Monat</th>${th('haus')}${th('wp')}<th>Gesamt</th><th>Einspeisung</th></tr>`+(rows.join('')||'<tr><td colspan="13" class="t">Noch keine Monate erfasst.</td></tr>')
+    +(MON.length>1?`<tr><td class="l"><b>Summe</b></td><td colspan="10"></td><td><b>${nf(sum('summe'),2)} €</b></td><td></td></tr>`:'');
+}
+async function loadKosten(){ loadMonate(); try{ const [a,b]=await Promise.all([fetch('api/bilanz?zeitraum=heute',{cache:'no-store'}),fetch('api/bilanz?zeitraum=monat',{cache:'no-store'})]); KH=await a.json(); KM=await b.json(); renderKarten(); }catch(e){} }
 function tagStat(kurve){ if(!PREISE||!kurve) return null; const a=PREISE.von, e=a+86400; const v=kurve.filter(x=>x[0]<e&&x[1]>a).map(x=>x[2]); if(!v.length) return null; return {min:Math.min(...v),max:Math.max(...v),mittel:v.reduce((s,x)=>s+x,0)/v.length}; }
 function renderKarten(){
   if(!D) return; const out=[];
@@ -748,7 +780,7 @@ setInterval(poll,3000);
 setInterval(()=>{ if(VIEW==='ov') loadVerlauf(); if(VIEW==='vb'){ loadBilanz(); loadTage(); } if(VIEW==='ko'){ loadKosten(); } },60000);
 setInterval(()=>{ if(VIEW==='ko') loadPreise(); },300000);
 setInterval(()=>{ if(VIEW==='set') loadLog(); },5000);
-window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='vb') drawTage(); if(VIEW==='ko') drawPreise(); });
+window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='vb') drawTage(); if(VIEW==='ko'){ drawPreise(); drawMonate(); } });
 </script>
 </body>
 </html>

@@ -245,6 +245,12 @@ class EnergieDienst(threading.Thread):
                     verbr[z] = verbr.get(z, 0.0) + v
             for z, v in verbr.items():
                 items.append((f"heute/verbrauch_{z}_kwh", round(v / 1000, 3)))
+        mo = self.monat_summe()
+        tf = c["tarife"]
+        for tid, name in (("haus", "haushalt"), ("wp", "waermepumpe")):
+            grund = tarife.grundpreis_tag(tf[tid]) * mo["tage"]
+            items += [(f"monat/bezug_{name}_kwh", round(mo["netz"][tid] / 1000, 3)),
+                      (f"monat/kosten_{name}_eur", round(mo["kosten"][tid] + grund, 2))]
         return items
 
     def mqtt_senden(self, r):
@@ -258,6 +264,19 @@ class EnergieDienst(threading.Thread):
         if c["json_topic"] and "json" not in aus:
             items.append(("json", json.dumps({k: v for k, v in items}, ensure_ascii=False, separators=(",", ":"))))
         self.mqtt.publish_values(items)
+
+    def monat_summe(self):
+        """Laufender Monat (nur Summen, ohne alle Tage zu kopieren)."""
+        pre = time.strftime("%Y-%m")
+        out = {"netz": {"haus": 0.0, "wp": 0.0}, "kosten": {"haus": 0.0, "wp": 0.0}, "tage": 0}
+        with self.bilanz.lock:
+            for k, t in self.bilanz.tage.items():
+                if k.startswith(pre):
+                    out["tage"] += 1
+                    for tid in ("haus", "wp"):
+                        out["netz"][tid] += t["netz"][tid]
+                        out["kosten"][tid] += t["kosten"][tid]
+        return out
 
     # ------------------------------------------------------------------ Auswertungen für die Webseite
     def zeitraum(self, art):

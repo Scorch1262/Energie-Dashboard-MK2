@@ -6,7 +6,7 @@
 - **Wärmepumpe** – Bosch über die *K 40 RF Local API* des Connect-Key, nur lesend. Alle Funktionen des Bosch-WP-Dashboards: Erkennung, alle Werte, Anlagenschema, Arbeitszahlen/JAZ, Token-Verwaltung, MQTT-Auswahl je Wert.
 - **Messstellen per MQTT** – Shelly an Wärmepumpe innen, Wärmepumpe außen und Solaranlage inkl. Speicher, Zähler **Z1** und **Z2** (Messkonzept 8) mit IR-Auslesemodul, Fußbodenheizung (Homematic IP über die HmIP-MQTT-Bridge). Vorbereitet: Unterzähler der **zwei Wohnungen** und **zwei E-Auto-Ladepunkte**.
 - **Energiefluss** – wohin welcher Strom fließt und in welchem Bereich was verbraucht wird: Sankey-Diagramm „woher → wohin“, Anlagenschema mit Zählerkaskade, Herkunft je Bereich (PV / Speicher / Netz je Vertrag).
-- **Zwei dynamische Stromverträge** mit eigenen Namen (z. B. „Tibber“ für den Haushalt, „SimplyGreen“ für die Wärmepumpe), Preisverlauf heute/morgen, Kosten je Vertrag und je Bereich, Einspeiseerlös, vermiedene Kosten.
+- **Zwei dynamische Stromverträge** mit eigenen Namen (z. B. „Tibber“ für den Haushalt, „SimplyGreen“ für die Wärmepumpe), Preisverlauf heute/morgen, Kosten je Vertrag und je Bereich, **Monatsübersicht je Anbieter** (bezogene kWh und errechnete Kosten), Einspeiseerlös, vermiedene Kosten.
 
 Nur Python-Standardbibliothek – läuft als Windows-exe, unter Linux, auf dem Raspberry Pi und auf OpenWrt-Routern (z. B. GL.iNet Brume 2).
 
@@ -33,7 +33,7 @@ Oben auf jeder Seite schaltet die Leiste **Energie · Solar · Wärmepumpe** zwi
 
 | Seite | Inhalt |
 |---|---|
-| **Energie** `/` | Übersicht (Energiefluss, Anlagenschema, Bereiche, Verlauf), Verbrauch (Tag/Monat/Jahr, je Bereich, Zählervergleich, letzte Tage), Kosten (Verträge, Preise heute/morgen), Heizung (Wärmepumpe + Fußbodenheizung), Messstellen, Einstellungen |
+| **Energie** `/` | Übersicht (Energiefluss, Anlagenschema mit Z1/Z2, Bereiche, Verlauf), Verbrauch (Tag/Monat/Jahr, je Bereich, Zählervergleich, letzte Tage), Kosten (Verträge, Preise heute/morgen, Monate je Anbieter), Heizung (Wärmepumpe + Fußbodenheizung), Messstellen, Einstellungen |
 | **Solar** `/solar/` | die komplette Oberfläche des Huawei-Solar-Dashboards: Übersicht, Smart-Laden, Steuerung (inkl. Lastspitzen), Werte, Einstellungen |
 | **Wärmepumpe** `/wp/` | die komplette Oberfläche des Bosch-WP-Dashboards: Übersicht, Energie, Werte, Einstellungen |
 
@@ -144,6 +144,7 @@ Netz ── Z1 ──┬── Z2 ── Wärmepumpe innen / außen   (+ ggf. we
 | lädt den Speicher | der Haushaltsvertrag lädt den Speicher selbst (z. B. Tibber mit Huawei-Anbindung) |
 
 - Der Börsenpreis (EPEX Day-Ahead, 15 min) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone wird unter *Solar → Smart-Laden* eingestellt.
+- **Monate je Anbieter** (Reiter Kosten): je Monat und Vertrag der Netzbezug in kWh, Arbeitspreis, Grundpreis (anteilig nach erfassten Tagen), Summe und Ø-Preis – als Diagramm (kWh oder €) und Tabelle.
 - Kosten werden im Augenblick des Bezugs mit dem gerade gültigen Preis berechnet. Die Rechnung des Netzbetreibers kann leicht abweichen (Messzeitpunkte, Abrechnungsregeln).
 - **Hinweis „lädt den Speicher“**: Steuert der Anbieter den Speicher bereits, sollte Smart-Laden höchstens im Probebetrieb laufen – sonst regeln zwei Systeme denselben Akku. Die Seiten weisen darauf hin.
 
@@ -169,6 +170,8 @@ energie/tarif/haus/name               energie/tarif/haus/preis_ct
 energie/tarif/wp/name                 energie/tarif/wp/preis_ct
 energie/heute/kosten_haushalt_eur     energie/heute/kosten_waermepumpe_eur
 energie/heute/verbrauch_<bereich>_kwh energie/heute/einspeisung_kwh
+energie/monat/bezug_haushalt_kwh      energie/monat/kosten_haushalt_eur
+energie/monat/bezug_waermepumpe_kwh   energie/monat/kosten_waermepumpe_eur
 energie/akku/soc_pct                  energie/quote/autarkie_pct
 energie/status                        online/offline (Last Will)
 ```

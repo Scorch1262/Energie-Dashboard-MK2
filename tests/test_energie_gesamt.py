@@ -329,6 +329,34 @@ class Gesamt(unittest.TestCase):
         self.assertEqual(gesamt["solar"]["steuerung"]["pin"], "4711")
         self.assertFalse(gesamt["solar"]["steuerung"]["aktiv"])
 
+    def test_10_keep_alive_bereichswechsel(self):
+        """Mehrere Seiten nacheinander über EINE Verbindung (wie der Browser beim Umschalten):
+        jede Antwort muss sauber sein – keine Kopfzeilen einer früheren Antwort im Inhalt."""
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", self.web, timeout=20)
+        for pfad in ("/", "/solar/", "/", "/wp/", "/solar/api/data", "/api/data", "/wp/", "/"):
+            c.request("GET", pfad)
+            r = c.getresponse()
+            body = r.read()
+            self.assertEqual(r.status, 200, pfad)
+            self.assertEqual(len(body), int(r.getheader("Content-Length")), pfad)
+            self.assertNotIn(b"HTTP/1.1 200", body[:200], pfad)
+            self.assertTrue(body[:1] in (b"<", b"{"), pfad)
+        c.close()
+
+    def test_11_monate_je_anbieter(self):
+        time.sleep(3)
+        m = self.get("/api/monate?n=13")["monate"]
+        self.assertTrue(m)
+        akt = m[-1]
+        self.assertEqual(akt["monat"], time.strftime("%Y-%m"))
+        for tid in ("haus", "wp"):
+            t = akt["tarife"][tid]
+            self.assertIn("name", t)
+            self.assertAlmostEqual(t["summe"], round(t["arbeit"] + t["grund"], 2), delta=0.011)
+        self.assertGreater(akt["tarife"]["wp"]["kwh"], 0)
+        self.wait(lambda: "energie/monat/bezug_waermepumpe_kwh" in self.empfangen, 20, "Monatswerte per MQTT")
+
     def test_9_bilanz_und_verlauf(self):
         time.sleep(4)
         b = self.get("/api/bilanz?zeitraum=heute")

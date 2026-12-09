@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 – 2026-12-09
+
+- **Behoben:** Beim Umschalten zwischen Energie, Solar und Wärmepumpe erschien manchmal statt der Seite der Text „HTTP/1.1 200 OK …“. Ursache: Beim Weiterreichen an einen Bereich wurde der Kopfzeilen-Puffer der Verbindung mitgeteilt, sodass auf einer offen gehaltenen Verbindung die Kopfzeilen der vorigen Antwort noch einmal gesendet wurden. Neuer Test stellt den Ablauf nach (mehrere Seiten über eine Verbindung).
+- **Anlagenschema:** Z1 und Z2 sind jetzt eigene Knoten mit ihrem Messwert (Bezug/Einspeisung); fehlt der Zähler-Wert, wird der berechnete Wert mit „≈“ gezeigt.
+- **Größere Umschalter** Energie · Solar · Wärmepumpe (auf dem Handy über die ganze Breite).
+- **Monate je Anbieter** (Kosten): Netzbezug, Arbeitspreis, Grundpreis (anteilig), Summe und Ø-Preis je Vertrag und Monat, Diagramm kWh/€, Einspeisung; neue Schnittstelle `/api/monate`.
+- MQTT: `energie/monat/bezug_haushalt_kwh`, `…/bezug_waermepumpe_kwh`, `…/kosten_haushalt_eur`, `…/kosten_waermepumpe_eur`.
+
 ## 1.0.0 – 2026-12-09
 
 Erstversion. Ersetzt Bosch-WP-Dashboard-MK1 (v1.1.0) und Huawei-Solar-Dashboard-MK1 (v1.5.3).
