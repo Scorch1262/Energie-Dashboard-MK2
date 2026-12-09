@@ -20,7 +20,9 @@
       "wohnung1": {"name": "Wohnung 1", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
       "wohnung2": {"name": "Wohnung 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
       "ladepunkt1": {"name": "E-Auto Ladepunkt 1", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
-      "ladepunkt2": {"name": "E-Auto Ladepunkt 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"}
+      "ladepunkt2": {"name": "E-Auto Ladepunkt 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
+      "klima1": {"name": "Klimaanlage 1", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
+      "klima2": {"name": "Klimaanlage 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"}
     },
     "heizung": {"aktiv": true, "basis_topic": "homematic", "namen": {}},
     "tarife": {

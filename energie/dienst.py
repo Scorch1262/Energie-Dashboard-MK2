@@ -15,7 +15,7 @@ TAKT_S = 2.0
 MAX_DT_S = 30.0          # größere Lücken (Programm hing, Rechner schlief) werden nicht gebucht
 SPEICHERN_S = 300
 WP_SENKEN = ("wp_innen", "wp_aussen", "wp")
-UNTER = ("wohnung1", "wohnung2", "ladepunkt1", "ladepunkt2")
+UNTER = ("wohnung1", "wohnung2", "ladepunkt1", "ladepunkt2", "klima1", "klima2")
 
 
 class EnergieDienst(threading.Thread):

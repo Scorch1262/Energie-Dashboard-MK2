@@ -188,8 +188,11 @@ class Gesamt(unittest.TestCase):
     def test_1_seiten_und_navigation(self):
         st, _h, html = self.raw("/")
         self.assertEqual(st, 200)
-        self.assertIn('class="bereiche"', html)
-        self.assertIn('data-b="energie" class="on"', html)
+        self.assertNotIn('class="bereiche"', html)          # Solar/Wärmepumpe sind Reiter
+        for v in ("ov", "ko", "so", "hz", "set"):
+            self.assertIn(f'data-v="{v}"', html)
+        self.assertIn("/solar/?eingebettet=1&amp;teil=einstellungen", html)
+        self.assertIn("/wp/?eingebettet=1&amp;teil=anzeige", html)
         st, h, _ = self.raw("/solar")
         self.assertEqual(st, 301)
         self.assertEqual(h["Location"], "/solar/")
@@ -198,6 +201,8 @@ class Gesamt(unittest.TestCase):
             self.assertEqual(st, 200, pfad)
             self.assertIn(f'data-b="{aktiv}" class="on"', html)
             self.assertNotIn("__BEREICHE__", html)
+            self.assertNotIn("__EINBETTEN__", html)
+            self.assertIn("classList.add('eb')", html)
         st, h, _ = self.raw("/icon-512.png")
         self.assertEqual(h["Content-Type"], "image/png")
         self.assertEqual(self.raw("/gibtsnicht")[0], 404)

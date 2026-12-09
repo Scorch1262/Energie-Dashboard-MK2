@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 – 2026-12-09
+
+- **Neue Gliederung in Reiter:** Übersicht · Kosten · Solar · Heizung · Einstellungen. Die eigenen Schaltflächen für Solar und Wärmepumpe entfallen.
+  - **Solar** ist ein Reiter (Übersicht, Smart-Laden, Steuerung, Werte der Solaranlage).
+  - **Wärmepumpe** ist komplett im Reiter **Heizung** (Kurzüberblick, Fußbodenheizung und darunter alle Daten: Übersicht, Energie, Werte).
+  - **Verbrauch** steht jetzt im Reiter **Kosten** (Zeitraum, je Bereich, Herkunft, Zähler, letzte Tage, Preise, Monate je Anbieter).
+- **Alle Einstellungen unter „Einstellungen“**, in Abschnitte unterteilt: Allgemein, MQTT, Messstellen (inkl. Topic-Suche und Fußbodenheizung), Verträge, Solaranlage (inkl. Freigabe der Steuerung mit PIN), Wärmepumpe (inkl. Token), Import, Protokoll. Solar und Wärmepumpe haben keine eigenen Einstellungsseiten mehr.
+- **Zwei Klimaanlagen** als zusätzliche Messstellen per MQTT (Zweig Haushalt oder hinter dem WP-Zähler).
+- **Energiefluss und Anlagenschema übereinander** in voller Breite.
+- **Anlagenschema** passt seine Höhe automatisch an die Zahl der Verbraucher an, Linien dicker.
+- **Verlauf bis 72 h** (Übersicht).
+- **Energiefluss hängt nicht mehr:** Abfragen überlappen nicht, brechen nach 8 s ab und werden neu versucht; sind die Daten älter als 15 s, erscheint ein Hinweis mit dem Alter. (Hauptursache war der in 1.1.0 behobene Verbindungsfehler.)
+- Eingebettete Bereiche melden ihre Höhe selbst (kein innerer Scrollbalken), PIN-Dialoge erscheinen im sichtbaren Bereich, Links öffnen im Hauptfenster. Die Seiten /solar/ und /wp/ sind weiterhin direkt aufrufbar.
+
 ## 1.1.0 – 2026-12-09
 
 - **Behoben:** Beim Umschalten zwischen Energie, Solar und Wärmepumpe erschien manchmal statt der Seite der Text „HTTP/1.1 200 OK …“. Ursache: Beim Weiterreichen an einen Bereich wurde der Kopfzeilen-Puffer der Verbindung mitgeteilt, sodass auf einer offen gehaltenen Verbindung die Kopfzeilen der vorigen Antwort noch einmal gesendet wurden. Neuer Test stellt den Ablauf nach (mehrere Seiten über eine Verbindung).

@@ -13,7 +13,7 @@ import time
 
 TAGE_MAX = 800
 VERLAUF_RASTER_S = 60
-VERLAUF_STUNDEN = 48
+VERLAUF_STUNDEN = 72
 # Spalten des Verlaufs
 VERLAUF_FELDER = ["t", "pv", "haushalt", "wp", "akku", "netz", "soc", "preis_haus", "preis_wp"]
 
@@ -156,7 +156,7 @@ def summieren(tage):
 
 
 class Verlauf:
-    """Verlauf der letzten 48 Stunden, ein Punkt je Minute (Mittelwerte)."""
+    """Verlauf der letzten 72 Stunden, ein Punkt je Minute (Mittelwerte)."""
 
     def __init__(self, pfad):
         self.pfad = pfad

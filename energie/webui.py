@@ -19,6 +19,38 @@ BEREICHE_NAV = """<style>
 <nav class="bereiche"><a href="/" data-b="energie"><i>&#9670;</i>Energie</a><a href="/solar/" data-b="solar"><i>&#9728;</i>Solar</a><a href="/wp/" data-b="wp"><i>&#9832;</i>W&auml;rmepumpe</a></nav>
 """
 
+
+# Einbettung der Bereichsseiten (Solar, Wärmepumpe) als Reiter bzw. Einstellungs-Abschnitt der
+# Energie-Seite: ?eingebettet=1&teil=anzeige|einstellungen. Ohne Kopfzeile, transparenter
+# Hintergrund, Höhe wird an die Energie-Seite gemeldet, Links öffnen im Hauptfenster.
+EINBETTEN = r"""<style>
+html.eb body{min-height:0;background:transparent;background-image:none}
+html.eb .top{position:static;padding:0;background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.eb .top .brand,html.eb .top .chips,html.eb .top .spacer,html.eb .top .bereiche,html.eb .top>style{display:none}
+html.eb .top .tabs{width:100%;border-bottom:1px solid var(--line);overflow-x:auto}
+html.eb main{padding:14px 0 6px;max-width:none}
+html.eb .tab[data-v="set"]{display:none}
+html.eb.nurset .top{display:none}
+html.eb.nurset main{padding-top:0}
+html.eb .eb-aus{display:none!important}
+html.eb .modal{position:absolute;inset:auto 0 auto 0;top:var(--st,0px);height:var(--sh,100vh)}
+</style>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search); if(!q.get('eingebettet')) return;
+  const R=document.documentElement; R.classList.add('eb');
+  const nurset=q.get('teil')==='einstellungen'; if(nurset) R.classList.add('nurset');
+  const b=document.createElement('base'); b.target='_top'; document.head.appendChild(b);
+  document.querySelectorAll('#v-set .panel').forEach(p=>{ const t=((p.querySelector('.ph b')||{}).textContent||'').trim(); if(t==='Seite'||t==='Protokoll') p.classList.add('eb-aus'); });
+  function zeige(v){ const t=document.querySelector('.tab[data-v="'+v+'"]'); if(t&&!t.classList.contains('on')) t.click(); }
+  setTimeout(()=>{ if(nurset) zeige('set'); else if(location.hash.slice(1)==='set'||!location.hash) zeige('ov'); },0);
+  let last=0; function melden(){ const h=Math.ceil(document.body.offsetHeight)+4; if(Math.abs(h-last)>2){ last=h; parent.postMessage({ed_hoehe:h,ed_id:q.get('id')||''},'*'); } }
+  try{ new ResizeObserver(melden).observe(document.body); }catch(e){} setInterval(melden,700); window.addEventListener('load',melden);
+  window.addEventListener('message',e=>{ const d=e.data||{}; if(d.ed_sicht){ R.style.setProperty('--st',d.top+'px'); R.style.setProperty('--sh',d.h+'px'); } });
+})();
+</script>
+"""
+
 PAGE = r"""<!doctype html>
 <html lang="de">
 <head>
@@ -79,12 +111,22 @@ PAGE = r"""<!doctype html>
 .small{font-size:11px;color:var(--mute);font-family:var(--mono)}
 .tbl td.l{text-align:left;font-family:var(--sans)}
 .span2{grid-column:span 2}
+.ebf{width:100%;border:0;display:block;height:700px;background:transparent}
+.snav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.snav button{background:var(--bg2);border:1px solid var(--line2);color:var(--dim);padding:8px 14px;cursor:pointer;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.snav button:hover{color:var(--txt)}
+.snav button.on{color:var(--amber);border-color:var(--amber);background:rgba(245,165,36,.08)}
+.sset{display:none}.sset.on{display:block}
+.schema svg{max-height:none!important}
+#schema .ln{stroke-width:4}
+#schema .fl{stroke-width:4.5;stroke-dasharray:7 11}
+#schema .node circle{stroke-width:2}
+.stale{color:var(--amber)!important}
 @media (max-width:600px){.zone{grid-template-columns:minmax(0,1fr) 80px 46px}.zone small{display:none}.span2{grid-column:auto}.ms .hd input[type=text]{width:100%}}
 </style>
 </head>
 <body>
 <header class="top">
-__BEREICHE__
   <div class="brand">
     <div class="logo"><i></i></div>
     <div style="min-width:0">
@@ -101,10 +143,9 @@ __BEREICHE__
   </div>
   <nav class="tabs">
     <button class="tab on" data-v="ov">Übersicht</button>
-    <button class="tab" data-v="vb">Verbrauch</button>
     <button class="tab" data-v="ko">Kosten</button>
+    <button class="tab" data-v="so">Solar</button>
     <button class="tab" data-v="hz">Heizung</button>
-    <button class="tab" data-v="ms">Messstellen</button>
     <button class="tab" data-v="set">Einstellungen</button>
   </nav>
 </header>
@@ -124,40 +165,40 @@ __BEREICHE__
     <div class="panel kpi"><div class="l"><i style="background:#f472b6"></i><span class="tn" id="kT2L">Tarif Wärmepumpe</span></div><div class="v" id="kT2">–</div><div class="s" id="kT2S"></div></div>
   </div>
 
-  <div class="grid main2">
-    <div class="panel"><div class="ph"><b>Energiefluss · woher → wohin</b><span class="r"><span class="seg" id="skMode"><button data-m="jetzt" class="on">Jetzt</button><button data-m="heute">Heute</button></span></span></div>
-      <div class="pb sankey" id="sankey"><div class="empty">warte auf Daten …</div></div>
-      <div class="legend" id="skLeg"></div>
-    </div>
-    <div class="panel"><div class="ph"><b>Anlagenschema</b><span class="r" id="schemaInfo">Messkonzept 8</span></div>
-      <div class="pb schema"><svg id="schema" viewBox="0 0 900 480" preserveAspectRatio="xMidYMid meet"></svg></div>
-    </div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Energiefluss · woher → wohin</b><span class="r"><span class="seg" id="skMode"><button data-m="jetzt" class="on">Jetzt</button><button data-m="heute">Heute</button></span></span></div>
+    <div class="pb sankey" id="sankey"><div class="empty">warte auf Daten …</div></div>
+    <div class="legend" id="skLeg"></div>
   </div>
-
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Anlagenschema</b><span class="r" id="schemaInfo">Messkonzept 8</span></div>
+    <div class="pb schema"><svg id="schema" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMin meet"></svg></div>
+  </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Bereiche · wer verbraucht was, woher kommt der Strom?</b><span class="r" id="bereichInfo"></span></div>
     <div class="pb" style="overflow-x:auto"><table class="tbl" id="bereiche"></table></div>
   </div>
 
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Verlauf</b><div class="rng" id="rngV"><button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button></div></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Verlauf</b><div class="rng" id="rngV"><button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button><button data-h="72">72 h</button></div></div>
     <div class="legend lgsw" id="lgV" style="padding-top:10px"></div>
     <div class="pb" style="padding-top:0"><div class="chartwrap"><canvas id="cvV"></canvas><div class="tip" id="tipV"></div></div></div>
   </div>
 
   <div class="grid cols3">
     <div class="panel"><div class="ph"><b>Herkunft der Werte</b></div><div class="pb"><dl class="kv" id="herkunft"></dl><div class="hint" id="hinweise" style="margin-top:10px"></div></div></div>
-    <div class="panel"><div class="ph"><b>Automatik Speicher</b><span class="r"><a href="/solar/#ctl">Solar → Steuerung</a></span></div><div class="pb"><dl class="kv" id="auto"></dl><div class="note" id="autoNote"></div></div></div>
+    <div class="panel"><div class="ph"><b>Automatik Speicher</b><span class="r"><a href="#so">Solar → Steuerung</a></span></div><div class="pb"><dl class="kv" id="auto"></dl><div class="note" id="autoNote"></div></div></div>
   </div>
 </section>
 
-<!-- ================= Verbrauch ================= -->
-<section class="view" id="v-vb">
-  <div class="panel"><div class="ph"><b>Zeitraum</b><div class="rng" id="rngB"><button data-z="heute" class="on">Heute</button><button data-z="gestern">Gestern</button><button data-z="monat">Monat</button><button data-z="vormonat">Vormonat</button><button data-z="jahr">Jahr</button></div></div></div>
+<!-- ================= Kosten (mit Verbrauch) ================= -->
+<section class="view" id="v-ko">
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))" id="tKarten"></div>
+
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Verbrauch · Zeitraum</b><div class="rng" id="rngB"><button data-z="heute" class="on">Heute</button><button data-z="gestern">Gestern</button><button data-z="monat">Monat</button><button data-z="vormonat">Vormonat</button><button data-z="jahr">Jahr</button></div></div></div>
   <div class="grid kpis" style="margin-top:14px" id="bKpis"></div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Verbrauch je Bereich</b><span class="r" id="bInfo"></span></div>
     <div class="pb" style="overflow-x:auto"><table class="tbl" id="bTab"></table>
     <div class="note">Netzkosten = Netzbezug × Arbeitspreis des Vertrags im Augenblick des Bezugs (ohne Grundpreis). „Vermieden“ = was der Strom aus PV und Speicher sonst gekostet hätte. Bezug für die Wärmepumpe wird nach dem Kaskadenprinzip dem WP-Vertrag zugeordnet.</div></div>
   </div>
-  <div class="grid main2">
+  <div class="grid" style="margin-top:14px">
     <div class="panel"><div class="ph"><b>Woher kam der Strom?</b></div><div class="pb sankey" id="bSankey"></div></div>
     <div class="panel"><div class="ph"><b>Zähler</b><span class="r">Zählerstand · berechnet</span></div><div class="pb" style="overflow-x:auto"><table class="tbl" id="zTab"></table>
       <div class="note">„Zählerstand“ = Differenz der per MQTT gemeldeten Zählerstände im Zeitraum. „Berechnet“ = aus den Leistungen summiert. Kleine Abweichungen sind normal (Messzeitpunkte, Programmpausen).</div></div></div>
@@ -166,11 +207,6 @@ __BEREICHE__
     <div class="legend" id="lgT" style="padding-top:10px"></div>
     <div class="pb" style="padding-top:0"><div class="chartwrap"><canvas id="cvT"></canvas><div class="tip" id="tipT"></div></div></div>
   </div>
-</section>
-
-<!-- ================= Kosten ================= -->
-<section class="view" id="v-ko">
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))" id="tKarten"></div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Arbeitspreise heute und morgen</b><span class="r" id="pInfo"></span></div>
     <div class="legend" id="lgP" style="padding-top:10px"></div>
     <div class="pb" style="padding-top:0"><div class="chartwrap"><canvas id="cvP"></canvas><div class="tip" id="tipP"></div></div></div>
@@ -181,52 +217,46 @@ __BEREICHE__
       <div style="overflow-x:auto;margin-top:12px"><table class="tbl" id="moTab"></table></div>
       <div class="note">Netzbezug je Vertrag nach dem Kaskadenprinzip, Arbeitspreis = Bezug × Preis im Augenblick des Bezugs (aus den Vertragsangaben errechnet), Grundpreis anteilig nach erfassten Tagen mit dem aktuell eingestellten Grundpreis. Die Rechnung des Anbieters kann leicht abweichen.</div></div>
   </div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Stromverträge</b><span class="r">Namen und Preise</span></div><div class="pb">
-    <div class="ctl" id="tForm"></div>
-    <div class="form" style="margin-top:14px">
-      <div class="f"><label>Einspeisevergütung (ct/kWh)</label><input type="number" step="0.01" min="0" id="t_einsp"><div class="h">für die Einspeisung am Netzanschluss</div></div>
-    </div>
-    <div class="acts"><button class="btn pri" id="tSave">Verträge speichern</button><span class="msg" id="tMsg"></span></div>
-    <div class="note">Dynamischer Preis = (Börsenpreis + Aufschlag) × (1 + MwSt). Der Börsenpreis (EPEX Day-Ahead, Viertelstunden) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone stellst du unter <a href="/solar/#smart">Solar → Smart-Laden</a> ein. In den Aufschlag gehören Netzentgelt, Umlagen, Stromsteuer und die Gebühr des Anbieters (netto). Fehlt der Börsenpreis, wird der feste Preis als Ersatz verwendet.</div>
-  </div></div>
+</section>
+
+<!-- ================= Solar ================= -->
+<section class="view" id="v-so">
+  <iframe class="ebf" id="fSolar" data-src="/solar/?eingebettet=1&amp;teil=anzeige&amp;id=fSolar" title="Solaranlage"></iframe>
 </section>
 
 <!-- ================= Heizung ================= -->
 <section class="view" id="v-hz">
+
   <div class="grid main2" style="margin-top:0">
-    <div class="panel"><div class="ph"><b>Wärmepumpe</b><span class="r"><a href="/wp/">Details →</a></span></div><div class="pb"><dl class="kv" id="wpKv"></dl></div></div>
+    <div class="panel"><div class="ph"><b>Wärmepumpe</b><span class="r"><a href="#hz" onclick="document.getElementById('fWp').scrollIntoView({behavior:'smooth'});return false">alle Daten ↓</a></span></div><div class="pb"><dl class="kv" id="wpKv"></dl></div></div>
     <div class="panel"><div class="ph"><b>Elektrische Leistung Wärmepumpe</b></div><div class="pb"><dl class="kv" id="wpEl"></dl><div class="note" id="wpElNote"></div></div></div>
   </div>
   <div class="grid cols3" id="fbh"></div>
-</section>
-
-<!-- ================= Messstellen ================= -->
-<section class="view" id="v-ms">
-  <div class="panel"><div class="ph"><b>Messstellen per MQTT</b><span class="r" id="msBroker"></span></div><div class="pb">
-    <div class="note" style="margin:0 0 12px">Leistung in Watt, <b>+ = Verbrauch bzw. Bezug</b>. Ausnahme „Solaranlage“: + = Erzeugung. Zeigt ein Wert das falsche Vorzeichen, Faktor <b>-1</b> eintragen; kW → Faktor 1000.
-      <b>JSON-Feld</b>: leer, wenn die Nachricht nur eine Zahl ist, sonst der Pfad, z. B. <code>apower</code>, <code>total_act_power</code> oder <code>E320.Power</code>.
-      Zählerstände in kWh (Wh → Faktor 0,001). Ein Klick in ein Topic-Feld und danach auf ein Topic in der Suche unten übernimmt es.</div>
-    <div id="msListe"></div>
-    <div class="form" style="margin-top:6px">
-      <div class="f"><label>Max. Alter der Messwerte (s)</label><input type="number" id="ms_alter" min="5" step="1"><div class="h">ältere Werte gelten als veraltet; Zähler, die nur alle 5 min senden, werden dann durch die Huawei-/Shelly-Werte ersetzt</div></div>
-    </div>
-  </div></div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
-    <div class="form">
-      <div class="f"><label class="chk"><input type="checkbox" id="hz_aktiv"> Fußbodenheizung anzeigen</label></div>
-      <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h">Aktoren mit Ventilen werden automatisch erkannt</div></div>
-    </div>
-    <div id="hzNamen" style="margin-top:12px"></div>
-  </div></div>
-  <div class="acts"><button class="btn pri" id="msSave">Messstellen speichern</button><span class="msg" id="msMsg"></span></div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Topics im Broker suchen</b></div><div class="pb">
-    <div class="acts" style="margin-top:0"><input class="search" id="tsFilter" placeholder="Filter, z. B. shelly oder Z1"><button class="btn" id="tsGo">Suchen (6 s)</button><span class="msg" id="tsMsg"></span></div>
-    <div class="topics"><table class="tbl" id="tsTab"></table></div>
-  </div></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Wärmepumpe · alle Daten</b><span class="r">Übersicht · Energie · Werte</span></div>
+    <div class="pb" style="padding-top:0"><iframe class="ebf" id="fWp" data-src="/wp/?eingebettet=1&amp;teil=anzeige&amp;id=fWp" title="Wärmepumpe"></iframe></div></div>
 </section>
 
 <!-- ================= Einstellungen ================= -->
 <section class="view" id="v-set">
+  <nav class="snav" id="setNav">
+    <button data-s="allg" class="on">Allgemein</button><button data-s="mqtt">MQTT</button><button data-s="mess">Messstellen</button>
+    <button data-s="vert">Verträge</button><button data-s="solar">Solaranlage</button><button data-s="wp">Wärmepumpe</button>
+    <button data-s="imp">Import</button><button data-s="log">Protokoll</button>
+  </nav>
+  <div class="sset" data-s="allg">
+  <div class="grid" style="gap:14px">
+    <div class="panel"><div class="ph"><b>Webseite und System</b></div><div class="pb">
+      <div class="form">
+        <div class="f"><label>Port</label><input type="number" id="c_web_port"><div class="h">für alle Seiten (Energie, Solar, Wärmepumpe)</div></div>
+        <div class="f"><label>Titel</label><input type="text" id="c_web_titel"></div>
+        <div class="f"><label class="chk"><input type="checkbox" id="c_sy_standby_verhindern"> Standby des PCs verhindern (Windows)</label><div class="h">sonst brechen Abfrage und Steuerung ab, wenn der Rechner schläft</div></div>
+      </div>
+    </div></div>
+
+    <div class="acts" style="margin-top:0"><button class="btn pri sv">Speichern</button><span class="msg msgSave"></span></div>
+  </div>
+  </div>
+  <div class="sset" data-s="mqtt">
   <div class="grid" style="gap:14px">
     <div class="panel"><div class="ph"><b>MQTT-Broker</b><span class="r">gilt für alle Bereiche</span></div><div class="pb">
       <div class="form">
@@ -256,16 +286,52 @@ __BEREICHE__
       <div class="note">Haken = wird gesendet. Änderungen der Auswahl gelten sofort; abgewählte Werte werden beim Broker gelöscht (bei Retain).</div>
     </div></div>
 
-    <div class="panel"><div class="ph"><b>Webseite und System</b></div><div class="pb">
-      <div class="form">
-        <div class="f"><label>Port</label><input type="number" id="c_web_port"><div class="h">für alle Seiten (Energie, Solar, Wärmepumpe)</div></div>
-        <div class="f"><label>Titel</label><input type="text" id="c_web_titel"></div>
-        <div class="f"><label class="chk"><input type="checkbox" id="c_sy_standby_verhindern"> Standby des PCs verhindern (Windows)</label><div class="h">sonst brechen Abfrage und Steuerung ab, wenn der Rechner schläft</div></div>
-      </div>
-    </div></div>
+    <div class="acts" style="margin-top:0"><button class="btn pri sv">Speichern</button><span class="msg msgSave"></span></div>
+  </div>
+  </div>
+  <div class="sset" data-s="mess">
 
-    <div class="acts" style="margin-top:0"><button class="btn pri" id="btnSave">Speichern</button><span class="msg" id="msgSave"></span></div>
-
+  <div class="panel"><div class="ph"><b>Messstellen per MQTT</b><span class="r" id="msBroker"></span></div><div class="pb">
+    <div class="note" style="margin:0 0 12px">Leistung in Watt, <b>+ = Verbrauch bzw. Bezug</b>. Ausnahme „Solaranlage“: + = Erzeugung. Zeigt ein Wert das falsche Vorzeichen, Faktor <b>-1</b> eintragen; kW → Faktor 1000.
+      <b>JSON-Feld</b>: leer, wenn die Nachricht nur eine Zahl ist, sonst der Pfad, z. B. <code>apower</code>, <code>total_act_power</code> oder <code>E320.Power</code>.
+      Zählerstände in kWh (Wh → Faktor 0,001). Ein Klick in ein Topic-Feld und danach auf ein Topic in der Suche unten übernimmt es.</div>
+    <div id="msListe"></div>
+    <div class="form" style="margin-top:6px">
+      <div class="f"><label>Max. Alter der Messwerte (s)</label><input type="number" id="ms_alter" min="5" step="1"><div class="h">ältere Werte gelten als veraltet; Zähler, die nur alle 5 min senden, werden dann durch die Huawei-/Shelly-Werte ersetzt</div></div>
+    </div>
+  </div></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
+    <div class="form">
+      <div class="f"><label class="chk"><input type="checkbox" id="hz_aktiv"> Fußbodenheizung anzeigen</label></div>
+      <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h">Aktoren mit Ventilen werden automatisch erkannt</div></div>
+    </div>
+    <div id="hzNamen" style="margin-top:12px"></div>
+  </div></div>
+  <div class="acts"><button class="btn pri" id="msSave">Messstellen speichern</button><span class="msg" id="msMsg"></span></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Topics im Broker suchen</b></div><div class="pb">
+    <div class="acts" style="margin-top:0"><input class="search" id="tsFilter" placeholder="Filter, z. B. shelly oder Z1"><button class="btn" id="tsGo">Suchen (6 s)</button><span class="msg" id="tsMsg"></span></div>
+    <div class="topics"><table class="tbl" id="tsTab"></table></div>
+  </div></div>
+  </div>
+  <div class="sset" data-s="vert">
+  <div class="panel"><div class="ph"><b>Stromverträge</b><span class="r">Namen und Preise</span></div><div class="pb">
+    <div class="ctl" id="tForm"></div>
+    <div class="form" style="margin-top:14px">
+      <div class="f"><label>Einspeisevergütung (ct/kWh)</label><input type="number" step="0.01" min="0" id="t_einsp"><div class="h">für die Einspeisung am Netzanschluss</div></div>
+    </div>
+    <div class="acts"><button class="btn pri" id="tSave">Verträge speichern</button><span class="msg" id="tMsg"></span></div>
+    <div class="note">Dynamischer Preis = (Börsenpreis + Aufschlag) × (1 + MwSt). Der Börsenpreis (EPEX Day-Ahead, Viertelstunden) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone stellst du im Reiter <a href="#so">Solar</a> → Smart-Laden ein. In den Aufschlag gehören Netzentgelt, Umlagen, Stromsteuer und die Gebühr des Anbieters (netto). Fehlt der Börsenpreis, wird der feste Preis als Ersatz verwendet.</div>
+  </div></div>
+  </div>
+  <div class="sset" data-s="solar">
+  <div class="note" style="margin:0 0 10px">Wechselrichter, MQTT-Topics der Solaranlage, Verbraucher-Sensoren für das Lastspitzen-Abfangen und die <b>Freigabe der Steuerung (PIN, Anlage bestätigen)</b>. Smart-Laden und Lastspitzen stellst du im Reiter <a href="#so">Solar</a> ein.</div>
+  <iframe class="ebf" id="fSolarSet" data-src="/solar/?eingebettet=1&amp;teil=einstellungen&amp;id=fSolarSet" title="Einstellungen Solaranlage"></iframe>
+  </div>
+  <div class="sset" data-s="wp">
+  <div class="note" style="margin:0 0 10px">Connect-Key K 40 RF (Adresse, Token), Abfrage und MQTT-Topics der Wärmepumpe.</div>
+  <iframe class="ebf" id="fWpSet" data-src="/wp/?eingebettet=1&amp;teil=einstellungen&amp;id=fWpSet" title="Einstellungen Wärmepumpe"></iframe>
+  </div>
+  <div class="sset" data-s="imp">
     <div class="panel"><div class="ph"><b>Einstellungen der bisherigen Programme übernehmen</b></div><div class="pb">
       <div class="note" style="margin-top:0">Die <b>config.json</b> neben der bisherigen exe auswählen. Übernommen werden Gateway und Token (Wärmepumpe) bzw. Wechselrichter, PIN, bestätigte Anlage, Smart-Laden, Lastspitzen, Verbraucher-Sensoren und MQTT-Auswahl (Solar). Ist hier noch kein Broker eingetragen, wird auch der Broker übernommen.
         <b>Zur Sicherheit</b> ist die Steuerung danach gesperrt und Smart-Laden/Lastspitzen stehen auf Probebetrieb. Die alten Programme bitte vorher beenden – zwei Programme am selben Wechselrichter stören sich.</div>
@@ -277,6 +343,8 @@ __BEREICHE__
       <div class="acts"><button class="btn" id="impGo">Übernehmen</button><span class="msg" id="impMsg"></span></div>
     </div></div>
 
+  </div>
+  <div class="sset" data-s="log">
     <div class="panel"><div class="ph"><b>Protokoll</b><span class="r" id="cfgPath"></span></div><div class="pb"><div class="log" id="log"></div></div></div>
   </div>
 </section>
@@ -298,10 +366,10 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 
 const QF={pv:'#f5a524',akku:'#a78bfa',netz_haus:'#60a5fa',netz_wp:'#f472b6',unbekannt:'#5d6b77'};
 const QORD=['pv','akku','netz_haus','netz_wp','unbekannt'];
-const SF={haushalt:'#2dd4bf',wohnung1:'#5eead4',wohnung2:'#14b8a6',ladepunkt1:'#38bdf8',ladepunkt2:'#0ea5e9',
+const SF={haushalt:'#2dd4bf',wohnung1:'#5eead4',wohnung2:'#14b8a6',ladepunkt1:'#38bdf8',ladepunkt2:'#0ea5e9',klima1:'#93c5fd',klima2:'#c4b5fd',
   wp_innen:'#fb923c',wp_aussen:'#f97316',wp:'#fb923c',akku:'#a78bfa',einspeisung:'#4ade80',verluste:'#5d6b77',differenz:'#3b4652'};
-const SORD=['haushalt','wohnung1','wohnung2','ladepunkt1','ladepunkt2','wp_innen','wp_aussen','wp','akku','einspeisung','verluste','differenz'];
-const UNTER=['wohnung1','wohnung2','ladepunkt1','ladepunkt2'];
+const SORD=['haushalt','wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2','wp_innen','wp_aussen','wp','akku','einspeisung','verluste','differenz'];
+const UNTER=['wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2'];
 const VERBR=s=>!['akku','einspeisung','verluste','differenz'].includes(s);
 let D=null, CFG=null, CINFO=null;
 
@@ -315,21 +383,42 @@ function sName(s){ switch(s){ case 'haushalt': return hatUnterHaus()?'Haushalt (
 function zweig(s){ if(['wp','wp_innen','wp_aussen'].includes(s)) return 'wp'; if(UNTER.includes(s)&&D&&D.zweige[s]==='wp') return 'wp'; return 'haus'; }
 
 // ---------- Tabs ----------
-let VIEW='ov';
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.v));
-  VIEW=t.dataset.v; history.replaceState(null,'','#'+VIEW); onView();
-});
-function fromHash(){ const t=document.querySelector('.tab[data-v="'+location.hash.slice(1)+'"]'); if(t&&!t.classList.contains('on')) t.click(); }
+let VIEW='ov', SSEC=lsGet('ed_sset')||'allg';
+function hashSetzen(){ history.replaceState(null,'','#'+VIEW+(VIEW==='set'?'/'+SSEC:'')); }
+function tabZeigen(v){ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v)); VIEW=v; hashSetzen(); onView(); }
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>tabZeigen(t.dataset.v));
+function ssetZeigen(k){ if(!document.querySelector('.sset[data-s="'+k+'"]')) k='allg'; SSEC=k; lsSet('ed_sset',k);
+  document.querySelectorAll('#setNav button').forEach(x=>x.classList.toggle('on',x.dataset.s===k));
+  document.querySelectorAll('.sset').forEach(x=>x.classList.toggle('on',x.dataset.s===k));
+  if(VIEW==='set') hashSetzen(); if(k==='log') loadLog(); if(k==='mqtt') loadAuswahl(); if(k==='mess') msLive(); frames(); }
+document.querySelectorAll('#setNav button').forEach(b=>b.onclick=()=>ssetZeigen(b.dataset.s));
+function fromHash(){ const h=location.hash.slice(1).split('/'); const map={vb:'ko',ms:'set'}; let v=map[h[0]]||h[0];
+  if(h[0]==='ms') h[1]='mess';
+  if(!document.querySelector('.tab[data-v="'+v+'"]')) return; if(v==='set'&&h[1]) ssetZeigen(h[1]); if(v!==VIEW) tabZeigen(v); }
 window.addEventListener('hashchange',fromHash);
-function onView(){ if(VIEW==='ov'){ loadVerlauf(); } if(VIEW==='vb'){ loadBilanz(); loadTage(); } if(VIEW==='ko'){ loadPreise(); loadKosten(); if(!CFG) loadCfg(); }
-  if(VIEW==='ms'&&!CFG) loadCfg(); if(VIEW==='ms') msLive(); if(VIEW==='set'){ loadCfg(); loadLog(); loadAuswahl(); } if(VIEW==='hz') renderHz(); render(); }
+function onView(){ if(VIEW==='ov'){ loadVerlauf(); } if(VIEW==='ko'){ loadBilanz(); loadTage(); loadPreise(); loadKosten(); }
+  if(VIEW==='set'){ loadCfg(); ssetZeigen(SSEC); } if(VIEW==='hz') renderHz(); frames(); render(); }
+// Bereichsseiten (Solar, Wärmepumpe) eingebettet: nur laden, solange sichtbar; Höhe kommt von der Seite selbst
+function sichtbar(el){ const v=el.closest('.view'); const st=el.closest('.sset'); return !!v&&v.classList.contains('on')&&(!st||st.classList.contains('on')); }
+function frames(){ document.querySelectorAll('.ebf').forEach(f=>{ const soll=sichtbar(f);
+    if(soll&&!f.dataset.geladen){ f.dataset.geladen='1'; f.src=f.dataset.src; }
+    else if(!soll&&f.dataset.geladen){ delete f.dataset.geladen; f.src='about:blank'; } }); sichtMelden(); }
+window.addEventListener('message',e=>{ const d=e.data||{}; if(!d.ed_hoehe) return;
+  document.querySelectorAll('.ebf').forEach(f=>{ if(f.contentWindow===e.source) f.style.height=Math.max(200,d.ed_hoehe)+'px'; }); });
+function sichtMelden(){ document.querySelectorAll('.ebf').forEach(f=>{ if(!f.dataset.geladen||!f.contentWindow) return; const r=f.getBoundingClientRect();
+    try{ f.contentWindow.postMessage({ed_sicht:1,top:Math.max(0,-r.top),h:window.innerHeight},'*'); }catch(e){} }); }
+window.addEventListener('scroll',sichtMelden,{passive:true}); window.addEventListener('resize',sichtMelden);
 
 // ---------- Daten ----------
+let pollLaeuft=false;
 async function poll(){
-  try{ const r=await fetch('api/data',{cache:'no-store'}); const erst=!D; D=await r.json(); render(); if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(MON) drawMonate(); if(CFG){ msBuild(); tBuild(); } } }
-  catch(e){ showBanner('Keine Verbindung zum Programm …'); }
+  if(pollLaeuft) return;                 // nie zwei Abfragen gleichzeitig
+  pollLaeuft=true; const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),8000);
+  try{ const r=await fetch('api/data',{cache:'no-store',signal:ac.signal}); const erst=!D; D=await r.json(); render();
+    if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(MON) drawMonate(); if(CFG){ msBuild(); tBuild(); } } }
+  catch(e){ showBanner('Keine Verbindung zum Programm … (neuer Versuch läuft)'); }
+  finally{ clearTimeout(to); pollLaeuft=false; }
 }
 function showBanner(t){ const b=$('banner'); b.innerHTML=t||''; b.style.display=t?'block':'none'; }
 function dot(id,st,ein){ const e=$(id); e.className='dot '+(st?'ok':ein===false?'off':'err'); }
@@ -340,16 +429,19 @@ function render(){
   dot('dSo',S.solar.verbunden,S.solar.eingerichtet); dot('dWp',S.wp.verbunden,S.wp.eingerichtet); dot('dMq',S.mqtt.verbunden,S.mqtt.aktiv);
   $('chSo').title='Wechselrichter: '+(S.solar.text||''); $('chWp').title='Gateway: '+(S.wp.text||''); $('chMq').title='Broker: '+(S.mqtt.broker||'')+(S.mqtt.fehler?' – '+S.mqtt.fehler:'');
   const ms=D.messstellen||{}; const okN=Object.values(ms).filter(m=>m.zustand==='ok').length, aktN=Object.values(ms).filter(m=>m.zustand!=='aus').length;
-  $('sub').textContent=`Solar ${S.solar.verbunden?'✓':'–'} · Wärmepumpe ${S.wp.verbunden?'✓':'–'} · Messstellen ${okN}/${aktN}`+(F?' · '+uhr(F.zeit):'');
+  const alt=F?D.zeit-F.zeit:0;
+  $('sub').textContent=`Solar ${S.solar.verbunden?'✓':'–'} · Wärmepumpe ${S.wp.verbunden?'✓':'–'} · Messstellen ${okN}/${aktN}`+(F?' · '+new Date(F.zeit*1000).toLocaleTimeString('de-DE'):'');
+  $('sub').classList.toggle('stale',alt>15);
   let ban='';
-  if(!S.mqtt.aktiv||!S.mqtt.broker||S.mqtt.broker.startsWith('kein')) ban='MQTT ist aus oder kein Broker eingetragen – die Messstellen (Shelly, Zähler, Heizung) liefern keine Werte. <a href="#set">→ Einstellungen</a>';
+  if(!S.mqtt.aktiv||!S.mqtt.broker||S.mqtt.broker.startsWith('kein')) ban='MQTT ist aus oder kein Broker eingetragen – die Messstellen (Shelly, Zähler, Heizung) liefern keine Werte. <a href="#set/mqtt">→ Einstellungen → MQTT</a>';
   else if(!S.mqtt.verbunden) ban='MQTT-Broker nicht erreichbar: '+esc(S.mqtt.fehler||S.mqtt.broker);
   if(S.energie_fehler) ban=(ban?ban+'<br>':'')+'Energie-Berechnung: '+esc(S.energie_fehler);
+  if(alt>15) ban=(ban?ban+'<br>':'')+'Energiefluss nicht aktuell (Stand vor '+Math.round(alt)+' s)';
   showBanner(ban);
   renderKpis();
   if(VIEW==='ov'){ if(skMode==='jetzt') renderSankey(); renderSchema(); renderBereiche(); renderHerkunft(); }
   if(VIEW==='hz') renderHz();
-  if(VIEW==='ms') msLive();
+  if(VIEW==='set'&&SSEC==='mess') msLive();
   if(VIEW==='ko') renderKarten();
 }
 
@@ -384,7 +476,7 @@ function sankey(el,M,fmt){
   for(const q in M) for(const s in M[q]){ const v=M[q][s]; if(!(v>0)) continue; qv[q]=(qv[q]||0)+v; sv[s]=(sv[s]||0)+v; tot+=v; }
   if(tot<=0){ el.innerHTML='<div class="empty">Kein Energiefluss erfasst.</div>'; return; }
   const qs=QORD.filter(q=>qv[q]>tot*0.003), ss=SORD.filter(s=>sv[s]>tot*0.003);
-  const W=760, nw=12, gap=10, x1=168, x2=W-188, n=Math.max(qs.length,ss.length), MIN=30;
+  const W=1000, nw=14, gap=12, x1=190, x2=W-230, n=Math.max(qs.length,ss.length), MIN=30;
   const k=Math.max(120, 300-n*12)/tot;
   function col(keys,vals){ let y=12; const o={}; for(const x of keys){ const h=Math.max(3,vals[x]*k); o[x]={y:y+Math.max(0,(MIN-h)/2),h,off:0}; y+=Math.max(h,MIN)+gap; } o._end=y; return o; }
   const QY=col(qs,qv), SY=col(ss,sv); const H=Math.max(QY._end,SY._end)+6; const xm=(x1+nw+x2)/2;
@@ -432,24 +524,28 @@ function renderSchema(){
   g+=flow('M98,212 L156,272', '#f5a524', w.pv, false);
   g+=flow('M156,328 L98,388', '#a78bfa', ak, ak<0);
   const wps=split?['wp_innen','wp_aussen']:[]; const wpAll=[...wps,...wpUnter];
-  wpAll.forEach((k,i)=>{ const y=wpAll.length===1?90:40+i*(110/Math.max(1,wpAll.length-1)); g+=flow(`M604,90 C650,90 670,${y} 702,${y}`, SF[k]||'#fb923c', s[k], false); });
-  const ys=cons.map((k,i)=>cons.length===1?370:250+i*(210/Math.max(1,cons.length-1)));
-  cons.forEach((k,i)=>{ g+=flow(`M300,300 C420,300 470,${ys[i]} 594,${ys[i]}`, SF[k], s[k], false); });
+  // Höhe passt sich dem Inhalt an: je Verbraucher eine Zeile
+  const wpY=wpAll.map((k,i)=>wpAll.length===1?90:40+i*Math.max(70,110/Math.max(1,wpAll.length-1)));
+  const ys=cons.map((k,i)=>cons.length===1?330:230+i*74);
+  const H=Math.max(470, (ys.length?ys[ys.length-1]:0)+60, (wpY.length?wpY[wpY.length-1]:0)+60);
+  svg.setAttribute('viewBox','0 0 1000 '+H);
+  wpAll.forEach((k,i)=>{ const y=wpY[i]; g+=flow(`M604,90 C680,90 700,${y} 774,${y}`, SF[k]||'#fb923c', s[k], false); });
+  cons.forEach((k,i)=>{ g+=flow(`M300,300 C460,300 520,${ys[i]} 674,${ys[i]}`, SF[k], s[k], false); });
   // Knoten
   g+=node(70,90,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
   g+=zNode(185,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
   g+=`<circle class="jn" cx="300" cy="90" r="5"/>`;
   g+=zNode(430,R.z2==='wp'?'z2':R.z1==='wp'?'z1':null,zWp,wp,'#f472b6','Wärmepumpe');
   g+=node(570,90,34,'WÄRMEPUMPE',pws(wp),'#fb923c',wp>20);
-  wpAll.forEach((k,i)=>{ const y=wpAll.length===1?90:40+i*(110/Math.max(1,wpAll.length-1));
-    g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="728" cy="${y}" r="26" style="${(s[k]||0)>20?'stroke:'+(SF[k]||'#fb923c'):''}"/><text class="nv" x="728" y="${y+5}" style="font-size:11px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="760" y="${y+4}">${esc(sName(k))}</text>`; });
+  wpAll.forEach((k,i)=>{ const y=wpY[i];
+    g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="802" cy="${y}" r="28" style="${(s[k]||0)>20?'stroke:'+(SF[k]||'#fb923c'):''}"/><text class="nv" x="802" y="${y+5}" style="font-size:11.5px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="838" y="${y+4}">${esc(sName(k))}</text>`; });
   g+=meter(300,195,'HUAWEI','Zähler');
   g+=`<circle class="jn" cx="300" cy="300" r="6"/><text class="sk-v" x="312" y="322">Hausverteilung</text>`;
   g+=node(185,300,30,'WR',wr==null?'–':pws(wr),'#f5a524',Math.abs(wr||0)>20);
   g+=node(72,190,32,'PV',pws(w.pv),'#f5a524',(w.pv||0)>20);
   g+=node(72,410,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',Math.abs(ak)>20);
   cons.forEach((k,i)=>{ const y=ys[i];
-    g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="620" cy="${y}" r="26" style="${(s[k]||0)>20?'stroke:'+SF[k]:''}"/><text class="nv" x="620" y="${y+5}" style="font-size:11px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="654" y="${y+4}">${esc(sName(k))}</text>`; });
+    g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="702" cy="${y}" r="28" style="${(s[k]||0)>20?'stroke:'+SF[k]:''}"/><text class="nv" x="702" y="${y+5}" style="font-size:11.5px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="738" y="${y+4}">${esc(sName(k))}</text>`; });
   if(Math.abs(ak)>20) g+=`<text class="sk-v" x="112" y="370">${ak>0?'lädt':'entlädt'} ${esc(pws(Math.abs(ak)))}</text>`;
   svg.innerHTML=g;
   $('schemaInfo').textContent='Netz: '+(F.herkunft.netz||'–');
@@ -644,7 +740,7 @@ function kvRow(l,v){ return `<dt>${esc(l)}</dt><dd>${v}</dd>`; }
 function wv(x,d=1,u){ if(!x) return '–'; if(x.t!=null&&(x.v==null||typeof x.v==='string')) return esc(x.t); if(typeof x.v==='number') return nf(x.v,d)+' '+esc(u!=null?u:(x.u||'')); return esc(x.v==null?'–':x.v); }
 function renderHz(){
   if(!D) return; const W=D.wp;
-  if(!W){ $('wpKv').innerHTML='<div class="empty">Wärmepumpe noch nicht eingerichtet – <a href="/wp/#set">Wärmepumpe → Einstellungen</a></div>'; }
+  if(!W){ $('wpKv').innerHTML='<div class="empty">Wärmepumpe noch nicht eingerichtet – <a href="#set/wp">Einstellungen → Wärmepumpe</a></div>'; }
   else { $('wpKv').innerHTML=kvRow('Betrieb',wv(W.betrieb))+kvRow('Außentemperatur',wv(W.aussen,1,'°C'))+kvRow('Vorlauf / Soll',wv(W.vorlauf,1,'°C')+' / '+wv(W.vorlauf_soll,1,'°C'))
     +kvRow('Rücklauf',wv(W.ruecklauf,1,'°C'))+kvRow('Warmwasser / Soll',wv(W.ww,1,'°C')+' / '+wv(W.ww_soll,1,'°C'))+kvRow('Raum / Soll',wv(W.hk_raum,1,'°C')+' / '+wv(W.hk_raum_soll,1,'°C'))
     +kvRow('Heizleistung (geschätzt)',wv(W.th_leistung,0,'W'))+kvRow('Arbeitszahl jetzt / heute',wv(W.cop_aktuell,2,'')+' / '+wv(W.cop_heute,2,''))+kvRow('JAZ (12 Monate)',wv(W.jaz,2,''))
@@ -655,7 +751,7 @@ function renderHz(){
   $('wpElNote').textContent=gw!=null&&F&&F.werte.wp>0?'Differenz Messung − Gateway: '+pws(F.werte.wp-gw)+' (Pumpen, Regelung, Lüfter, Verluste)':'';
   if(!D.heizung_aktiv){ $('fbh').innerHTML=''; return; }
   const H=D.heizung||[];
-  if(!H.length){ $('fbh').innerHTML='<div class="panel" style="grid-column:1/-1"><div class="ph"><b>Fußbodenheizung</b></div><div class="pb"><div class="empty">Noch keine Aktoren mit Ventilen empfangen. Basis-Topic der HmIP-MQTT-Bridge unter Messstellen prüfen (MQTT muss verbunden sein).</div></div></div>'; return; }
+  if(!H.length){ $('fbh').innerHTML='<div class="panel" style="grid-column:1/-1"><div class="ph"><b>Fußbodenheizung</b></div><div class="pb"><div class="empty">Noch keine Aktoren mit Ventilen empfangen. Basis-Topic der HmIP-MQTT-Bridge unter Einstellungen → Messstellen prüfen (MQTT muss verbunden sein).</div></div></div>'; return; }
   $('fbh').innerHTML=H.map(g=>`<div class="panel"><div class="ph"><b>${esc(g.name)}</b><span class="r">${esc(g.raum||'')} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</span></div><div class="pb">
     <div class="small" style="margin-bottom:6px">Ø Ventilöffnung ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''}</div>
     ${g.zonen.map(z=>`<div class="zone"><span>${esc(z.name)}</span><div class="vb"><i style="width:${Math.max(0,Math.min(100,z.ventil||0))}%"></i></div><b>${z.ventil==null?'–':nf(z.ventil)+' %'}</b><small>${z.temp!=null?nf(z.temp,1)+' °C':esc(z.status||'')}</small></div>`).join('')}
@@ -669,6 +765,7 @@ const FIELDS={mq:['aktiv','host','port','benutzer','passwort','client_id'],web:[
 const SEC={mq:'mqtt',web:'web',sy:'system'};
 const EMF=['senden','basis_topic','intervall_s','erzwingen_s','retain','nur_aenderungen','json_topic'];
 async function loadCfg(){
+  if(cfgOffen()) return;                 // nicht überschreiben, während jemand tippt
   try{ const r=await fetch('api/config',{cache:'no-store'}); const j=await r.json(); CFG=j.config; CINFO=j; }catch(e){ return; }
   for(const p in FIELDS) for(const k of FIELDS[p]){ const el=$('c_'+p+'_'+k), v=CFG[SEC[p]][k]; if(el.type==='checkbox') el.checked=!!v; else el.value=k==='passwort'?'':(v??''); }
   for(const k of EMF){ const el=$('c_em_'+k), v=CFG.energie.mqtt[k]; if(el.type==='checkbox') el.checked=!!v; else el.value=v??''; }
@@ -676,14 +773,16 @@ async function loadCfg(){
   $('cfgPath').textContent=CINFO.datei; $('impPinBox').style.display=CINFO.solar_pin?'block':'none';
   msBuild(); tBuild();
 }
+function cfgOffen(){ const a=document.activeElement; return !!a&&a.closest&&!!a.closest('#v-set')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName); }
 function collect(){ const out={}; for(const p in FIELDS){ out[SEC[p]]={}; for(const k of FIELDS[p]){ const el=$('c_'+p+'_'+k);
     out[SEC[p]][k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value.trim(); } }
   out.energie={mqtt:{}}; for(const k of EMF){ const el=$('c_em_'+k); out.energie.mqtt[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value.trim(); }
   if(!out.mqtt.passwort) delete out.mqtt.passwort; return out; }
-$('btnSave').onclick=async()=>{ msg('msgSave','speichere …');
-  try{ const j=await post('api/config',collect()); if(!j.ok){ msg('msgSave',j.fehler||'Fehler','err'); return; } msg('msgSave','Gespeichert.','ok');
-    if(j.neuer_port&&j.neuer_port!=location.port){ msg('msgSave','Gespeichert – wechsle auf Port '+j.neuer_port+' …','ok'); setTimeout(()=>{location.href=location.protocol+'//'+location.hostname+':'+j.neuer_port+'/#set';},1500); }
-    else { loadCfg(); poll(); } }catch(e){ msg('msgSave','Fehler: '+e,'err'); } };
+function msgS(t,c){ document.querySelectorAll('.msgSave').forEach(e=>{ e.textContent=t; e.className='msg msgSave '+(c||''); }); }
+document.querySelectorAll('.sv').forEach(b=>b.onclick=async()=>{ msgS('speichere …');
+  try{ const j=await post('api/config',collect()); if(!j.ok){ msgS(j.fehler||'Fehler','err'); return; } msgS('Gespeichert.','ok');
+    if(j.neuer_port&&j.neuer_port!=location.port){ msgS('Gespeichert – wechsle auf Port '+j.neuer_port+' …','ok'); setTimeout(()=>{location.href=location.protocol+'//'+location.hostname+':'+j.neuer_port+'/#set/allg';},1500); }
+    else { loadCfg(); poll(); } }catch(e){ msgS('Fehler: '+e,'err'); } });
 $('btnTestMq').onclick=async()=>{ msg('msgMq','teste …'); try{ const j=await post('api/test_mqtt',collect().mqtt); msg('msgMq',j.ok?'Verbindung zum Broker OK':'Fehlgeschlagen: '+j.fehler,j.ok?'ok':'err'); }catch(e){ msg('msgMq','Fehler: '+e,'err'); } };
 async function loadLog(){ try{ const r=await fetch('api/log',{cache:'no-store'}); const j=await r.json(); const el=$('log'); const unten=el.scrollTop+el.clientHeight>=el.scrollHeight-20;
   el.textContent=j.zeilen.join('\n')||'—'; if(unten) el.scrollTop=el.scrollHeight; }catch(e){} }
@@ -777,10 +876,10 @@ $('tSave').onclick=async()=>{ if(!CFG) return; const T=JSON.parse(JSON.stringify
 // ---------- Start ----------
 fromHash(); poll(); loadVerlauf();
 setInterval(poll,3000);
-setInterval(()=>{ if(VIEW==='ov') loadVerlauf(); if(VIEW==='vb'){ loadBilanz(); loadTage(); } if(VIEW==='ko'){ loadKosten(); } },60000);
+setInterval(()=>{ if(VIEW==='ov') loadVerlauf(); if(VIEW==='ko'){ loadBilanz(); loadTage(); loadKosten(); } },60000);
 setInterval(()=>{ if(VIEW==='ko') loadPreise(); },300000);
-setInterval(()=>{ if(VIEW==='set') loadLog(); },5000);
-window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='vb') drawTage(); if(VIEW==='ko'){ drawPreise(); drawMonate(); } });
+setInterval(()=>{ if(VIEW==='set'&&SSEC==='log') loadLog(); },5000);
+window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='ko'){ drawTage(); drawPreise(); drawMonate(); } });
 </script>
 </body>
 </html>

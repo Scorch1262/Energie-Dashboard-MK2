@@ -408,12 +408,12 @@ __BEREICHE__
         <div class="f"><label class="chk"><input type="checkbox" id="c_mq_signale"> Signale senden (signale/…)</label></div>
         <div class="f"><label class="chk"><input type="checkbox" id="c_mq_json_topic"> Zusätzlich alles als JSON (…/json)</label></div>
       </div>
-      <div class="note">Broker: <b id="brokerInfo">–</b> · wird zentral unter <a href="/#set">Energie → Einstellungen</a> festgelegt (gilt für alle Bereiche). Der Schalter oben wirkt nur, wenn MQTT dort eingeschaltet ist.</div>
+      <div class="note">Broker: <b id="brokerInfo">–</b> · wird zentral unter <a href="/#set/mqtt">Einstellungen → MQTT</a> festgelegt (gilt für alle Bereiche). Der Schalter oben wirkt nur, wenn MQTT dort eingeschaltet ist.</div>
 <div class="note" id="mqAuswNote"></div>
       <div class="acts"><button class="btn" id="btnTestMq" style="display:none">Broker testen</button><span class="msg" id="msgMq"></span></div>
     </div></div>
 
-    <div class="panel"><div class="ph"><b>Seite</b><span class="r">Port: Energie → Einstellungen</span></div><div class="pb">
+    <div class="panel"><div class="ph"><b>Seite</b><span class="r">Port: Einstellungen → Allgemein</span></div><div class="pb">
       <div class="form">
         <div class="f" style="display:none"><label>Port</label><input type="number" id="c_web_port"></div>
         <div class="f"><label>Titel</label><input type="text" id="c_web_titel"></div>
@@ -902,6 +902,7 @@ setInterval(()=>{ if($('v-set').classList.contains('on')) loadLog(); },5000);
 // ---------- Start ----------
 loadMeta().then(()=>{ poll(); loadHist(); loadEnergie(); });
 </script>
+__EINBETTEN__
 </body>
 </html>
 """

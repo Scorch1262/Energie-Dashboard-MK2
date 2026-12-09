@@ -2,7 +2,7 @@
 
 - Shelly-Stromsensoren: Wärmepumpe innen, Wärmepumpe außen, Solaranlage inkl. Speicher
 - Stromzähler Z1 und Z2 (Messkonzept 8) mit IR-Auslesemodul (z. B. bitShake/Tasmota)
-- vorbereitet: Unterzähler der beiden Wohnungen, zwei E-Auto-Ladepunkte
+- vorbereitet: Unterzähler der beiden Wohnungen, zwei E-Auto-Ladepunkte, zwei Klimaanlagen
 - Fußbodenheizung (Homematic IP über die HmIP-MQTT-Bridge)
 - optional: Strompreis eines Tarifs per MQTT
 
@@ -29,6 +29,8 @@ MESSSTELLEN = {
     "wohnung2": ("Wohnung 2", "unter", "Unterzähler / Shelly der Wohnung"),
     "ladepunkt1": ("E-Auto Ladepunkt 1", "unter", "Wallbox / Shelly am Ladepunkt"),
     "ladepunkt2": ("E-Auto Ladepunkt 2", "unter", "Wallbox / Shelly am Ladepunkt"),
+    "klima1": ("Klimaanlage 1", "unter", "Klimaanlage / Shelly an der Zuleitung"),
+    "klima2": ("Klimaanlage 2", "unter", "Klimaanlage / Shelly an der Zuleitung"),
 }
 REIHENFOLGE = list(MESSSTELLEN)
 ROLLEN = {"netz": "Netzanschluss (gesamt, Zweirichtung)", "wp": "Wärmepumpen-Zweig (Kaskade)",
@@ -56,6 +58,8 @@ DEFAULT_MESSSTELLEN = {
     "wohnung2": _ms("Wohnung 2", False, zweig="haus"),
     "ladepunkt1": _ms("E-Auto Ladepunkt 1", False, zweig="haus"),
     "ladepunkt2": _ms("E-Auto Ladepunkt 2", False, zweig="haus"),
+    "klima1": _ms("Klimaanlage 1", False, zweig="haus"),
+    "klima2": _ms("Klimaanlage 2", False, zweig="haus"),
 }
 DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}}
 

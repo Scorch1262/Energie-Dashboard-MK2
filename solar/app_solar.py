@@ -656,6 +656,7 @@ class Handler(BaseHTTPRequestHandler):
             cfg = get_config()
             title = (cfg["web"]["titel"] or "Solaranlage").replace("<", "&lt;").replace(">", "&gt;")
             html = (PAGE.replace("__BEREICHE__", HOST.bereiche_nav("solar"))
+                    .replace("__EINBETTEN__", HOST.einbetten())
                     .replace("__TITLE__", title).replace("__VERSION__", APP_VERSION))
             return self._send(200, html, "text/html; charset=utf-8")
         if p in ICONS:              # App-Symbol für Home-Bildschirm (iPad/iPhone), Browser-Tab, Android

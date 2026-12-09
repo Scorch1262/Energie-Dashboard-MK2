@@ -33,13 +33,13 @@ from energie.bilanz import summieren
 from energie.dienst import EnergieDienst
 from energie.icons import ICONS
 from energie.suche import topics_suchen
-from energie.webui import BEREICHE_NAV, PAGE
+from energie.webui import BEREICHE_NAV, EINBETTEN, PAGE
 from solar import app_solar
 from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 CONFIG_VERSION = 1
 
 
@@ -306,6 +306,10 @@ class Host:
     @staticmethod
     def bereiche_nav(aktiv):
         return BEREICHE_NAV.replace(f'data-b="{aktiv}"', f'data-b="{aktiv}" class="on"')
+
+    @staticmethod
+    def einbetten():
+        return EINBETTEN
 
     @staticmethod
     def broker_text():
@@ -695,7 +699,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, daten())
         if p == "/api/verlauf":
             try:
-                h = max(0.5, min(48.0, float(q.get("h", ["24"])[0])))
+                h = max(0.5, min(72.0, float(q.get("h", ["24"])[0])))
             except ValueError:
                 h = 24.0
             from energie.bilanz import VERLAUF_FELDER

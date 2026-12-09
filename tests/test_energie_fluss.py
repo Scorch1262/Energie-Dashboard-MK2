@@ -151,6 +151,16 @@ class Messstellen(unittest.TestCase):
         self.assertEqual(m["wp_innen"]["topic"], "")
         self.assertNotEqual(m["z1"]["rolle"], m["z2"]["rolle"])
 
+    def test_klimaanlagen(self):
+        m, f = messstellen.pruefen({"klima1": {"aktiv": True, "name": "Klima Büro", "topic": "k/Power", "zweig": "wp"}})
+        self.assertEqual(f, [])
+        self.assertTrue(m["klima1"]["aktiv"])
+        self.assertEqual(m["klima1"]["zweig"], "wp")
+        self.assertFalse(m["klima2"]["aktiv"])
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-900, wp_innen=50, wp_aussen=0,
+                                 unter=[{"id": "klima1", "zweig": "haus", "w": 700}]))
+        self.assertAlmostEqual(r["matrix"]["netz_haus"]["klima1"], 700)
+
     def test_zahl_lesen(self):
         self.assertEqual(messstellen.zahl_lesen(b"-426"), -426)
         self.assertEqual(messstellen.zahl_lesen(b'{"E320":{"Power":12}}', "E320.Power"), 12)

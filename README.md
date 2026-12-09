@@ -4,7 +4,7 @@
 
 - **Solaranlage** – Huawei SUN2000 mit LUNA2000-Speicher, direkt per Modbus TCP. Alle Funktionen und Sicherheitsfunktionen des Huawei-Solar-Dashboards: Steuerung mit PIN und Anlagen-Bestätigung, Smart-Laden nach Börsenpreis und PV-Prognose, Schnellaktion, Lastspitzen abfangen, Verlauf, MQTT-Auswahl je Wert.
 - **Wärmepumpe** – Bosch über die *K 40 RF Local API* des Connect-Key, nur lesend. Alle Funktionen des Bosch-WP-Dashboards: Erkennung, alle Werte, Anlagenschema, Arbeitszahlen/JAZ, Token-Verwaltung, MQTT-Auswahl je Wert.
-- **Messstellen per MQTT** – Shelly an Wärmepumpe innen, Wärmepumpe außen und Solaranlage inkl. Speicher, Zähler **Z1** und **Z2** (Messkonzept 8) mit IR-Auslesemodul, Fußbodenheizung (Homematic IP über die HmIP-MQTT-Bridge). Vorbereitet: Unterzähler der **zwei Wohnungen** und **zwei E-Auto-Ladepunkte**.
+- **Messstellen per MQTT** – Shelly an Wärmepumpe innen, Wärmepumpe außen und Solaranlage inkl. Speicher, Zähler **Z1** und **Z2** (Messkonzept 8) mit IR-Auslesemodul, Fußbodenheizung (Homematic IP über die HmIP-MQTT-Bridge). Vorbereitet: Unterzähler der **zwei Wohnungen**, **zwei E-Auto-Ladepunkte** und **zwei Klimaanlagen**.
 - **Energiefluss** – wohin welcher Strom fließt und in welchem Bereich was verbraucht wird: Sankey-Diagramm „woher → wohin“, Anlagenschema mit Zählerkaskade, Herkunft je Bereich (PV / Speicher / Netz je Vertrag).
 - **Zwei dynamische Stromverträge** mit eigenen Namen (z. B. „Tibber“ für den Haushalt, „SimplyGreen“ für die Wärmepumpe), Preisverlauf heute/morgen, Kosten je Vertrag und je Bereich, **Monatsübersicht je Anbieter** (bezogene kWh und errechnete Kosten), Einspeiseerlös, vermiedene Kosten.
 
@@ -29,23 +29,25 @@ Nur Python-Standardbibliothek – läuft als Windows-exe, unter Linux, auf dem R
 
 ## Seiten
 
-Oben auf jeder Seite schaltet die Leiste **Energie · Solar · Wärmepumpe** zwischen den drei Bereichen um. Alles läuft über **einen** Port (Standard **8100**).
+Alles läuft über **einen** Port (Standard **8100**) auf einer Seite mit fünf Reitern:
 
-| Seite | Inhalt |
+| Reiter | Inhalt |
 |---|---|
-| **Energie** `/` | Übersicht (Energiefluss, Anlagenschema mit Z1/Z2, Bereiche, Verlauf), Verbrauch (Tag/Monat/Jahr, je Bereich, Zählervergleich, letzte Tage), Kosten (Verträge, Preise heute/morgen, Monate je Anbieter), Heizung (Wärmepumpe + Fußbodenheizung), Messstellen, Einstellungen |
-| **Solar** `/solar/` | die komplette Oberfläche des Huawei-Solar-Dashboards: Übersicht, Smart-Laden, Steuerung (inkl. Lastspitzen), Werte, Einstellungen |
-| **Wärmepumpe** `/wp/` | die komplette Oberfläche des Bosch-WP-Dashboards: Übersicht, Energie, Werte, Einstellungen |
+| **Übersicht** | Kennzahlen, Energiefluss „woher → wohin“ (jetzt/heute), Anlagenschema mit Z1/Z2 (Höhe passt sich an), Bereiche mit Herkunft des Stroms, Verlauf bis 72 h, Herkunft der Werte, Automatik-Status |
+| **Kosten** | beide Verträge (Preis jetzt, heute, Monat), Verbrauch je Zeitraum und Bereich, Herkunft, Zählervergleich, letzte Tage, Arbeitspreise heute/morgen, Monate je Anbieter |
+| **Solar** | Übersicht, Smart-Laden, Steuerung (inkl. Lastspitzen) und Werte der Solaranlage |
+| **Heizung** | Wärmepumpe kurz, el. Leistung (gemessen/Gateway), Fußbodenheizung, darunter alle Daten der Wärmepumpe (Übersicht, Energie, Werte) |
+| **Einstellungen** | Abschnitte: Allgemein · MQTT · Messstellen · Verträge · Solaranlage · Wärmepumpe · Import · Protokoll |
 
-Auf iPad/iPhone lässt sich die Seite über „Teilen → Zum Home-Bildschirm“ als Web-App mit eigenem Symbol ablegen.
+Auf iPad/iPhone lässt sich die Seite über „Teilen → Zum Home-Bildschirm“ als Web-App mit eigenem Symbol ablegen. Die Bereichsseiten `/solar/` und `/wp/` sind zusätzlich direkt aufrufbar.
 
-| Verbrauch | Kosten |
+| Kosten | Heizung |
 |---|---|
-| ![Verbrauch](docs/screenshot-verbrauch.png) | ![Kosten](docs/screenshot-kosten.png) |
+| ![Kosten](docs/screenshot-kosten.png) | ![Heizung](docs/screenshot-heizung.png) |
 
-| Heizung | iPhone |
-|---|---|
-| ![Heizung](docs/screenshot-heizung.png) | ![iPhone](docs/screenshot-iphone.png) |
+| Solar | Einstellungen → Solaranlage | iPhone |
+|---|---|---|
+| ![Solar](docs/screenshot-solar.png) | ![Einstellungen](docs/screenshot-einstellungen.png) | ![iPhone](docs/screenshot-iphone.png) |
 
 ## Installation
 
@@ -74,20 +76,20 @@ cp tools/openwrt/energie-dashboard /etc/init.d/ && chmod +x /etc/init.d/energie-
 
 ## Erste Schritte
 
-1. **Energie → Einstellungen → MQTT-Broker** eintragen und speichern. Der Broker gilt für alle Bereiche.
-2. **Solar → Einstellungen**: Adresse des SDongles/Wechselrichters, „Verbindung testen“.
-3. **Wärmepumpe → Einstellungen**: Adresse des Connect-Key, Token anfordern (Tasten WLAN + Wireless 1 s drücken, dann innerhalb von 5 min „Token anfordern“).
-4. **Energie → Messstellen**: Topics der Shellys und Zähler eintragen. „Topics im Broker suchen“ listet alles, was gerade gesendet wird – in ein Topic-Feld klicken, dann auf das gefundene Topic.
-5. **Energie → Kosten → Stromverträge**: Namen der beiden Anbieter, Preisart und Aufschlag eintragen.
+1. **Einstellungen → MQTT**: Broker eintragen und speichern. Der Broker gilt für alle Bereiche.
+2. **Einstellungen → Solaranlage**: Adresse des SDongles/Wechselrichters, „Verbindung testen“.
+3. **Einstellungen → Wärmepumpe**: Adresse des Connect-Key, Token anfordern (Tasten WLAN + Wireless 1 s drücken, dann innerhalb von 5 min „Token anfordern“).
+4. **Einstellungen → Messstellen**: Topics der Shellys und Zähler eintragen. „Topics im Broker suchen“ listet alles, was gerade gesendet wird – in ein Topic-Feld klicken, dann auf das gefundene Topic.
+5. **Einstellungen → Verträge**: Namen der beiden Anbieter, Preisart und Aufschlag eintragen.
 
 ## Umstieg von den bisherigen Programmen
 
 1. Das **Bosch-WP-Dashboard** und das **Huawei-Solar-Dashboard beenden.** Zwei Programme am selben Wechselrichter stören sich (der SDongle erlaubt nur wenige Verbindungen), und zwei Steuerungen am selben Speicher sind gefährlich.
-2. Energie-Dashboard starten, **Energie → Einstellungen → „Einstellungen der bisherigen Programme übernehmen“**: die jeweilige `config.json` auswählen, „Übernehmen“.
+2. Energie-Dashboard starten, **Einstellungen → Import**: die jeweilige `config.json` auswählen, „Übernehmen“.
    - Wärmepumpe: Gateway-Adresse und **Token** (kein neuer Tastendruck nötig), Abfrage-Einstellungen, MQTT-Basis-Topic und -Auswahl.
    - Solar: Wechselrichter, **PIN**, bestätigte Anlage, Smart-Laden, Lastspitzen, Verbraucher-Sensoren, MQTT-Basis-Topic und -Auswahl.
    - Ist noch kein Broker eingetragen, wird er übernommen.
-   - **Zur Sicherheit** ist die Steuerung danach **gesperrt** und Smart-Laden/Lastspitzen stehen auf **Probebetrieb**. Unter *Solar → Einstellungen → Steuerung* (mit PIN) und in den Reitern Smart-Laden/Steuerung bewusst wieder freigeben.
+   - **Zur Sicherheit** ist die Steuerung danach **gesperrt** und Smart-Laden/Lastspitzen stehen auf **Probebetrieb**. Unter *Einstellungen → Solaranlage → Steuerung* (mit PIN) und im Reiter *Solar* (Smart-Laden/Steuerung) bewusst wieder freigeben.
 3. Optional die Verläufe übernehmen: vor dem ersten Start die Dateien aus dem alten `daten`-Ordner nach `daten\solar\` bzw. `daten\waermepumpe\` kopieren (gleiche Dateinamen).
 
 Die MQTT-Topics bleiben gleich (`huawei_solar/…`, `bosch_wp/…`) – andere Dashboards, die sie lesen, laufen weiter.
@@ -104,11 +106,12 @@ Die MQTT-Topics bleiben gleich (`huawei_solar/…`, `bosch_wp/…`) – andere D
 | Zähler Z1 / Z2 | + = Bezug | bitShake/Tasmota-Skript: `/Keller/Schaltschrank/Z1/power`, `…/e_in`, `…/e_out` |
 | Wohnung 1 / 2 | + = Verbrauch | später: Shelly an den Unterzählern |
 | E-Auto Ladepunkt 1 / 2 | + = Verbrauch | später: Wallbox oder Shelly |
+| Klimaanlage 1 / 2 | + = Verbrauch | Shelly an der Zuleitung oder MQTT der Klimaanlage |
 
 - **JSON-Feld**: leer, wenn die Nachricht eine reine Zahl ist; sonst der Pfad, z. B. `total_act_power` (Shelly `emdata:0`) oder `E320.Power` (Tasmota).
 - **Faktor**: −1 dreht das Vorzeichen, 1000 rechnet kW in W um. Zählerstände in kWh (Wh → 0,001).
 - **Rolle der Zähler**: Z1 = *Netzanschluss* (gesamt, Zweirichtung), Z2 = *Wärmepumpen-Zweig* (Kaskade). Ist es bei dir anders herum, einfach die Rollen tauschen. Möglich ist auch „Haushalts-Zweig“.
-- **Zweig der Wohnungen/Ladepunkte**: „Haushalt“ (hinter dem Huawei-Zähler, Vertrag Haushalt) oder „hinter dem WP-Zähler“ (Vertrag Wärmepumpe, z. B. eine Wallbox am §14a-Zähler).
+- **Zweig der Wohnungen/Ladepunkte/Klimaanlagen**: „Haushalt“ (hinter dem Huawei-Zähler, Vertrag Haushalt) oder „hinter dem WP-Zähler“ (Vertrag Wärmepumpe, z. B. eine Wallbox am §14a-Zähler).
 - **Max. Alter**: Werte, die älter sind (Standard 60 s), gelten als veraltet. Sendet ein Zähler nur alle 5 Minuten, rechnet das Programm die Netzleistung live aus Huawei-Zähler und Shellys; die Zählerstände werden trotzdem für die Tagesbilanz verwendet.
 - **Fußbodenheizung**: Basis-Topic der HmIP-MQTT-Bridge (Standard `homematic`). Aktoren mit Ventilen werden automatisch erkannt (`…/json` oder einzelne `…/ventil`-Topics). Den Zonen lassen sich eigene Namen geben.
 - **Strompreis per MQTT** (optional): ein Vertrag kann seinen Preis aus einem Topic lesen (ct/kWh, €/kWh → Faktor 100).
@@ -143,20 +146,20 @@ Netz ── Z1 ──┬── Z2 ── Wärmepumpe innen / außen   (+ ggf. we
 | Grundpreis | €/Monat, anteilig in den Monats-/Jahreskosten |
 | lädt den Speicher | der Haushaltsvertrag lädt den Speicher selbst (z. B. Tibber mit Huawei-Anbindung) |
 
-- Der Börsenpreis (EPEX Day-Ahead, 15 min) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone wird unter *Solar → Smart-Laden* eingestellt.
+- Der Börsenpreis (EPEX Day-Ahead, 15 min) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone wird im Reiter *Solar → Smart-Laden* eingestellt.
 - **Monate je Anbieter** (Reiter Kosten): je Monat und Vertrag der Netzbezug in kWh, Arbeitspreis, Grundpreis (anteilig nach erfassten Tagen), Summe und Ø-Preis – als Diagramm (kWh oder €) und Tabelle.
 - Kosten werden im Augenblick des Bezugs mit dem gerade gültigen Preis berechnet. Die Rechnung des Netzbetreibers kann leicht abweichen (Messzeitpunkte, Abrechnungsregeln).
 - **Hinweis „lädt den Speicher“**: Steuert der Anbieter den Speicher bereits, sollte Smart-Laden höchstens im Probebetrieb laufen – sonst regeln zwei Systeme denselben Akku. Die Seiten weisen darauf hin.
 
 ## MQTT
 
-Ein Broker für alles (Energie → Einstellungen). Jeder Bereich sendet unter seinem Basis-Topic, jeder Wert als eigenes Topic, und jeder Wert lässt sich einzeln ab- oder anwählen.
+Ein Broker für alles (Einstellungen → MQTT). Jeder Bereich sendet unter seinem Basis-Topic, jeder Wert als eigenes Topic, und jeder Wert lässt sich einzeln ab- oder anwählen.
 
 | Bereich | Basis-Topic | Auswahl |
 |---|---|---|
 | Solar | `huawei_solar/…` (wie bisher) | Solar → Werte |
-| Wärmepumpe | `bosch_wp/…` (wie bisher) | Wärmepumpe → Werte |
-| Energie | `energie/…` | Energie → Einstellungen |
+| Wärmepumpe | `bosch_wp/…` (wie bisher) | Heizung → Werte |
+| Energie | `energie/…` | Einstellungen → MQTT |
 
 Energie-Topics (Auszug):
 
@@ -181,7 +184,7 @@ energie/status                        online/offline (Last Will)
 - Alle Sicherheitsfunktionen des Huawei-Solar-Dashboards sind unverändert übernommen: Steuerung ab Werk gesperrt; Freigabe nur mit PIN (≥ 4 Zeichen) und bestätigter Anlage; Seriennummer wird direkt vor jedem Schreiben aus dem Gerät gelesen; nur freigegebene Register; Rücklese-Prüfung; Entladeschluss nie unter 5 %; Smart-Laden und Lastspitzen ab Werk im Probebetrieb; Budget-, Zeit- und Störungsgrenzen; nach einem Absturz wird eine eigene Ladung beim nächsten Start beendet; PIN-Sperre nach 5 Fehlversuchen.
 - Die Wärmepumpe wird nur gelesen.
 - Der Import der alten Einstellungen versetzt die Solar-Steuerung immer in den sicheren Zustand und verlangt die aktuelle PIN, wenn schon eine gesetzt ist.
-- Bereichsseiten können Broker und Port nicht ändern – das geht nur zentral.
+- Broker und Port lassen sich nur zentral unter Einstellungen ändern.
 - Die Webseite hat keine Anmeldung und gehört nur ins Heimnetz (keine Portweiterleitung ins Internet). Änderungen über fremde Webseiten (CSRF) werden abgewiesen.
 
 ## Konfiguration

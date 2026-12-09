@@ -538,7 +538,7 @@ __BEREICHE__
         <div class="f"><label class="chk"><input type="checkbox" id="c_mq_nur_aenderungen"> Nur Änderungen senden</label></div>
         <div class="f"><label class="chk"><input type="checkbox" id="c_mq_json_topic"> Zusätzlich alles als JSON (…/json)</label></div>
       </div>
-      <div class="note">Broker: <b id="brokerInfo">–</b> · wird zentral unter <a href="/#set">Energie → Einstellungen</a> festgelegt (gilt für alle Bereiche). Der Schalter oben wirkt nur, wenn MQTT dort eingeschaltet ist.</div>
+      <div class="note">Broker: <b id="brokerInfo">–</b> · wird zentral unter <a href="/#set/mqtt">Einstellungen → MQTT</a> festgelegt (gilt für alle Bereiche). Der Schalter oben wirkt nur, wenn MQTT dort eingeschaltet ist.</div>
       <div class="acts"><button class="btn" id="btnTestMq" style="display:none">Broker testen</button><span class="msg" id="msgMq"></span></div>
     </div></div>
 
@@ -548,7 +548,7 @@ __BEREICHE__
         <b>Faktor</b>: 1 für Watt, 1000 für kW. Es wird der gleiche Broker wie oben verwendet.</div>
       <table class="vbt"><thead><tr><th style="width:18%">Name</th><th>Topic</th><th style="width:18%">JSON-Feld</th><th style="width:9%">Faktor</th><th style="width:16%">Wert jetzt</th><th style="width:30px"></th></tr></thead>
         <tbody id="vbRows"></tbody></table>
-      <div class="acts"><button class="btn" id="vbAdd">+ Sensor</button><button class="btn" id="vbMs" title="Topics der Messstellen „Wärmepumpe innen/außen“ aus Energie → Messstellen übernehmen">Aus Messstellen übernehmen</button><button class="btn pri" id="vbSave">Sensoren speichern</button><span class="msg" id="vbMsg"></span></div>
+      <div class="acts"><button class="btn" id="vbAdd">+ Sensor</button><button class="btn" id="vbMs" title="Topics der Messstellen „Wärmepumpe innen/außen“ aus Einstellungen → Messstellen übernehmen">Aus Messstellen übernehmen</button><button class="btn pri" id="vbSave">Sensoren speichern</button><span class="msg" id="vbMsg"></span></div>
     </div></div>
 
     <div class="panel"><div class="ph"><b>Steuerung</b><span class="r" id="stState"></span></div><div class="pb">
@@ -572,7 +572,7 @@ __BEREICHE__
       </div>
     </div></div>
 
-    <div class="panel"><div class="ph"><b>Seite</b><span class="r">Port: Energie → Einstellungen</span></div><div class="pb">
+    <div class="panel"><div class="ph"><b>Seite</b><span class="r">Port: Einstellungen → Allgemein</span></div><div class="pb">
       <div class="form">
         <div class="f" style="display:none"><label>Port</label><input type="number" id="c_web_port"></div>
         <div class="f"><label>Titel</label><input type="text" id="c_web_titel"></div>
@@ -997,7 +997,7 @@ function vbLive(){ if(!PK) return; if(VB===null){ VB=JSON.parse(JSON.stringify(P
   cells.forEach((c,i)=>{ const s=sn[i]; if(!s||!PK.verbraucher[i]||PK.verbraucher[i].topic!==(VB[i]||{}).topic){ c.textContent='nach Speichern'; return; }
     c.innerHTML=s.fehler?`<span style="color:var(--red)" title="${esc(s.roh)}">${esc(s.fehler)}</span>`:s.w==null?'<span style="color:var(--mute)">kein Wert</span>':
       nf(s.w)+' W <span style="color:var(--mute)">· '+nf(s.alter_s,0)+' s</span>'; }); }
-$('vbMs').onclick=()=>{ if(!PK) return; const m=PK.messstellen||[]; if(!m.length){ $('vbMsg').textContent='Unter Energie → Messstellen sind für die Wärmepumpe noch keine Topics eingetragen.'; $('vbMsg').className='msg err'; return; } vbRead(); for(const x of m){ if(!VB.some(v=>v.topic===x.topic)&&VB.length<4) VB.push({name:x.name,topic:x.topic,json_pfad:x.json_pfad,faktor:x.faktor}); } vbRender(); $('vbMsg').textContent='Übernommen – bitte „Sensoren speichern“.'; $('vbMsg').className='msg ok'; };
+$('vbMs').onclick=()=>{ if(!PK) return; const m=PK.messstellen||[]; if(!m.length){ $('vbMsg').textContent='Unter Einstellungen → Messstellen sind für die Wärmepumpe noch keine Topics eingetragen.'; $('vbMsg').className='msg err'; return; } vbRead(); for(const x of m){ if(!VB.some(v=>v.topic===x.topic)&&VB.length<4) VB.push({name:x.name,topic:x.topic,json_pfad:x.json_pfad,faktor:x.faktor}); } vbRender(); $('vbMsg').textContent='Übernommen – bitte „Sensoren speichern“.'; $('vbMsg').className='msg ok'; };
 $('vbAdd').onclick=()=>{ vbRead(); if(VB.length<4){ VB.push({name:'',topic:'',json_pfad:'',faktor:1}); vbRender(); } };
 async function vbSave(pin){ vbRead();
   const r=await fetch('api/verbraucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({verbraucher:VB,pin})}); const j=await r.json();
@@ -1064,7 +1064,7 @@ async function smLoad(force){
   if(!smInit){ smInit=true; smBuild(); }
   if(!smDirty||force){ SMF=JSON.parse(JSON.stringify(SM.einstellungen)); smFill(); smPlan=z.plan; smDirty=false; $('smPrev').style.display='none'; }
   $('smLock').style.display=(SM.steuerung_aktiv||SM.einstellungen.probebetrieb)?'none':'block';
-  { const a=SM.anbieter_laedt, b=$('smAnbieter'); b.style.display=a?'block':'none'; if(a) b.textContent='Hinweis: Laut Tarif-Einstellungen (Energie → Kosten) lädt der Stromanbieter „'+a+'“ den Speicher bereits automatisch. Smart-Laden nur im Probebetrieb nutzen oder dort „lädt Speicher“ abschalten – sonst steuern zwei Systeme den Akku.'; }
+  { const a=SM.anbieter_laedt, b=$('smAnbieter'); b.style.display=a?'block':'none'; if(a) b.textContent='Hinweis: Laut Tarif-Einstellungen (Einstellungen → Verträge) lädt der Stromanbieter „'+a+'“ den Speicher bereits automatisch. Smart-Laden nur im Probebetrieb nutzen oder dort „lädt Speicher“ abschalten – sonst steuern zwei Systeme den Akku.'; }
   $('smStatus').innerHTML=`<span class="badge ${z.stoerung?'err':z.aktiv_laden?'warn':SM.einstellungen.aktiv?'ok':''}" style="white-space:normal">${esc(z.status)}</span>`;
   $('smFault').style.display=z.stoerung?'block':'none'; $('smFaultTxt').textContent='STÖRUNG: '+(z.stoerung||'')+' – die Automatik ist gesperrt, bis die Ursache geklärt und die Störung quittiert ist.';
   const ck=z.pruefungen||[]; const nok=ck.filter(c=>!c.ok).length;
@@ -1389,6 +1389,7 @@ setInterval(()=>{ if($('v-set').classList.contains('on')) loadLog(); },5000);
 fetch('api/meta').then(r=>r.json()).then(j=>{META=j.werte; renderAll();});
 poll(); loadHist();
 </script>
+__EINBETTEN__
 </body>
 </html>
 """
