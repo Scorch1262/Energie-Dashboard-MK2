@@ -165,12 +165,12 @@ PAGE = r"""<!doctype html>
     <div class="panel kpi"><div class="l"><i style="background:#f472b6"></i><span class="tn" id="kT2L">Tarif Wärmepumpe</span></div><div class="v" id="kT2">–</div><div class="s" id="kT2S"></div></div>
   </div>
 
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Anlagenschema</b><span class="r" id="schemaInfo">Messkonzept 8</span></div>
+    <div class="pb schema"><svg id="schema" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMin meet"></svg></div>
+  </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Energiefluss · woher → wohin</b><span class="r"><span class="seg" id="skMode"><button data-m="jetzt" class="on">Jetzt</button><button data-m="heute">Heute</button></span></span></div>
     <div class="pb sankey" id="sankey"><div class="empty">warte auf Daten …</div></div>
     <div class="legend" id="skLeg"></div>
-  </div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Anlagenschema</b><span class="r" id="schemaInfo">Messkonzept 8</span></div>
-    <div class="pb schema"><svg id="schema" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMin meet"></svg></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Bereiche · wer verbraucht was, woher kommt der Strom?</b><span class="r" id="bereichInfo"></span></div>
     <div class="pb" style="overflow-x:auto"><table class="tbl" id="bereiche"></table></div>
@@ -226,14 +226,14 @@ PAGE = r"""<!doctype html>
 
 <!-- ================= Heizung ================= -->
 <section class="view" id="v-hz">
+  <div class="panel"><div class="ph"><b>Wärmepumpe · alle Daten</b><span class="r">Übersicht · Energie · Werte</span></div>
+    <div class="pb" style="padding-top:0"><iframe class="ebf" id="fWp" data-src="/wp/?eingebettet=1&amp;teil=anzeige&amp;id=fWp" title="Wärmepumpe"></iframe></div></div>
 
-  <div class="grid main2" style="margin-top:0">
-    <div class="panel"><div class="ph"><b>Wärmepumpe</b><span class="r"><a href="#hz" onclick="document.getElementById('fWp').scrollIntoView({behavior:'smooth'});return false">alle Daten ↓</a></span></div><div class="pb"><dl class="kv" id="wpKv"></dl></div></div>
+  <div class="grid main2">
+    <div class="panel"><div class="ph"><b>Wärmepumpe kurz</b><span class="r">Daten oben</span></div><div class="pb"><dl class="kv" id="wpKv"></dl></div></div>
     <div class="panel"><div class="ph"><b>Elektrische Leistung Wärmepumpe</b></div><div class="pb"><dl class="kv" id="wpEl"></dl><div class="note" id="wpElNote"></div></div></div>
   </div>
   <div class="grid cols3" id="fbh"></div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Wärmepumpe · alle Daten</b><span class="r">Übersicht · Energie · Werte</span></div>
-    <div class="pb" style="padding-top:0"><iframe class="ebf" id="fWp" data-src="/wp/?eingebettet=1&amp;teil=anzeige&amp;id=fWp" title="Wärmepumpe"></iframe></div></div>
 </section>
 
 <!-- ================= Einstellungen ================= -->
@@ -303,8 +303,9 @@ PAGE = r"""<!doctype html>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
     <div class="form">
       <div class="f"><label class="chk"><input type="checkbox" id="hz_aktiv"> Fußbodenheizung anzeigen</label></div>
-      <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h">Aktoren mit Ventilen werden automatisch erkannt</div></div>
+      <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h">wie in der HmIP-MQTT-Bridge eingestellt</div></div>
     </div>
+    <div class="note"><b>So funktioniert die Einbindung:</b> Du musst je Aktor nichts eintragen. Die HmIP-MQTT-Bridge sendet jedes Homematic-Gerät unter <span class="hl">&lt;Basis-Topic&gt;/&lt;Raum&gt;/&lt;Gerät&gt;/json</span>. Das Energie-Dashboard hört auf <span class="hl">&lt;Basis-Topic&gt;/#</span> und nimmt automatisch jedes Gerät auf, das Ventilwerte (Ventilöffnung je Kanal) sendet – also die Fußbodenheizungsaktoren. Jeder Aktor wird eine eigene Karte im Reiter Heizung, mit seinen Kanälen (Zonen) darin. Thermostate, Fensterkontakte usw. werden ignoriert. Unten kannst du jedem Aktor und jeder Zone einen Namen geben und Aktoren ausblenden.</div>
     <div id="hzNamen" style="margin-top:12px"></div>
   </div></div>
   <div class="acts"><button class="btn pri" id="msSave">Messstellen speichern</button><span class="msg" id="msMsg"></span></div>
@@ -449,7 +450,7 @@ function renderKpis(){
   const F=D.fluss; if(!F){ return; } const w=F.werte, s=F.senken;
   $('kPv').innerHTML=pw(w.pv); $('kPvS').textContent=w.eigenverbrauch_pct!=null?'Eigenverbrauch '+nf(w.eigenverbrauch_pct)+' %':(F.herkunft.solar||'');
   $('kHaus').innerHTML=pw(w.haus); $('kHausS').textContent=hatUnterHaus()?UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]!=='wp'&&s[k]!=null).map(k=>sName(k)+' '+pws(s[k])).join(' · '):'Autarkie '+(w.autarkie_pct==null?'–':nf(w.autarkie_pct)+' %');
-  $('kWp').innerHTML=pw(w.wp);
+  $('kWp').innerHTML=pw(w.waermepumpe!=null?w.waermepumpe:w.wp);
   $('kWpS').textContent=(s.wp_innen!=null||s.wp_aussen!=null)?'innen '+pws(s.wp_innen)+' · außen '+pws(s.wp_aussen):(F.herkunft.wp||'');
   const soc=F.soc; $('kAkku').innerHTML=soc==null?'–':nf(soc)+'<small>%</small>';
   $('kAkkuS').textContent=w.akku>20?'lädt '+pws(w.akku):w.akku<-20?'entlädt '+pws(-w.akku):'Ruhe';
@@ -496,57 +497,63 @@ function sankey(el,M,fmt){
 function node(x,y,r,lab,val,col,on){ return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="${r}" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="${y-6}">${esc(lab)}</text><text class="nv" x="${x}" y="${y+12}">${esc(val)}</text></g>`; }
 function meter(x,y,lab,sub){ return `<g class="meter"><rect x="${x-30}" y="${y-15}" width="60" height="30"/><text x="${x}" y="${y-1}">${esc(lab)}</text><text x="${x}" y="${y+10}" style="font-size:8.5px">${esc(sub||'')}</text></g>`; }
 function flow(d,col,w,rev){ const on=Math.abs(w||0)>20; return `<path class="ln" d="${d}"/><path class="fl${on?' on':''}${rev?' rev':''}" d="${d}" style="stroke:${col}"/>`; }
-function zNode(x,zid,lab,ersatz,col,rolle){
+function zNode(x,y,zid,lab,ersatz,col,rolle){
   // Zähler als Knoten: Messwert des Zählers, sonst berechneter Wert (≈)
   let v=null, txt='–', unter='';
   const m=zid&&D.messstellen?D.messstellen[zid]:null; const w=m&&m.werte?m.werte[zid]:null;
   if(w&&w.v!=null&&w.frisch){ v=w.v; txt=pws(Math.abs(v)); unter=v>20?'Bezug':v<-20?'Einspeisung':''; }
   else if(ersatz!=null){ v=ersatz; txt='≈'+pws(Math.abs(ersatz)); unter='berechnet'; }
   const on=Math.abs(v||0)>20;
-  return `<g class="node${on?' act':''}"><circle cx="${x}" cy="90" r="32" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="82">${esc(lab)}</text><text class="nv" x="${x}" y="98" style="font-size:11.5px">${esc(txt)}</text></g>`+
-    `<text class="sk-v" x="${x}" y="138" text-anchor="middle" style="font-size:10px">${esc(rolle+(unter?' · '+unter:''))}</text>`; }
+  return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="32" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="${y-8}">${esc(lab)}</text><text class="nv" x="${x}" y="${y+9}" style="font-size:11.5px">${esc(txt)}</text></g>`+
+    `<text class="sk-v" x="${x}" y="${y+50}" text-anchor="middle" style="font-size:10px">${esc(rolle)}</text>`+(unter?`<text class="sk-v" x="${x}" y="${y+63}" text-anchor="middle" style="font-size:10px">${esc(unter)}</text>`:''); }
+function kNode(x,y,k,wert,col){ const on=(wert||0)>20;   // Verbraucher mit Beschriftung rechts
+  return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="28" style="${on?'stroke:'+col:''}"/><text class="nv" x="${x}" y="${y+5}" style="font-size:11.5px">${esc(pws(wert))}</text></g><text class="sk-l" x="${x+38}" y="${y+5}">${esc(sName(k))}</text>`; }
 function renderSchema(){
   const F=D.fluss; const svg=$('schema'); if(!F){ svg.innerHTML=''; return; }
   const w=F.werte, s=F.senken, R=D.rollen||{};
-  const netz=w.netz||0, wp=w.wp||0, hz=(w.netz==null?null:netz-wp), wr=w.wr, ak=w.akku||0;
+  const netz=w.netz||0, zweigWp=w.wp||0, wpSelbst=w.waermepumpe!=null?w.waermepumpe:zweigWp, hz=(w.netz==null?null:netz-zweigWp), wr=w.wr, ak=w.akku||0;
   const zWp=R.z2==='wp'?'Z2':R.z1==='wp'?'Z1':'WP-Z.', zN=R.z1==='netz'?'Z1':R.z2==='netz'?'Z2':'ZÄHLER';
-  const split=s.wp_innen!=null||s.wp_aussen!=null;
+  const wpKinder=['wp_innen','wp_aussen'].filter(k=>s[k]!=null);
+  const wpPar=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]==='wp');           // parallel zur WP am WP-Zähler
   const cons=['haushalt',...UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]!=='wp')];
-  const wpUnter=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]==='wp');
-  let g='';
-  // Netz – Z1 – Verzweigung – Z2 – Wärmepumpe
-  g+=flow('M104,90 H300', '#60a5fa', netz, netz<0);
-  g+=flow('M300,90 H536', '#f472b6', wp, false);
-  // Verzweigung – Huawei-Zähler – Hausverteilung
-  g+=flow('M300,90 V300', '#2dd4bf', hz, hz!=null&&hz<0);
-  // Wechselrichter – Hausverteilung
-  g+=flow('M214,300 H300', '#f5a524', wr, wr!=null&&wr<0);
-  g+=flow('M98,212 L156,272', '#f5a524', w.pv, false);
-  g+=flow('M156,328 L98,388', '#a78bfa', ak, ak<0);
-  const wps=split?['wp_innen','wp_aussen']:[]; const wpAll=[...wps,...wpUnter];
-  // Höhe passt sich dem Inhalt an: je Verbraucher eine Zeile
-  const wpY=wpAll.map((k,i)=>wpAll.length===1?90:40+i*Math.max(70,110/Math.max(1,wpAll.length-1)));
-  const ys=cons.map((k,i)=>cons.length===1?330:230+i*74);
-  const H=Math.max(470, (ys.length?ys[ys.length-1]:0)+60, (wpY.length?wpY[wpY.length-1]:0)+60);
+  const ZEILE=78;
+  // ---- WP-Zweig: Verteilpunkt hinter dem WP-Zähler, Wärmepumpe und parallele Verbraucher untereinander
+  const yWp=90, xV=560, xWp=660, xKind=850;
+  const kindY=wpKinder.map((k,i)=>wpKinder.length===1?yWp:yWp-ZEILE/2+i*ZEILE);
+  const parY=wpPar.map((k,i)=>Math.max(yWp+ZEILE,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE)+i*ZEILE);
+  const wpUnten=Math.max(yWp, ...kindY, ...parY);
+  // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
+  const yH=Math.max(330, wpUnten+120), yHz=yH-110;
+  const consY=cons.map((k,i)=>yH+i*ZEILE);
+  const H=Math.max(yH+140, consY[consY.length-1]+60);
   svg.setAttribute('viewBox','0 0 1000 '+H);
-  wpAll.forEach((k,i)=>{ const y=wpY[i]; g+=flow(`M604,90 C680,90 700,${y} 774,${y}`, SF[k]||'#fb923c', s[k], false); });
-  cons.forEach((k,i)=>{ g+=flow(`M300,300 C460,300 520,${ys[i]} 674,${ys[i]}`, SF[k], s[k], false); });
+  let g='';
+  g+=flow('M104,'+yWp+' H310', '#60a5fa', netz, netz<0);
+  g+=flow('M310,'+yWp+' H'+xV, '#f472b6', zweigWp, false);
+  g+=flow('M'+xV+','+yWp+' H'+(xWp-32), '#fb923c', wpSelbst, false);
+  wpKinder.forEach((k,i)=>{ const y=kindY[i]; g+=flow(`M${xWp+32},${yWp} C${xWp+90},${yWp} ${xKind-90},${y} ${xKind-28},${y}`, SF[k], s[k], false); });
+  wpPar.forEach((k,i)=>{ const y=parY[i]; g+=flow(`M${xV},${yWp} V${y} H${xWp-28}`, SF[k], s[k], false); });
+  g+=flow('M310,'+yWp+' V'+yH, '#2dd4bf', hz, hz!=null&&hz<0);
+  g+=flow('M216,'+yH+' H310', '#f5a524', wr, wr!=null&&wr<0);
+  g+=flow(`M96,${yH-68} L162,${yH-22}`, '#f5a524', w.pv, false);
+  g+=flow(`M162,${yH+22} L96,${yH+68}`, '#a78bfa', ak, ak<0);
+  cons.forEach((k,i)=>{ const y=consY[i]; g+=flow(i===0?`M310,${yH} H632`:`M310,${yH} C420,${yH} 470,${y} 632,${y}`, SF[k], s[k], false); });
   // Knoten
-  g+=node(70,90,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
-  g+=zNode(185,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
-  g+=`<circle class="jn" cx="300" cy="90" r="5"/>`;
-  g+=zNode(430,R.z2==='wp'?'z2':R.z1==='wp'?'z1':null,zWp,wp,'#f472b6','Wärmepumpe');
-  g+=node(570,90,34,'WÄRMEPUMPE',pws(wp),'#fb923c',wp>20);
-  wpAll.forEach((k,i)=>{ const y=wpY[i];
-    g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="802" cy="${y}" r="28" style="${(s[k]||0)>20?'stroke:'+(SF[k]||'#fb923c'):''}"/><text class="nv" x="802" y="${y+5}" style="font-size:11.5px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="838" y="${y+4}">${esc(sName(k))}</text>`; });
-  g+=meter(300,195,'HUAWEI','Zähler');
-  g+=`<circle class="jn" cx="300" cy="300" r="6"/><text class="sk-v" x="312" y="322">Hausverteilung</text>`;
-  g+=node(185,300,30,'WR',wr==null?'–':pws(wr),'#f5a524',Math.abs(wr||0)>20);
-  g+=node(72,190,32,'PV',pws(w.pv),'#f5a524',(w.pv||0)>20);
-  g+=node(72,410,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',Math.abs(ak)>20);
-  cons.forEach((k,i)=>{ const y=ys[i];
-    g+=`<g class="node${(s[k]||0)>20?' act':''}"><circle cx="702" cy="${y}" r="28" style="${(s[k]||0)>20?'stroke:'+SF[k]:''}"/><text class="nv" x="702" y="${y+5}" style="font-size:11.5px">${esc(pws(s[k]))}</text></g><text class="sk-l" x="738" y="${y+4}">${esc(sName(k))}</text>`; });
-  if(Math.abs(ak)>20) g+=`<text class="sk-v" x="112" y="370">${ak>0?'lädt':'entlädt'} ${esc(pws(Math.abs(ak)))}</text>`;
+  g+=node(70,yWp,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
+  g+=zNode(190,yWp,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
+  g+=`<circle class="jn" cx="310" cy="${yWp}" r="6"/>`;
+  g+=zNode(450,yWp,R.z2==='wp'?'z2':R.z1==='wp'?'z1':null,zWp,zweigWp,'#f472b6','WP-Zähler');
+  g+=`<circle class="jn" cx="${xV}" cy="${yWp}" r="6"/>`;
+  g+=node(xWp,yWp,32,'WP',pws(wpSelbst),'#fb923c',wpSelbst>20)+`<text class="sk-l" x="${xWp}" y="${yWp+50}" text-anchor="middle">Wärmepumpe</text>`;
+  wpKinder.forEach((k,i)=>{ g+=kNode(xKind,kindY[i],k,s[k],SF[k]); });
+  wpPar.forEach((k,i)=>{ g+=kNode(xWp,parY[i],k,s[k],SF[k]); });
+  g+=`<g class="meter"><rect x="250" y="${yHz-15}" width="120" height="30"/><text x="310" y="${yHz-1}">HUAWEI</text><text x="310" y="${yHz+10}" style="font-size:8.5px">Zähler Haushalt</text></g>`;
+  g+=`<circle class="jn" cx="310" cy="${yH}" r="6"/><text class="sk-v" x="322" y="${yH-12}">Hausverteilung</text>`;
+  g+=node(186,yH,30,'WR',wr==null?'–':pws(wr),'#f5a524',Math.abs(wr||0)>20);
+  g+=node(70,yH-90,32,'PV',pws(w.pv),'#f5a524',(w.pv||0)>20);
+  g+=node(70,yH+90,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',Math.abs(ak)>20);
+  if(Math.abs(ak)>20) g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${ak>0?'lädt':'entlädt'} ${esc(pws(Math.abs(ak)))}</text>`;
+  cons.forEach((k,i)=>{ g+=kNode(660,consY[i],k,s[k],SF[k]); });
   svg.innerHTML=g;
   $('schemaInfo').textContent='Netz: '+(F.herkunft.netz||'–');
 }
@@ -746,11 +753,12 @@ function renderHz(){
     +kvRow('Heizleistung (geschätzt)',wv(W.th_leistung,0,'W'))+kvRow('Arbeitszahl jetzt / heute',wv(W.cop_aktuell,2,'')+' / '+wv(W.cop_heute,2,''))+kvRow('JAZ (12 Monate)',wv(W.jaz,2,''))
     +kvRow('Heizstab',wv(W.heizstab_status))+kvRow('Meldungen',wv(W.meldungen,0,'')); }
   const F=D.fluss, s=F?F.senken:{}; const gw=W&&W.el_leistung?W.el_leistung.v:null;
-  $('wpEl').innerHTML=kvRow('Gemessen gesamt',F?pw(F.werte.wp):'–')+kvRow(sName('wp_innen'),pw(s.wp_innen))+kvRow(sName('wp_aussen'),pw(s.wp_aussen))+kvRow('Laut Gateway (Verdichter + Heizstab)',pw(gw))
+  const wpSelbst=F?(F.werte.waermepumpe!=null?F.werte.waermepumpe:F.werte.wp):null;
+  $('wpEl').innerHTML=kvRow('Gemessen gesamt',pw(wpSelbst))+(F&&Math.abs(F.werte.wp-wpSelbst)>1?kvRow('WP-Zähler gesamt (mit parallelen Verbrauchern)',pw(F.werte.wp)):'')+kvRow(sName('wp_innen'),pw(s.wp_innen))+kvRow(sName('wp_aussen'),pw(s.wp_aussen))+kvRow('Laut Gateway (Verdichter + Heizstab)',pw(gw))
     +kvRow('Herkunft jetzt',F?(()=>{ const p={}; let t=0; for(const q of QORD){ const v=['wp','wp_innen','wp_aussen'].reduce((a,k)=>a+((F.matrix[q]||{})[k]||0),0); p[q]=v; t+=v; } return t>0?QORD.filter(q=>p[q]>0).map(q=>esc(qName(q))+' '+nf(100*p[q]/t)+' %').join(' · '):'–'; })():'–');
-  $('wpElNote').textContent=gw!=null&&F&&F.werte.wp>0?'Differenz Messung − Gateway: '+pws(F.werte.wp-gw)+' (Pumpen, Regelung, Lüfter, Verluste)':'';
+  $('wpElNote').textContent=gw!=null&&wpSelbst>0?'Differenz Messung − Gateway: '+pws(wpSelbst-gw)+' (Pumpen, Regelung, Lüfter, Verluste)':'';
   if(!D.heizung_aktiv){ $('fbh').innerHTML=''; return; }
-  const H=D.heizung||[];
+  const H=(D.heizung||[]).filter(g=>!g.ausgeblendet);
   if(!H.length){ $('fbh').innerHTML='<div class="panel" style="grid-column:1/-1"><div class="ph"><b>Fußbodenheizung</b></div><div class="pb"><div class="empty">Noch keine Aktoren mit Ventilen empfangen. Basis-Topic der HmIP-MQTT-Bridge unter Einstellungen → Messstellen prüfen (MQTT muss verbunden sein).</div></div></div>'; return; }
   $('fbh').innerHTML=H.map(g=>`<div class="panel"><div class="ph"><b>${esc(g.name)}</b><span class="r">${esc(g.raum||'')} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</span></div><div class="pb">
     <div class="small" style="margin-bottom:6px">Ø Ventilöffnung ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''}</div>
@@ -830,8 +838,12 @@ function msBuild(){
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
   hzNamenBuild(); msLive();
 }
-function hzNamenBuild(){ if(!CFG||!D) return; const N=CFG.energie.heizung.namen||{}; const H=D.heizung||[]; const z=[]; for(const g of H) for(const x of g.zonen) z.push([g,x]);
-  $('hzNamen').innerHTML=z.length?'<table class="vbt"><tr><th>Aktor</th><th>Zone (automatisch)</th><th>eigener Name</th></tr>'+z.map(([g,x])=>`<tr><td>${esc(g.name)}</td><td>${esc(x.auto)}</td><td><input type="text" class="hzn" data-k="${esc(x.key)}" value="${esc(N[x.key]||'')}" placeholder="${esc(x.auto)}" maxlength="40"></td></tr>`).join('')+'</table>':'<div class="empty">Noch keine Zonen empfangen – Namen lassen sich vergeben, sobald die Aktoren erkannt sind.</div>'; }
+function hzNamenBuild(){ if(!CFG||!D) return; const N=CFG.energie.heizung.namen||{}; const AUS=new Set(CFG.energie.heizung.aus||[]); const H=D.heizung||[];
+  if(!H.length){ $('hzNamen').innerHTML='<div class="empty">Noch keine Aktoren mit Ventilen empfangen. Läuft die HmIP-MQTT-Bridge und stimmt das Basis-Topic? MQTT muss verbunden sein.</div>'; return; }
+  $('hzNamen').innerHTML=H.map(g=>`<div class="ms" style="margin-top:10px"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" class="hza" data-t="${esc(g.topic)}" ${AUS.has(g.topic)?'':'checked'}> anzeigen</label>
+      <input type="text" class="hzn" data-k="${esc(g.topic)}" value="${esc(N[g.topic]||'')}" placeholder="${esc(g.name_auto)}" maxlength="40">
+      <span class="ds">${esc(g.modell||'Fußbodenheizungsaktor')}${g.raum?' · Raum '+esc(g.raum):''} · <span class="topic">${esc(g.topic)}</span></span><div class="live">${g.zonen.length} Zonen</div></div>
+    <table class="vbt"><tr><th style="width:30%">Zone (Bridge)</th><th>eigener Name</th><th style="width:90px">Ventil</th></tr>${g.zonen.map(x=>`<tr><td>${esc(x.auto)}</td><td><input type="text" class="hzn" data-k="${esc(x.key)}" value="${esc(N[x.key]||'')}" placeholder="${esc(x.auto)}" maxlength="40"></td><td>${x.ventil==null?'–':nf(x.ventil)+' %'}</td></tr>`).join('')}</table></div>`).join(''); }
 function msLive(){ if(!D||!CINFO) return; const S=D.messstellen||{}; const ZN={ok:['ok','ok'],aus:['aus',''],fehlt:['kein Topic','warn'],wartet:['wartet auf Werte','warn'],alt:['veraltet','err'],fehler:['Fehler','err']};
   for(const id of CINFO.reihenfolge){ const el=$('live_'+id); if(!el) continue; const s=S[id]; if(!s){ el.textContent='–'; continue; }
     const w=s.werte[id]||{}; const z=ZN[s.zustand]||[s.zustand,''];
@@ -845,7 +857,8 @@ function msCollect(){ const E=CFG.energie; const out={}; for(const id of CINFO.r
     for(const k of Object.keys(m)){ const el=$('m_'+id+'_'+k); if(!el) continue; m[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value.trim(); } out[id]=m; }
   const namen={}; document.querySelectorAll('.hzn').forEach(i=>{ if(i.value.trim()) namen[i.dataset.k]=i.value.trim(); });
   for(const k in (E.heizung.namen||{})) if(!(k in namen)&&!document.querySelector('.hzn[data-k="'+CSS.escape(k)+'"]')) namen[k]=E.heizung.namen[k];
-  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen},max_alter_s:Number($('ms_alter').value)}; }
+  const aus=new Set(E.heizung.aus||[]); document.querySelectorAll('.hza').forEach(c=>{ c.checked?aus.delete(c.dataset.t):aus.add(c.dataset.t); });
+  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus]},max_alter_s:Number($('ms_alter').value)}; }
 $('msSave').onclick=async()=>{ if(!CFG) return; msg('msMsg','speichere …'); try{ const j=await post('api/messstellen',msCollect()); if(!j.ok){ msg('msMsg',j.fehler,'err'); return; } msg('msMsg','Gespeichert – Messstellen werden neu abonniert.','ok'); await loadCfg(); poll(); }catch(e){ msg('msMsg','Fehler: '+e,'err'); } };
 $('tsGo').onclick=async()=>{ msg('tsMsg','suche … (6 s)'); $('tsGo').disabled=true;
   try{ const j=await post('api/topics_suchen',{sekunden:6,filter:$('tsFilter').value.trim()}); if(!j.ok){ msg('tsMsg',j.fehler,'err'); return; }

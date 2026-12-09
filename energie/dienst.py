@@ -176,7 +176,7 @@ class EnergieDienst(threading.Thread):
                 if b is not None or ein is not None:
                     self.bilanz.zaehlerstand(jetzt, zid, b, ein)
         wv = r["werte"]
-        self.verlauf.add(jetzt, [wv["pv"], wv["haus"], wv["wp"], wv["akku"], wv["netz"], soc,
+        self.verlauf.add(jetzt, [wv["pv"], wv["haus"], wv["waermepumpe"], wv["akku"], wv["netz"], soc,
                                  preise["haus"], preise["wp"]])
         with self.lock:
             self.letzt = r
@@ -202,7 +202,8 @@ class EnergieDienst(threading.Thread):
         wv = r["werte"]
         items = [("leistung/pv_w", wv["pv"]), ("leistung/akku_w", wv["akku"]), ("leistung/netz_w", wv["netz"]),
                  ("leistung/bezug_w", wv["bezug"]), ("leistung/einspeisung_w", wv["einspeisung"]),
-                 ("leistung/haushalt_gesamt_w", wv["haus"]), ("leistung/waermepumpe_w", wv["wp"]),
+                 ("leistung/haushalt_gesamt_w", wv["haus"]), ("leistung/waermepumpe_w", wv["waermepumpe"]),
+                 ("leistung/wp_zaehler_w", wv["wp"]),
                  ("leistung/verbrauch_w", wv["verbrauch"]),
                  ("leistung/netz_haushalt_w", r["quellen"]["netz_haus"]),
                  ("leistung/netz_waermepumpe_w", r["quellen"]["netz_wp"])]
@@ -216,7 +217,8 @@ class EnergieDienst(threading.Thread):
         m = r["matrix"]
         for bereich, senken in (("haushalt", [s for s in r["senken"] if self.zweig_von(s) == "haus"
                                               and s not in ("akku", "einspeisung", "verluste", "differenz")]),
-                                ("waermepumpe", [s for s in r["senken"] if self.zweig_von(s) == "wp"])):
+                                ("waermepumpe", [s for s in r["senken"] if s in WP_SENKEN]),
+                                ("wp_zaehler", [s for s in r["senken"] if self.zweig_von(s) == "wp"])):
             werte = {}
             for q, z in m.items():
                 werte[q] = sum(z.get(s, 0.0) for s in senken)

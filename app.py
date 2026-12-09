@@ -39,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 CONFIG_VERSION = 1
 
 
@@ -524,7 +524,7 @@ def daten():
         "messstellen": messstellen_status(),
         "automatik": app_solar.automatik_status() if app_solar.poller is not None else None,
         "wp": wp_info(),
-        "heizung": dienst.messwerte.heizung.snapshot(e["heizung"]["namen"]) if dienst and e["heizung"]["aktiv"] else [],
+        "heizung": dienst.messwerte.heizung.snapshot(e["heizung"]["namen"], e["heizung"]["aus"]) if dienst and e["heizung"]["aktiv"] else [],
         "heizung_aktiv": e["heizung"]["aktiv"],
     }
 

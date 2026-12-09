@@ -2,7 +2,8 @@
 
 Aufbau im Haus (Messkonzept 8, Kaskade):
 
-    Netz ── Z1 ──┬── Z2 ── Wärmepumpe innen / außen   (+ ggf. weitere Verbraucher hinter Z2)
+    Netz ── Z1 ──┬── Z2 ──┬── Wärmepumpe innen / außen
+                 │       └── ggf. weitere Verbraucher am WP-Zähler (parallel zur WP)
                  │
                  └── Huawei-Zähler ── Hausverteilung ── Haushalt, Wohnung 1/2, Ladepunkte
                                            └── Wechselrichter (PV + Akku)
@@ -243,6 +244,7 @@ def berechnen(e):
                   "netz": None if netz is None else round(netz, 1), "bezug": round(bezug, 1),
                   "einspeisung": round(einsp, 1), "haus": round(haus, 1), "wp": round(wp_zweig, 1),
                   "verbrauch": round(verbrauch, 1), "autarkie_pct": autarkie, "eigenverbrauch_pct": eigen,
+                  "waermepumpe": round(sum(teile.values()), 1),
                   "verluste": round(verl, 1), "abweichung": round(abweichung, 1)},
         "herkunft": herkunft, "hinweise": hinweise,
         "vollstaendig": netz is not None and herkunft.get("solar") != "unbekannt" and herkunft.get("wp") != "unbekannt",

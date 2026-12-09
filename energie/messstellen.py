@@ -35,7 +35,7 @@ MESSSTELLEN = {
 REIHENFOLGE = list(MESSSTELLEN)
 ROLLEN = {"netz": "Netzanschluss (gesamt, Zweirichtung)", "wp": "Wärmepumpen-Zweig (Kaskade)",
           "haus": "Haushalts-Zweig", "aus": "nicht für den Energiefluss verwenden"}
-ZWEIGE = {"haus": "Haushalt (Tarif Haushalt)", "wp": "hinter dem WP-Zähler (Tarif Wärmepumpe)"}
+ZWEIGE = {"haus": "Haushalt (Tarif Haushalt)", "wp": "am WP-Zähler, parallel zur Wärmepumpe (Tarif Wärmepumpe)"}
 
 
 def _ms(name, aktiv, topic="", pfad="", faktor=1, **extra):
@@ -61,7 +61,7 @@ DEFAULT_MESSSTELLEN = {
     "klima1": _ms("Klimaanlage 1", False, zweig="haus"),
     "klima2": _ms("Klimaanlage 2", False, zweig="haus"),
 }
-DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}}
+DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": []}
 
 
 # --------------------------------------------------------------------------
@@ -130,6 +130,8 @@ def heizung_pruefen(h):
     out["basis_topic"] = t
     namen = h.get("namen") if isinstance(h.get("namen"), dict) else {}
     out["namen"] = {str(k)[:200]: str(v).strip()[:40] for k, v in list(namen.items())[:200] if str(v).strip()}
+    aus = h.get("aus") if isinstance(h.get("aus"), list) else []
+    out["aus"] = sorted({str(t)[:200] for t in aus[:100] if isinstance(t, str) and t})
     return out, fehler
 
 
@@ -266,8 +268,10 @@ class Heizung:
             g["zonen"].setdefault(zone, {})[feld] = val
             g["zeit"] = now
 
-    def snapshot(self, namen=None):
+    def snapshot(self, namen=None, aus=None):
+        """Alle erkannten Aktoren. namen: {geraete_topic: Name, "topic|zone": Name}; aus: ausgeblendete Aktoren."""
         namen = namen or {}
+        aus = set(aus or [])
         out = []
         with self.lock:
             geraete = copy.deepcopy(list(self.geraete.values()))
@@ -284,7 +288,8 @@ class Heizung:
                               "status": d.get("ventil_status"),
                               "temp": d.get("ventiltemperatur") if isinstance(d.get("ventiltemperatur"), (int, float)) else None})
             werte = [z["ventil"] for z in zonen if z["ventil"] is not None]
-            out.append({"topic": g["topic"], "name": g["name"], "raum": g["raum"], "modell": g["modell"],
+            out.append({"topic": g["topic"], "name": namen.get(g["topic"]) or g["name"], "name_auto": g["name"],
+                        "ausgeblendet": g["topic"] in aus, "raum": g["raum"], "modell": g["modell"],
                         "verfuegbar": g["verfuegbar"], "zeit": g["zeit"], "zonen": zonen,
                         "mittel": round(sum(werte) / len(werte), 1) if werte else None,
                         "offen": sum(1 for w in werte if w > 0)})

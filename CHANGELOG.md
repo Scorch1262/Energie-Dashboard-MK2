@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 – 2026-12-09
+
+- **Übersicht:** Anlagenschema steht jetzt über dem Energiefluss „woher → wohin“.
+- **Heizung:** „Wärmepumpe · alle Daten“ steht ganz oben.
+- **Anlagenschema neu aufgebaut, ohne Überlagerungen:** oben Netz – Zähler – WP-Zähler – Wärmepumpe (innen/außen rechts daneben), darunter der Haushaltszweig mit Huawei-Zähler, Hausverteilung, Wechselrichter, PV, Speicher und den Verbrauchern untereinander. Feste Zeilenabstände, Beschriftungen rechts neben den Knoten, „lädt/entlädt“ unter dem Speicher.
+- **Verbraucher am WP-Zähler** (Zweig „am WP-Zähler, parallel zur Wärmepumpe“) hängen im Schema neben der Wärmepumpe am Verteilpunkt hinter dem WP-Zähler, nicht mehr hinter ihr. Die Kennzahl „Wärmepumpe“ und `energie/leistung/waermepumpe_w` zeigen nur noch die Wärmepumpe selbst; neu `energie/leistung/wp_zaehler_w` (ganzer Zweig) und `energie/herkunft/wp_zaehler/…`. Im Reiter Heizung erscheint zusätzlich „WP-Zähler gesamt“.
+- **Fußbodenheizung verständlicher:** Erklärung der automatischen Erkennung in den Einstellungen; je erkanntem Aktor eigener Name, „anzeigen“ (ausblenden möglich), Topic, Modell, Raum und die Zonen mit eigenem Namen und aktuellem Ventilwert.
+
 ## 1.2.0 – 2026-12-09
 
 - **Neue Gliederung in Reiter:** Übersicht · Kosten · Solar · Heizung · Einstellungen. Die eigenen Schaltflächen für Solar und Wärmepumpe entfallen.

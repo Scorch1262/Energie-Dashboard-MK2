@@ -30,6 +30,8 @@ Technische Notizen für die Weiterentwicklung. Nutzerdoku siehe `README.md`.
 ## Energiefluss (`energie/fluss.py`)
 
 - Vorrang der Quellen: WP = Shelly innen+außen → Zähler WP-Zweig → einer der Shellys → Gateway. Solar = Wechselrichter (Modbus) → Shelly Solaranlage. Netz = Zähler Rolle „netz“ → WP-Zweig − Huawei-Zähler → WP-Zweig + Zähler „haus“.
+- `werte.wp` = ganzer WP-Zähler-Zweig, `werte.waermepumpe` = nur WP (innen+außen bzw. Ersatz). Unterzähler mit `zweig: wp` sind parallel zur WP am WP-Zähler (Schema: senkrechter Abzweig am Verteilpunkt hinter Z2).
+- Heizung: `energie.heizung.namen` (Schlüssel Aktor-Topic bzw. `Topic|Zone`), `energie.heizung.aus` (Liste ausgeblendeter Aktor-Topics); `Heizung.snapshot(namen, aus)` liefert `name`, `name_auto`, `ausgeblendet`.
 - Haushalt per Bilanz `wr + netz − wp_zweig`. Negativ → 0, der fehlende Rest erscheint als Quelle „unbekannt“; überzählige Quellen als Senke „differenz“; beides als `abweichung`.
 - Kaskade: `netz_wp = min(wp_zweig, bezug)`, Rest `netz_haus`. Danach Prioritäten (siehe Docstring). Innerhalb der Zweige anteilige Aufteilung auf Unterzähler/Shellys.
 - Test `test_zufall_bilanz_stimmt_immer` (20 000 Fälle): keine negativen Flüsse, Quellen = Senken, Netz speist nie ein, WP-Tarif nie mehr als WP-Zweig.

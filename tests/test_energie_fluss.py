@@ -161,6 +161,14 @@ class Messstellen(unittest.TestCase):
                                  unter=[{"id": "klima1", "zweig": "haus", "w": 700}]))
         self.assertAlmostEqual(r["matrix"]["netz_haus"]["klima1"], 700)
 
+    def test_parallel_am_wp_zaehler(self):
+        # Klima am WP-Zähler: zählt zum WP-Zweig, aber nicht zur Wärmepumpe selbst
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-500, wp_innen=100, wp_aussen=900,
+                                 unter=[{"id": "klima1", "zweig": "wp", "w": 400}]))
+        self.assertAlmostEqual(r["werte"]["wp"], 1400, delta=1)
+        self.assertAlmostEqual(r["werte"]["waermepumpe"], 1000, delta=1)
+        self.assertAlmostEqual(r["senken"]["klima1"], 400, delta=1)
+
     def test_zahl_lesen(self):
         self.assertEqual(messstellen.zahl_lesen(b"-426"), -426)
         self.assertEqual(messstellen.zahl_lesen(b'{"E320":{"Power":12}}', "E320.Power"), 12)
@@ -196,6 +204,19 @@ class Messstellen(unittest.TestCase):
         self.assertEqual(fbh["mittel"], 25.0)
         og = [g for g in s if g["topic"] == "homematic/og/fal"][0]
         self.assertEqual(og["zonen"][0]["ventil"], 55)
+
+    def test_heizung_namen_und_ausblenden(self):
+        h = messstellen.Heizung()
+        h.nachricht("homematic", "homematic/keller/fbh/json", b'{"name":"FBH","bad/ventil":40}')
+        h.nachricht("homematic", "homematic/og/fbh2/json", b'{"name":"FBH2","ventil_1":20}')
+        s = h.snapshot({"homematic/keller/fbh": "Fußbodenheizung EG"}, ["homematic/og/fbh2"])
+        eg = [g for g in s if g["topic"] == "homematic/keller/fbh"][0]
+        self.assertEqual(eg["name"], "Fußbodenheizung EG")
+        self.assertEqual(eg["name_auto"], "FBH")
+        self.assertFalse(eg["ausgeblendet"])
+        self.assertTrue([g for g in s if g["topic"] == "homematic/og/fbh2"][0]["ausgeblendet"])
+        cfg = messstellen.heizung_pruefen({"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": ["homematic/og/fbh2", 5]})[0]
+        self.assertEqual(cfg["aus"], ["homematic/og/fbh2"])
 
 
 class BilanzTest(unittest.TestCase):
