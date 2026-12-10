@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 – 2026-12-10
+
+- **Rohrtemperaturen an der Wärmepumpe:** sieben neue MQTT-Messstellen (°C) – Wärmepumpe Vorlauf/Rücklauf, Heizung Vorlauf/Rücklauf, Zirkulation, Kaltwasser, Warmwasser. Je Fühler Topic, JSON-Feld, Faktor und Korrektur in K (±20 K, für Anlegefühler). Unplausible Werte (außerhalb −40…130 °C) werden verworfen; Fühler, die nur alle paar Minuten senden, gelten bis 5 min als aktuell.
+- **Reiter Heizung → Anlage:** Die Werte stehen direkt an den Rohren – VL/RL zwischen Außen- und Inneneinheit, Vor-/Rücklauf des Heizkreises, mit Spreizung Δ K. Neu am Warmwasserspeicher: Leitungen für Warmwasser, Zirkulation und Kaltwasser mit ihren Temperaturen (nur sichtbar, wenn einer dieser Fühler eingerichtet ist; das Anlagenbild nutzt dann die volle Breite). Tooltip mit Name und Alter des Messwerts.
+- Messstellen-Simulator: `--rohre`.
+
 ## 1.7.1 – 2026-12-10
 
 - **Anlagenschema: Animation läuft flüssig.** Zwei Ursachen für die Sprünge behoben:

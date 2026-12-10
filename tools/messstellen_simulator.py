@@ -8,6 +8,7 @@ Sendet an einen MQTT-Broker:
   /Keller/Schaltschrank/Z1/power, …/e_in, …/e_out
 - zwei Fußbodenheizungsaktoren wie die HmIP-MQTT-Bridge (…/json)
 - optional zwei Wohnungen (--wohnungen)
+- optional Rohrtemperaturen an der Wärmepumpe (--rohre)
 - optional Geräte je Wohnung: Waschmaschine, Trockner, E-Fahrrad (--geraete, mit --wohnungen
   wird ihr Verbrauch im Wohnungszähler mitgezählt)
 
@@ -36,6 +37,7 @@ T_SOLAR = "shelly3em-solar/Power"
 T_Z = "/Keller/Schaltschrank/{z}/{w}"
 T_WOHNUNG = "shellypmmini-wohnung{n}/Power"
 T_GERAET = "shellyplugs-{g}{n}/Power"
+T_ROHR = "heizraum/temperatur/{r}"
 
 
 def huawei_lesen(url):
@@ -58,6 +60,7 @@ def main():
     ap.add_argument("--takt", type=float, default=2.0)
     ap.add_argument("--wohnungen", action="store_true")
     ap.add_argument("--geraete", action="store_true")
+    ap.add_argument("--rohre", action="store_true")
     ap.add_argument("--hmip-basis", default="homematic")
     a = ap.parse_args()
 
@@ -109,6 +112,11 @@ def main():
                 pub.append((T_WOHNUNG.format(n=i), f"{w:.1f}"))
             for (g, n), v in ger.items():
                 pub.append((T_GERAET.format(g=g, n=n), f"{v:.1f}"))
+            if a.rohre:
+                vl = 34 + 4 * math.sin(phase * 2)
+                for r, v in (("wp_vl", vl), ("wp_rl", vl - 5.2), ("hz_vl", vl - 1.1), ("hz_rl", vl - 6.0),
+                             ("zirk", 46 + 2 * math.sin(phase)), ("kw", 11.5), ("ww", 51 + math.sin(phase))):
+                    pub.append((T_ROHR.format(r=r), f"{v:.2f}"))
             if jetzt - hm_letzt > 30:
                 hm_letzt = jetzt
                 eg = {"name": "Fußbodenheizung EG", "raum": "Technik", "modell": "HmIP-FAL230-C6", "verfuegbar": True}

@@ -471,6 +471,7 @@ class Handler(BaseHTTPRequestHandler):
                 "gateway": {"host": cfg["gateway"]["host"], "token": bool(cfg["gateway"]["token"])},
                 "energie": {"summen": e.get("summen"), "quelle": e.get("quelle")},
                 "broker": HOST.broker_text(),
+                "rohre": HOST.rohr_temperaturen() if hasattr(HOST, "rohr_temperaturen") else {},
                 "zeit": time.time()})
             return self._send(200, snap)
         if p == "/api/meta":

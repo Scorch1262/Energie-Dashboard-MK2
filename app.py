@@ -39,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.7.1"
+APP_VERSION = "1.8.0"
 CONFIG_VERSION = 1
 
 
@@ -328,6 +328,22 @@ class Host:
         return t["name"] if t["laedt_speicher"] else ""
 
     @staticmethod
+    def rohr_temperaturen():
+        """Rohrtemperaturen (MQTT-Messstellen) für das Anlagenbild der Wärmepumpe."""
+        e = get_energie()
+        out = {}
+        for mid in MS.TEMPERATUREN:
+            m = e["messstellen"][mid]
+            if not (m["aktiv"] and m["topic"]):
+                continue
+            w = dienst.messwerte.roh(mid) if dienst else None
+            alter = time.time() - w["zeit"] if w and w.get("zeit") else None
+            frisch = bool(w and w["v"] is not None and alter is not None and alter <= max(e["max_alter_s"], 300))
+            out[mid] = {"name": m["name"], "v": round(w["v"], 2) if frisch else None,
+                        "alter": None if alter is None else round(alter), "fehler": (w or {}).get("fehler", "")}
+        return out
+
+    @staticmethod
     def wp_messstellen():
         ms = get_energie()["messstellen"]
         return [{"name": ms[m]["name"], "topic": ms[m]["topic"], "json_pfad": ms[m]["json_pfad"],
@@ -481,7 +497,8 @@ def messstellen_status():
                 continue
             a = round(jetzt - w["zeit"], 1) if w["zeit"] else None
             teil[k] = {"v": w["v"], "alter": a, "fehler": w["fehler"], "roh": w["roh"],
-                       "frisch": a is not None and a <= (alter if ":" not in k else 6 * 3600)}
+                       "frisch": a is not None and a <= (6 * 3600 if ":" in k else
+                                                         max(alter, 300) if MS.MESSSTELLEN[mid][1] == "temp" else alter)}
         if not m["aktiv"]:
             zustand = "aus"
         elif not m["topic"]:

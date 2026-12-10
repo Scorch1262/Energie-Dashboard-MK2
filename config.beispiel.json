@@ -181,6 +181,62 @@
         "zweig": "haus",
         "teil_von": "wohnung2",
         "gruppe": ""
+      },
+      "t_wp_vl": {
+        "name": "Wärmepumpe Vorlauf",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
+      },
+      "t_wp_rl": {
+        "name": "Wärmepumpe Rücklauf",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
+      },
+      "t_hz_vl": {
+        "name": "Heizung Vorlauf",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
+      },
+      "t_hz_rl": {
+        "name": "Heizung Rücklauf",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
+      },
+      "t_zirk": {
+        "name": "Zirkulation",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
+      },
+      "t_kw": {
+        "name": "Kaltwasser",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
+      },
+      "t_ww": {
+        "name": "Warmwasser",
+        "aktiv": false,
+        "topic": "",
+        "json_pfad": "",
+        "faktor": 1,
+        "offset": 0
       }
     },
     "heizung": {

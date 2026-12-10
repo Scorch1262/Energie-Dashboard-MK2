@@ -3,6 +3,7 @@
 - Shelly-Stromsensoren: Wärmepumpe innen, Wärmepumpe außen, Solaranlage inkl. Speicher
 - Stromzähler Z1 und Z2 (Messkonzept 8) mit IR-Auslesemodul (z. B. bitShake/Tasmota)
 - vorbereitet: Unterzähler der beiden Wohnungen, zwei E-Auto-Ladepunkte, zwei Klimaanlagen
+- Rohrtemperaturen an der Wärmepumpe (Vorlauf/Rücklauf WP und Heizung, Zirkulation, Kalt-/Warmwasser)
 - Fußbodenheizung (Homematic IP über die HmIP-MQTT-Bridge)
 - optional: Strompreis eines Tarifs per MQTT
 
@@ -17,6 +18,7 @@ import threading
 import time
 
 LEISTUNG_MAX_W = 200_000
+TEMP_MIN, TEMP_MAX = -40.0, 130.0
 
 # id -> (Standardname, Art, Beschreibung)
 MESSSTELLEN = {
@@ -38,6 +40,17 @@ MESSSTELLEN = {
     "ebike1": ("E-Fahrrad 1", "unter", "Shelly / Zwischenstecker am Ladegerät"),
     "ebike2": ("E-Fahrrad 2", "unter", "Shelly / Zwischenstecker am Ladegerät"),
 }
+# Temperaturfühler an den Rohren (Anzeige im Reiter Heizung → Anlage)
+MESSSTELLEN.update({
+    "t_wp_vl": ("Wärmepumpe Vorlauf", "temp", "Rohrfühler Vorlauf von der Außeneinheit"),
+    "t_wp_rl": ("Wärmepumpe Rücklauf", "temp", "Rohrfühler Rücklauf zur Außeneinheit"),
+    "t_hz_vl": ("Heizung Vorlauf", "temp", "Rohrfühler Vorlauf Heizkreis"),
+    "t_hz_rl": ("Heizung Rücklauf", "temp", "Rohrfühler Rücklauf Heizkreis"),
+    "t_zirk": ("Zirkulation", "temp", "Rohrfühler Zirkulationsleitung"),
+    "t_kw": ("Kaltwasser", "temp", "Rohrfühler Kaltwasserzulauf"),
+    "t_ww": ("Warmwasser", "temp", "Rohrfühler Warmwasserabgang"),
+})
+TEMPERATUREN = tuple(k for k, v in MESSSTELLEN.items() if v[1] == "temp")
 UNTER = tuple(k for k, v in MESSSTELLEN.items() if v[1] == "unter")
 WOHNUNGEN = ("wohnung1", "wohnung2")
 # Messstellen, die einer Gruppe zugeordnet werden können (alles, was Verbrauch misst)
@@ -78,6 +91,8 @@ for _id in UNTER:
         DEFAULT_MESSSTELLEN[_id]["teil_von"] = ""     # "", "wohnung1", "wohnung2": hängt hinter dem Unterzähler der Wohnung
 for _id in GRUPPIERBAR:
     DEFAULT_MESSSTELLEN[_id]["gruppe"] = ""
+for _id in TEMPERATUREN:
+    DEFAULT_MESSSTELLEN[_id] = _ms(MESSSTELLEN[_id][0], False, offset=0)
 DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": [], "wohnung": {}}
 HEIZUNG_WOHNUNGEN = ("wohnung1", "wohnung2")
 
@@ -133,6 +148,15 @@ def pruefen(lst):
             ziel["teil_von"] = t if t in WOHNUNGEN else ""
         if "gruppe" in ziel:
             ziel["gruppe"] = " ".join(str(d.get("gruppe", "") or "").split())[:30]
+        if "offset" in ziel:
+            try:
+                o = float(d.get("offset", ziel["offset"]) or 0)
+                if not -20 <= o <= 20 or not math.isfinite(o):
+                    raise ValueError
+            except (TypeError, ValueError):
+                fehler.append(f"{ziel['name']}: Korrektur muss zwischen -20 und 20 K liegen")
+                o = 0
+            ziel["offset"] = int(o) if o == int(o) else o
     rollen = [out[z]["rolle"] for z in ("z1", "z2") if out[z]["aktiv"] and out[z]["rolle"] != "aus"]
     if len(rollen) != len(set(rollen)):
         fehler.append("Zähler Z1 und Z2 dürfen nicht dieselbe Rolle haben")
@@ -378,14 +402,14 @@ class Messwerte:
             if not m["aktiv"]:
                 continue
             if m.get("topic"):
-                out.append((m["topic"], mid, m["json_pfad"], m["faktor"]))
+                out.append((m["topic"], mid, m["json_pfad"], m["faktor"], m.get("offset")))
             if m.get("bezug_topic"):
-                out.append((m["bezug_topic"], mid + ":bezug", m.get("bezug_pfad", ""), m.get("zaehler_faktor", 1)))
+                out.append((m["bezug_topic"], mid + ":bezug", m.get("bezug_pfad", ""), m.get("zaehler_faktor", 1), None))
             if m.get("einsp_topic"):
-                out.append((m["einsp_topic"], mid + ":einsp", m.get("einsp_pfad", ""), m.get("zaehler_faktor", 1)))
+                out.append((m["einsp_topic"], mid + ":einsp", m.get("einsp_pfad", ""), m.get("zaehler_faktor", 1), None))
         for tid, t in c["tarife"].items():
             if isinstance(t, dict) and t.get("art") == "mqtt" and t.get("mqtt_topic"):
-                out.append((t["mqtt_topic"], "preis:" + tid, t.get("mqtt_pfad", ""), t.get("mqtt_faktor", 1)))
+                out.append((t["mqtt_topic"], "preis:" + tid, t.get("mqtt_pfad", ""), t.get("mqtt_faktor", 1), None))
         return out
 
     def topics(self):
@@ -403,13 +427,17 @@ class Messwerte:
         h = c["heizung"]
         if h["aktiv"] and h["basis_topic"] and topic.startswith(h["basis_topic"] + "/"):
             self.heizung.nachricht(h["basis_topic"], topic, payload)
-        for t, key, pfad, faktor in self._abos():
+        for t, key, pfad, faktor, offset in self._abos():
             if t != topic:
                 continue
             roh = payload.decode("utf-8", "replace")[:120] if isinstance(payload, (bytes, bytearray)) else str(payload)[:120]
             try:
                 v = zahl_lesen(payload, pfad) * float(faktor)
-                if ":" not in key and abs(v) > LEISTUNG_MAX_W:
+                if offset is not None:          # Temperaturfühler: Korrektur in K, Plausibilität in °C
+                    v += float(offset)
+                    if not TEMP_MIN <= v <= TEMP_MAX:
+                        raise ValueError(f"unplausible Temperatur {v:g} °C")
+                elif ":" not in key and abs(v) > LEISTUNG_MAX_W:
                     raise ValueError(f"unplausibler Wert {v:g} W")
                 if key.endswith(":bezug") or key.endswith(":einsp"):
                     if v < 0:

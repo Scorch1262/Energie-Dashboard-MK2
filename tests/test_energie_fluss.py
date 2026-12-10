@@ -236,6 +236,24 @@ class Messstellen(unittest.TestCase):
         mw.werte["wp_innen"]["zeit"] -= 120
         self.assertIsNone(mw.wert("wp_innen", 60))
 
+    def test_rohrtemperaturen(self):
+        m, f = messstellen.pruefen({"t_wp_vl": {"aktiv": True, "topic": "heiz/vl", "json_pfad": "tC", "offset": 0.5},
+                                     "t_kw": {"aktiv": True, "topic": "heiz/kw", "offset": 99}})
+        self.assertEqual(len(f), 1)                     # Korrektur außerhalb ±20 K
+        self.assertEqual(m["t_kw"]["offset"], 0)
+        self.assertEqual(len(messstellen.TEMPERATUREN), 7)
+        cfg = {"messstellen": m, "heizung": messstellen.DEFAULT_HEIZUNG, "tarife": tarife.pruefen(None)[0]}
+        mw = messstellen.Messwerte(lambda: cfg)
+        mw.on_message("heiz/vl", b'{"tC": 34.2}')
+        self.assertAlmostEqual(mw.wert("t_wp_vl", 60), 34.7)
+        mw.on_message("heiz/kw", b"-12.5")              # unter null ist plausibel
+        self.assertAlmostEqual(mw.wert("t_kw", 60), -12.5)
+        mw.on_message("heiz/kw", b"850")                # Fühler defekt -> Fehler, alter Wert bleibt
+        self.assertAlmostEqual(mw.wert("t_kw", 60), -12.5)
+        self.assertIn("Temperatur", mw.roh("t_kw")["fehler"])
+        # Temperaturfühler beeinflussen den Energiefluss nicht
+        self.assertNotIn("t_wp_vl", messstellen.UNTER)
+
     def test_heizung_json_und_einzeln(self):
         h = messstellen.Heizung()
         h.nachricht("homematic", "homematic/keller/fbh/json",

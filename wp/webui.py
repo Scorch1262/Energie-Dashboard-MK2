@@ -75,6 +75,7 @@ main{padding:18px 20px 40px;max-width:1500px;margin:0 auto}
 @media (max-width:1000px){.main2{grid-template-columns:1fr}}
 .schema{display:flex;flex-direction:column}.schema .pb{flex:1;display:flex;align-items:center}
 .schema svg{width:100%;height:auto;display:block}
+.schema.breit{grid-column:1/-1}.schema.breit svg{max-height:470px;margin:0 auto}
 .kv.wrap dd{white-space:normal;text-align:right}
 .box{fill:#11161b;stroke:#33414d;stroke-width:1.2}
 .box.act{stroke:#f5a524}
@@ -82,6 +83,8 @@ main{padding:18px 20px 40px;max-width:1500px;margin:0 auto}
 .bv{font-family:ui-monospace,Consolas,monospace;font-size:12px;fill:#d9e1e8}
 .bs{font-family:ui-monospace,Consolas,monospace;font-size:9.5px;fill:#5d6b77}
 .pipe{stroke:#26313b;stroke-width:5;fill:none;stroke-linecap:round}
+.rt rect{fill:#0b0f13;stroke-width:1.3}.rt text{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;fill:#e6edf3;text-anchor:middle}
+.rt.alt text{fill:#5d6b77}.rn{font-family:ui-monospace,Consolas,monospace;font-size:9px;fill:#8796a3}
 .fl{stroke-width:2.5;fill:none;stroke-dasharray:6 9;animation:dash 1.1s linear infinite;opacity:0;stroke-linecap:round}
 .fl.on{opacity:1}.fl.rev{animation-direction:reverse}
 @keyframes dash{to{stroke-dashoffset:-30}}
@@ -214,7 +217,7 @@ __BEREICHE__
     <div class="panel schema">
       <div class="ph"><b>Anlage</b><span class="r" id="schemaTs"></span></div>
       <div class="pb">
-        <svg viewBox="0 0 660 300" id="svg">
+        <svg viewBox="0 0 720 300" id="svg">
           <defs>
             <linearGradient id="tank" x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" stop-color="#60a5fa" stop-opacity=".55"/><stop id="tankTop" offset="1" stop-color="#f26d6d" stop-opacity=".7"/>
@@ -222,15 +225,24 @@ __BEREICHE__
           </defs>
           <!-- Leitungen -->
           <path class="pipe" d="M178 120 H262"/><path class="pipe" d="M178 180 H262"/>
-          <path class="pipe" d="M418 100 H448 V70 H478"/><path class="pipe" d="M418 130 H458 V110 H478"/>
-          <path class="pipe" d="M418 175 H448 V205 H478"/><path class="pipe" d="M418 200 H438 V245 H478"/>
+          <path class="pipe" d="M418 100 H478 V70 H538"/><path class="pipe" d="M418 130 H488 V110 H538"/>
+          <path class="pipe" d="M418 175 H478 V205 H538"/><path class="pipe" d="M418 200 H468 V245 H538"/>
+          <g id="gTw" style="display:none">
+            <path class="pipe" d="M702 185 H800"/><path class="pipe" d="M702 215 H800"/><path class="pipe" d="M702 245 H800"/>
+            <path class="fl on" stroke="#f26d6d" d="M702 185 H800" style="opacity:.55"/>
+            <path class="fl on rev" stroke="#f5a524" d="M702 215 H800" style="opacity:.55"/>
+            <path class="fl on rev" stroke="#60a5fa" d="M702 245 H800" style="opacity:.55"/>
+            <text class="rn" x="806" y="188">WARMWASSER</text><text class="rn" x="806" y="218">ZIRKULATION</text><text class="rn" x="806" y="248">KALTWASSER</text>
+          </g>
           <path id="fK1" class="fl" stroke="#2dd4bf" d="M178 120 H262"/>
           <path id="fK2" class="fl rev" stroke="#5eead4" d="M178 180 H262"/>
-          <path id="fHv" class="fl" stroke="#f26d6d" d="M418 100 H448 V70 H478"/>
-          <path id="fHr" class="fl rev" stroke="#60a5fa" d="M418 130 H458 V110 H478"/>
-          <path id="fWv" class="fl" stroke="#f26d6d" d="M418 175 H448 V205 H478"/>
-          <path id="fWr" class="fl rev" stroke="#60a5fa" d="M418 200 H438 V245 H478"/>
-          <text class="bs" x="220" y="110" text-anchor="middle">KÄLTEKREIS</text>
+          <path id="fHv" class="fl" stroke="#f26d6d" d="M418 100 H478 V70 H538"/>
+          <path id="fHr" class="fl rev" stroke="#60a5fa" d="M418 130 H488 V110 H538"/>
+          <path id="fWv" class="fl" stroke="#f26d6d" d="M418 175 H478 V205 H538"/>
+          <path id="fWr" class="fl rev" stroke="#60a5fa" d="M418 200 H468 V245 H538"/>
+          <text class="bs" x="220" y="110" text-anchor="middle" id="tKreis">KÄLTEKREIS</text>
+          <text class="rn" x="220" y="153" text-anchor="middle" id="tWpDt"></text>
+          <text class="rn" x="513" y="94" text-anchor="middle" id="tHzDt"></text>
 
           <!-- Außeneinheit -->
           <rect id="bAus" class="box" x="18" y="40" width="160" height="220"/>
@@ -266,6 +278,7 @@ __BEREICHE__
           <text class="bs" x="274" y="228">EL. LEISTUNG</text><text class="bv" x="406" y="228" text-anchor="end" id="tEl">–</text>
           <text class="bs" x="274" y="246">HEIZLEISTUNG</text><text class="bv" x="406" y="246" text-anchor="end" id="tTh">–</text>
 
+          <g transform="translate(60,0)">
           <!-- Heizkreis -->
           <rect id="bHk" class="box" x="478" y="40" width="164" height="100"/>
           <text class="bt" x="490" y="60">HEIZKREIS</text>
@@ -285,6 +298,8 @@ __BEREICHE__
           <text class="bs" x="490" y="224">SOLL</text><text class="bv" x="592" y="224" text-anchor="end" id="tWwSoll">–</text>
           <text class="bs" x="490" y="244" id="tWwSt"></text>
 
+          </g>
+          <g id="gRohre"></g>
           <text id="tBetrieb" x="340" y="26" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#f5a524" letter-spacing="2"></text>
           <text id="tAussenT" x="98" y="26" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#a78bfa"></text>
         </svg>
@@ -572,6 +587,24 @@ function renderSchema(inn,aus){
   const lvl=ww==null?0:Math.max(.08,Math.min(1,(ww-15)/45));
   $('tankFill').setAttribute('y',175+70*(1-lvl)); $('tankFill').setAttribute('height',70*lvl);
   const ms=D.status.dauer_ms; $('schemaTs').textContent=ms?'Abfrage '+(ms<1000?ms+' ms':nf(ms/1000,1)+' s'):'';
+  renderRohre();
+}
+// Rohrtemperaturen (MQTT-Fühler aus den Messstellen des Energie-Dashboards) direkt an den Leitungen
+const ROHR_POS={t_wp_vl:[220,120,'#f26d6d','VL '],t_wp_rl:[220,180,'#60a5fa','RL '],t_hz_vl:[448,100,'#f26d6d',''],t_hz_rl:[453,130,'#60a5fa',''],
+  t_ww:[750,185,'#f26d6d',''],t_zirk:[750,215,'#f5a524',''],t_kw:[750,245,'#60a5fa','']};
+function renderRohre(){
+  const R=D.rohre||{}; let g='';
+  for(const [id,[x,y,c,vor]] of Object.entries(ROHR_POS)){ const r=R[id]; if(!r) continue;
+    const t=vor+(r.v==null?'– °C':nf(r.v,1)+' °C'); const w=Math.max(46,t.length*6.6+10);
+    g+=`<g class="rt${r.v==null?' alt':''}"><title>${esc(r.name)}${r.v==null?' – kein aktueller Wert'+(r.fehler?' ('+esc(r.fehler)+')':''):''}${r.alter!=null?' · vor '+r.alter+' s':''}</title>`+
+       `<rect x="${x-w/2}" y="${y-9}" width="${w}" height="18" rx="9" stroke="${c}"/><text x="${x}" y="${y+3.6}">${t}</text></g>`; }
+  $('gRohre').innerHTML=g;
+  const trink=['t_ww','t_zirk','t_kw'].some(k=>R[k]);
+  $('gTw').style.display=trink?'':'none'; $('svg').closest('.schema').classList.toggle('breit',trink); $('svg').setAttribute('viewBox','0 0 '+(trink?890:720)+' 300');
+  const dt=(a,b)=>R[a]&&R[b]&&R[a].v!=null&&R[b].v!=null?'Δ '+nf(R[a].v-R[b].v,1)+' K':'';
+  txt('tWpDt',dt('t_wp_vl','t_wp_rl')); txt('tHzDt',dt('t_hz_vl','t_hz_rl'));
+  // Mit Fühlern an Vor-/Rücklauf ist die Verbindung als Wasserkreis beschriftet
+  txt('tKreis',R.t_wp_vl||R.t_wp_rl?'':'KÄLTEKREIS');
 }
 
 function famWerte(fam,idx,ohne){ return META.filter(m=>m.familie===fam&&(idx==null||m.index===idx)&&!(ohne&&ohne(m))); }

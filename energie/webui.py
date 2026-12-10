@@ -929,7 +929,7 @@ function inp(id,v,ph,topic,typ){ return `<input type="${typ||'text'}" id="${id}"
 function msBuild(){
   if(!CFG) return; const E=CFG.energie, I=CINFO.messstellen_info; const out=[];
   for(const id of CINFO.reihenfolge){ const m=E.messstellen[id], info=I[id], art=info[1];
-    let f=`<div class="f span2"><label>Topic Leistung (W)</label>${inp('m_'+id+'_topic',m.topic,art==='zaehler'?'/Keller/Schaltschrank/Z1/power':'shellypro3em-…/Power',1)}</div>
+    let f=`<div class="f span2"><label>${art==='temp'?'Topic Temperatur (°C)':'Topic Leistung (W)'}</label>${inp('m_'+id+'_topic',m.topic,art==='zaehler'?'/Keller/Schaltschrank/Z1/power':art==='temp'?'shellyplus1-heizraum/temperature:100':'shellypro3em-…/Power',1)}</div>
       <div class="f"><label>JSON-Feld</label>${inp('m_'+id+'_json_pfad',m.json_pfad,'leer = reine Zahl')}</div>
       <div class="f"><label>Faktor</label>${inp('m_'+id+'_faktor',m.faktor,'1',0,'number')}</div>`;
     if(art==='zaehler'){ f+=`<div class="f"><label>Rolle</label><select id="m_${id}_rolle">${Object.entries(CINFO.rollen).map(([k,v])=>`<option value="${k}" ${m.rolle===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
@@ -940,7 +940,9 @@ function msBuild(){
       <div class="f"><label>Faktor Zählerstände</label>${inp('m_'+id+'_zaehler_faktor',m.zaehler_faktor,'1',0,'number')}<div class="h">Wh → 0.001</div></div>`; }
     if(art==='unter'){ f+=`<div class="f span2"><label>Zweig / Vertrag</label><select id="m_${id}_zweig">${Object.entries(CINFO.zweige).map(([k,v])=>`<option value="${k}" ${m.zweig===k?'selected':''}>${esc(v)}</option>`).join('')}</select>${'teil_von' in m?'<div class="h">gilt nur, wenn das Gerät nicht in einer Wohnung hängt</div>':''}</div>`;
       if('teil_von' in m) f+=`<div class="f"><label>Hängt in</label><select id="m_${id}_teil_von">${[['','direkt (eigener Abgang)'],['wohnung1',E.messstellen.wohnung1.name],['wohnung2',E.messstellen.wohnung2.name]].map(([k,v])=>`<option value="${k}" ${(m.teil_von||'')===k?'selected':''}>${k?'Wohnung: ':''}${esc(v)}</option>`).join('')}</select><div class="h">hinter dem Unterzähler der Wohnung → wird dort abgezogen</div></div>`; }
+    if(art==='temp') f+=`<div class="f"><label>Korrektur (K)</label>${inp('m_'+id+'_offset',m.offset,'0',0,'number')}<div class="h">Anlegefühler messen oft etwas zu niedrig</div></div>`;
     if('gruppe' in m) f+=`<div class="f"><label>Gruppe</label><input type="text" id="m_${id}_gruppe" value="${esc(m.gruppe||'')}" maxlength="30" list="grListe" placeholder="z. B. Wohnung EG"><div class="h">für die Monatsauswertung je Gruppe (Reiter Kosten)</div></div>`;
+    if(art==='temp'&&!out.some(x=>x.indexOf('msTempKopf')>=0)) out.push('<div class="note" id="msTempKopf" style="margin:16px 0 6px"><b>Rohrtemperaturen</b> – Anlegefühler an den Leitungen der Wärmepumpe. Die Werte erscheinen im Reiter Heizung → Anlage direkt an den Rohren (Vor-/Rücklauf, Zirkulation, Kalt- und Warmwasser), mit Spreizung Δ.</div>');
     out.push(`<div class="ms ${m.aktiv?'':'off'}" id="ms_${id}"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" id="m_${id}_aktiv" ${m.aktiv?'checked':''}> aktiv</label>
       <input type="text" id="m_${id}_name" value="${esc(m.name)}" maxlength="40"><span class="ds">${esc(info[2])}</span><div class="live" id="live_${id}">–</div></div>
       <div class="form">${f}</div></div>`); }
@@ -961,7 +963,8 @@ function hzNamenBuild(){ if(!CFG||!D) return; const N=CFG.energie.heizung.namen|
 function msLive(){ if(!D||!CINFO) return; const S=D.messstellen||{}; const ZN={ok:['ok','ok'],aus:['aus',''],fehlt:['kein Topic','warn'],wartet:['wartet auf Werte','warn'],alt:['veraltet','err'],fehler:['Fehler','err']};
   for(const id of CINFO.reihenfolge){ const el=$('live_'+id); if(!el) continue; const s=S[id]; if(!s){ el.textContent='–'; continue; }
     const w=s.werte[id]||{}; const z=ZN[s.zustand]||[s.zustand,''];
-    let t=`<span class="badge ${z[1]}">${esc(z[0])}</span> ${w.v!=null?esc(pws(w.v)):''}`;
+    const istT=CINFO.messstellen_info[id]&&CINFO.messstellen_info[id][1]==='temp';
+    let t=`<span class="badge ${z[1]}">${esc(z[0])}</span> ${w.v!=null?esc(istT?nf(w.v,1)+' °C':pws(w.v)):''}`;
     const sub=[]; if(w.alter!=null) sub.push('vor '+nf(w.alter)+' s'); if(w.fehler) sub.push(w.fehler); if(w.roh&&w.fehler) sub.push('„'+w.roh+'“');
     const b=s.werte[id+':bezug'], e=s.werte[id+':einsp']; if(b&&b.v!=null) sub.push('Bezug '+nf(b.v,3)+' kWh'); if(e&&e.v!=null) sub.push('Einsp. '+nf(e.v,3)+' kWh');
     if(id==='solar'&&w.v!=null&&D.fluss&&D.fluss.werte.wr!=null&&D.fluss.werte.wr>300&&w.v<-150) sub.push('Vorzeichen? Faktor -1');
