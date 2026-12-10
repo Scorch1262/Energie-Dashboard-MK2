@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 – 2026-12-10
+
+- **Heizung → Anlage: Trinkwasser als Kreislauf.** Kaltwasser läuft unten in den Speicher (mit Absperr-/Rückflussverhinderer-Symbol und Fließpfeil), Warmwasser oben heraus zu den Zapfstellen (Wasserhahn-Symbol), die Zirkulation zweigt vor den Zapfstellen ab und läuft als animierte Ringleitung über die Zirkulationspumpe (Pumpensymbol mit Fließrichtung) zurück in die Speichermitte. Die Temperaturen stehen weiterhin direkt an den jeweiligen Leitungen.
+
 ## 1.8.0 – 2026-12-10
 
 - **Rohrtemperaturen an der Wärmepumpe:** sieben neue MQTT-Messstellen (°C) – Wärmepumpe Vorlauf/Rücklauf, Heizung Vorlauf/Rücklauf, Zirkulation, Kaltwasser, Warmwasser. Je Fühler Topic, JSON-Feld, Faktor und Korrektur in K (±20 K, für Anlegefühler). Unplausible Werte (außerhalb −40…130 °C) werden verworfen; Fühler, die nur alle paar Minuten senden, gelten bis 5 min als aktuell.

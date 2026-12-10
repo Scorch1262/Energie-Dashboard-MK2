@@ -227,13 +227,6 @@ __BEREICHE__
           <path class="pipe" d="M178 120 H262"/><path class="pipe" d="M178 180 H262"/>
           <path class="pipe" d="M418 100 H478 V70 H538"/><path class="pipe" d="M418 130 H488 V110 H538"/>
           <path class="pipe" d="M418 175 H478 V205 H538"/><path class="pipe" d="M418 200 H468 V245 H538"/>
-          <g id="gTw" style="display:none">
-            <path class="pipe" d="M702 185 H800"/><path class="pipe" d="M702 215 H800"/><path class="pipe" d="M702 245 H800"/>
-            <path class="fl on" stroke="#f26d6d" d="M702 185 H800" style="opacity:.55"/>
-            <path class="fl on rev" stroke="#f5a524" d="M702 215 H800" style="opacity:.55"/>
-            <path class="fl on rev" stroke="#60a5fa" d="M702 245 H800" style="opacity:.55"/>
-            <text class="rn" x="806" y="188">WARMWASSER</text><text class="rn" x="806" y="218">ZIRKULATION</text><text class="rn" x="806" y="248">KALTWASSER</text>
-          </g>
           <path id="fK1" class="fl" stroke="#2dd4bf" d="M178 120 H262"/>
           <path id="fK2" class="fl rev" stroke="#5eead4" d="M178 180 H262"/>
           <path id="fHv" class="fl" stroke="#f26d6d" d="M418 100 H478 V70 H538"/>
@@ -298,6 +291,38 @@ __BEREICHE__
           <text class="bs" x="490" y="224">SOLL</text><text class="bv" x="592" y="224" text-anchor="end" id="tWwSoll">–</text>
           <text class="bs" x="490" y="244" id="tWwSt"></text>
 
+          </g>
+          <!-- Trinkwasser: Kaltwasser rein, Warmwasser raus zu den Zapfstellen, Zirkulation zurück in den Speicher -->
+          <g id="gTw" style="display:none">
+            <defs>
+              <marker id="pfR" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9Z" fill="context-stroke"/></marker>
+            </defs>
+            <path class="pipe" d="M690 180 H838"/><path class="pipe" d="M815 180 V214 H690"/><path class="pipe" d="M872 244 H690"/>
+            <!-- Warmwasser zur Zapfstelle -->
+            <path d="M690 180 H838" stroke="#f26d6d" stroke-width="2.2" fill="none" opacity=".8"/>
+            <path d="M770 180 H796" stroke="#f26d6d" stroke-width="2.2" marker-end="url(#pfR)"/>
+            <!-- Zirkulation: Ringleitung zurück zum Speicher (animiert) -->
+            <path class="fl on" stroke="#f5a524" d="M815 180 V214 H690" style="opacity:.9"/>
+            <!-- Kaltwasser-Zulauf von rechts in den Speicher (unten) -->
+            <path d="M872 244 H690" stroke="#60a5fa" stroke-width="2.2" fill="none" opacity=".8"/>
+            <path d="M812 244 H786" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#pfR)"/>
+            <!-- Zapfstelle (Wasserhahn) -->
+            <g transform="translate(838,180)" fill="none" stroke="#c9d3dc" stroke-width="2" stroke-linecap="round">
+              <path d="M0 0 H16 Q24 0 24 8 V13"/><path d="M6 -7 H14 M10 -7 V0"/>
+              <path d="M24 19 q-3 4 0 6 q3 -2 0 -6Z" fill="#60a5fa" stroke="none"/>
+            </g>
+            <text class="rn" x="856" y="214" text-anchor="middle">ZAPFSTELLEN</text>
+            <!-- Zirkulationspumpe: Kreis mit Dreieck in Fließrichtung -->
+            <g transform="translate(782,214)">
+              <circle r="10" fill="#0b0f13" stroke="#f5a524" stroke-width="1.8"/><path d="M4 -6 L-6 0 L4 6Z" fill="#f5a524"/>
+            </g>
+            <!-- Absperr-/Rückflussverhinderer im Kaltwasserzulauf -->
+            <g transform="translate(846,244)" stroke="#60a5fa" stroke-width="1.6" fill="#0b0f13">
+              <path d="M-9 -7 L9 7 V-7 L-9 7Z"/>
+            </g>
+            <text class="rn" x="790" y="172" text-anchor="middle">WARMWASSER</text>
+            <text class="rn" x="760" y="231" text-anchor="middle">ZIRKULATION</text>
+            <text class="rn" x="846" y="264" text-anchor="middle">KALTWASSER</text>
           </g>
           <g id="gRohre"></g>
           <text id="tBetrieb" x="340" y="26" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#f5a524" letter-spacing="2"></text>
@@ -591,7 +616,7 @@ function renderSchema(inn,aus){
 }
 // Rohrtemperaturen (MQTT-Fühler aus den Messstellen des Energie-Dashboards) direkt an den Leitungen
 const ROHR_POS={t_wp_vl:[220,120,'#f26d6d','VL '],t_wp_rl:[220,180,'#60a5fa','RL '],t_hz_vl:[448,100,'#f26d6d',''],t_hz_rl:[453,130,'#60a5fa',''],
-  t_ww:[750,185,'#f26d6d',''],t_zirk:[750,215,'#f5a524',''],t_kw:[750,245,'#60a5fa','']};
+  t_ww:[733,180,'#f26d6d',''],t_zirk:[733,214,'#f5a524',''],t_kw:[733,244,'#60a5fa','']};
 function renderRohre(){
   const R=D.rohre||{}; let g='';
   for(const [id,[x,y,c,vor]] of Object.entries(ROHR_POS)){ const r=R[id]; if(!r) continue;
