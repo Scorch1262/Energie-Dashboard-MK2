@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 – 2026-12-10
+
+- **Energiefluss · woher → wohin:** Unter dem Diagramm zeigt eine eigene Zeile den Anteil der eigentlichen Solaranlage (PV-Module):
+  - „Solaranlage (PV) gibt ab“: Leistung bzw. Energie und ihr Anteil am gesamten Energiefluss
+  - „PV-Strom geht an“: Aufteilung auf Verbraucher, Speicher, Einspeisung und Verluste
+  - „Verbrauch gedeckt aus PV“: Anteil des Verbrauchs direkt aus PV, zusätzlich mit Speicher und aus dem Netz
+  - gilt für „Jetzt“ (Leistung) und „Heute“ (Energie)
+
 ## 1.4.0 – 2026-12-10
 
 - **Energiefluss bleibt nach einem Wechsel der Ansicht nicht mehr stehen:**

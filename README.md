@@ -33,7 +33,7 @@ Alles läuft über **einen** Port (Standard **8100**) auf einer Seite mit fünf 
 
 | Reiter | Inhalt |
 |---|---|
-| **Übersicht** | Kennzahlen, Energiefluss „woher → wohin“ (jetzt/heute), Anlagenschema mit Z1/Z2 über dem Energiefluss (überlappungsfrei, Höhe passt sich an), Bereiche mit Herkunft des Stroms, Verlauf bis 72 h, Herkunft der Werte, Automatik-Status |
+| **Übersicht** | Kennzahlen, Energiefluss „woher → wohin“ (jetzt/heute), Anlagenschema mit Z1/Z2 über dem Energiefluss (überlappungsfrei, Höhe passt sich an); unter dem Energiefluss der Anteil der Solaranlage (PV): Abgabe, wohin der PV-Strom geht, wie viel des Verbrauchs aus PV gedeckt wird, Bereiche mit Herkunft des Stroms, Verlauf bis 72 h, Herkunft der Werte, Automatik-Status |
 | **Kosten** | beide Verträge (Preis jetzt, heute, Monat), Verbrauch je Zeitraum und Bereich, Herkunft, Zählervergleich, letzte Tage, Arbeitspreise heute/morgen, Monate je Anbieter |
 | **Solar** | Übersicht, Smart-Laden, Steuerung (inkl. Lastspitzen) und Werte der Solaranlage |
 | **Heizung** | oben alle Daten der Wärmepumpe (Übersicht, Energie, Werte), darunter Wärmepumpe kurz, el. Leistung (gemessen/Gateway) und die Fußbodenheizung getrennt je Wohnung |

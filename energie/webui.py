@@ -72,6 +72,11 @@ PAGE = r"""<!doctype html>
 /*__CSS__*/
 /* ---- Energie-Seite ---- */
 .sankey svg{width:100%;height:auto;display:block}
+.sksol{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:0 16px 12px}
+.sksol .it{border:1px solid var(--line);border-left:3px solid #f5a524;padding:8px 12px;background:rgba(245,165,36,.04)}
+.sksol .it .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sksol .it .v{font-family:var(--mono);font-size:18px;margin:2px 0}
+.sksol .it .d{font-size:11.5px;color:var(--muted)}
 .sk-l{font-family:var(--mono);font-size:11.5px;fill:var(--txt)}
 .sk-v{font-family:var(--mono);font-size:11px;fill:var(--dim)}
 .sk-b{transition:opacity .15s}.sk-b:hover{opacity:.85!important}
@@ -170,6 +175,7 @@ PAGE = r"""<!doctype html>
   </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Energiefluss · woher → wohin</b><span class="r"><span class="small" id="skStand" style="margin-right:10px"></span><span class="seg" id="skMode"><button data-m="jetzt" class="on">Jetzt</button><button data-m="heute">Heute</button></span></span></div>
     <div class="pb sankey" id="sankey"><div class="empty">warte auf Daten …</div></div>
+    <div class="sksol" id="skSolar"></div>
     <div class="legend" id="skLeg"></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Bereiche · wer verbraucht was, woher kommt der Strom?</b><span class="r" id="bereichInfo"></span></div>
@@ -475,10 +481,26 @@ document.querySelectorAll('#skMode button').forEach(b=>{ b.classList.toggle('on'
 function matrixAusTag(t){ const M={}; if(!t||!t.e) return M; for(const k in t.e){ const [q,s]=k.split('>'); (M[q]=M[q]||{})[s]=t.e[k]; } return M; }
 function renderSankey(){
   if(!D) return;
-  if(skMode==='heute') sankey($('sankey'),matrixAusTag(D.heute),v=>kwh(v,false));
-  else sankey($('sankey'),D.fluss?D.fluss.matrix:{},pws);
+  const M=skMode==='heute'?matrixAusTag(D.heute):(D.fluss?D.fluss.matrix:{}), fmt=skMode==='heute'?(v=>kwh(v,false)):pws;
+  sankey($('sankey'),M,fmt); solarAnteil(M,fmt);
   const F=D.fluss; $('skStand').textContent=F?(skMode==='heute'?'heute bis ':'Stand ')+new Date(F.zeit*1000).toLocaleTimeString('de-DE'):'';
   $('skLeg').innerHTML=QORD.filter(q=>q!=='unbekannt').map(q=>`<span><i style="background:${QF[q]}"></i>${esc(qName(q))}</span>`).join('');
+}
+// Anteil der eigentlichen Solaranlage (PV-Module) am Energiefluss
+const NICHT_VERBRAUCH=new Set(['akku','einspeisung','verluste','differenz']);
+function solarAnteil(M,fmt){
+  const el=$('skSolar'); let tot=0, verbr=0; const ausQ={}, inVerbr={};
+  for(const q in M) for(const z in M[q]){ const v=M[q][z]; if(!(v>0)) continue; tot+=v; ausQ[q]=(ausQ[q]||0)+v;
+    if(!NICHT_VERBRAUCH.has(z)){ verbr+=v; inVerbr[q]=(inVerbr[q]||0)+v; } }
+  const pv=ausQ.pv||0, P=M.pv||{};
+  if(tot<=0){ el.innerHTML=''; return; }
+  const pz=x=>nf(100*x)+' %';
+  const wohin=[['Verbraucher',pv-(P.akku||0)-(P.einspeisung||0)-(P.verluste||0)-(P.differenz||0)],['Speicher',P.akku||0],['Einspeisung',P.einspeisung||0],['Verluste',P.verluste||0]]
+    .filter(([,v])=>v>0.5).map(([n,v])=>n+' '+pz(v/pv)).join(' · ');
+  const solar=(inVerbr.pv||0)+(inVerbr.akku||0);
+  el.innerHTML=`<div class="it"><div class="k">Solaranlage (PV) gibt ab</div><div class="v">${esc(fmt(pv))}</div><div class="d">${pz(pv/tot)} des gesamten Energieflusses</div></div>
+    <div class="it"><div class="k">PV-Strom geht an</div><div class="v" style="font-size:14px;margin-top:6px">${pv>0?esc(wohin):'– (keine Erzeugung)'}</div></div>
+    <div class="it"><div class="k">Verbrauch gedeckt aus PV</div><div class="v">${verbr>0?pz((inVerbr.pv||0)/verbr):'–'}</div><div class="d">${verbr>0?'mit Speicher '+pz(solar/verbr)+' · Netz '+pz(((inVerbr.netz_haus||0)+(inVerbr.netz_wp||0))/verbr):''}</div></div>`;
 }
 function sankey(el,M,fmt){
   const qv={}, sv={}; let tot=0;
