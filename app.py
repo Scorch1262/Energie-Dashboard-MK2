@@ -39,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 CONFIG_VERSION = 1
 
 
@@ -524,7 +524,7 @@ def daten():
         "messstellen": messstellen_status(),
         "automatik": app_solar.automatik_status() if app_solar.poller is not None else None,
         "wp": wp_info(),
-        "heizung": dienst.messwerte.heizung.snapshot(e["heizung"]["namen"], e["heizung"]["aus"]) if dienst and e["heizung"]["aktiv"] else [],
+        "heizung": dienst.messwerte.heizung.snapshot(e["heizung"]["namen"], e["heizung"]["aus"], e["heizung"].get("wohnung")) if dienst and e["heizung"]["aktiv"] else [],
         "heizung_aktiv": e["heizung"]["aktiv"],
     }
 
@@ -696,7 +696,12 @@ class Handler(BaseHTTPRequestHandler):
                           {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]},
                 "application/manifest+json; charset=utf-8")
         if p == "/api/data":
-            return self._send(200, daten())
+            t0 = time.time()
+            d = daten()
+            dauer = time.time() - t0
+            if dauer > 1.0:   # Hinweis für die Fehlersuche, falls die Übersicht stockt
+                log(f"Hinweis: /api/data brauchte {dauer:.1f} s")
+            return self._send(200, d)
         if p == "/api/verlauf":
             try:
                 h = max(0.5, min(72.0, float(q.get("h", ["24"])[0])))

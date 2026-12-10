@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 – 2026-12-10
+
+- **Energiefluss bleibt nach einem Wechsel der Ansicht nicht mehr stehen:**
+  - In der Einstellung „Heute“ wurde das Diagramm bisher nur beim Anklicken gezeichnet und danach nie aktualisiert – jetzt wird es in beiden Einstellungen bei jeder Abfrage neu gezeichnet.
+  - Beim Wechsel auf die Übersicht, beim Zurückkehren in den Browser-Tab und wenn die App wieder in den Vordergrund kommt, werden sofort neue Daten geholt.
+  - Eine hängende Abfrage (z. B. nach Ruhezustand von Handy/Browser) wird nach 6 s abgelöst, auch wenn der Browser die Timer angehalten hatte.
+  - Im Kopf des Energieflusses steht die Uhrzeit des angezeigten Stands.
+  - Braucht der Server für `/api/data` länger als 1 s, steht ein Hinweis im Protokoll.
+- **Fußbodenheizung je Wohnung getrennt:** Jeder Regler wird in den Einstellungen einer Wohnung zugeordnet („gehört zu Wohnung …“). Im Reiter Heizung hat jede Wohnung einen eigenen Bereich mit ihrem Namen, Ø Ventilöffnung, Stromverbrauch der Wohnung (falls Unterzähler aktiv) und ihren Zonen. Nicht zugeordnete Regler erscheinen getrennt mit Hinweis. Neu in der Konfiguration: `energie.heizung.wohnung`.
+
 ## 1.3.0 – 2026-12-09
 
 - **Übersicht:** Anlagenschema steht jetzt über dem Energiefluss „woher → wohin“.

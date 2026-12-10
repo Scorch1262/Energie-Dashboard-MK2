@@ -24,7 +24,8 @@
       "klima1": {"name": "Klimaanlage 1", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"},
       "klima2": {"name": "Klimaanlage 2", "aktiv": false, "topic": "", "json_pfad": "", "faktor": 1, "zweig": "haus"}
     },
-    "heizung": {"aktiv": true, "basis_topic": "homematic", "namen": {}},
+    "heizung": {"aktiv": true, "basis_topic": "homematic", "namen": {}, "aus": [],
+                "wohnung": {"homematic/technik/fussbodenheizung-eg": "wohnung1", "homematic/flur-og/fussbodenheizung-og": "wohnung2"}},
     "tarife": {
       "haus": {"name": "Tibber", "art": "dynamisch", "aufschlag_ct": 18.0, "mwst_pct": 19, "fest_ct": 30.0,
                "grundpreis_eur_monat": 0, "mqtt_topic": "", "mqtt_pfad": "", "mqtt_faktor": 1, "laedt_speicher": true},

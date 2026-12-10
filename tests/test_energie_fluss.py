@@ -218,6 +218,17 @@ class Messstellen(unittest.TestCase):
         cfg = messstellen.heizung_pruefen({"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": ["homematic/og/fbh2", 5]})[0]
         self.assertEqual(cfg["aus"], ["homematic/og/fbh2"])
 
+    def test_heizung_je_wohnung(self):
+        h = messstellen.Heizung()
+        h.nachricht("homematic", "homematic/eg/fbh/json", b'{"name":"FBH EG","ventil_1":40}')
+        h.nachricht("homematic", "homematic/og/fbh/json", b'{"name":"FBH OG","ventil_1":20}')
+        cfg = messstellen.heizung_pruefen({"wohnung": {"homematic/eg/fbh": "wohnung1", "homematic/og/fbh": "wohnung2",
+                                                       "x/y": "garage"}})[0]
+        self.assertEqual(cfg["wohnung"], {"homematic/eg/fbh": "wohnung1", "homematic/og/fbh": "wohnung2"})
+        s = {g["topic"]: g["wohnung"] for g in h.snapshot(None, None, cfg["wohnung"])}
+        self.assertEqual(s, {"homematic/eg/fbh": "wohnung1", "homematic/og/fbh": "wohnung2"})
+        self.assertEqual(h.snapshot()[0]["wohnung"], "")
+
 
 class BilanzTest(unittest.TestCase):
     def test_buchen_kosten_und_summe(self):

@@ -61,7 +61,8 @@ DEFAULT_MESSSTELLEN = {
     "klima1": _ms("Klimaanlage 1", False, zweig="haus"),
     "klima2": _ms("Klimaanlage 2", False, zweig="haus"),
 }
-DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": []}
+DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": [], "wohnung": {}}
+HEIZUNG_WOHNUNGEN = ("wohnung1", "wohnung2")
 
 
 # --------------------------------------------------------------------------
@@ -132,6 +133,8 @@ def heizung_pruefen(h):
     out["namen"] = {str(k)[:200]: str(v).strip()[:40] for k, v in list(namen.items())[:200] if str(v).strip()}
     aus = h.get("aus") if isinstance(h.get("aus"), list) else []
     out["aus"] = sorted({str(t)[:200] for t in aus[:100] if isinstance(t, str) and t})
+    wo = h.get("wohnung") if isinstance(h.get("wohnung"), dict) else {}
+    out["wohnung"] = {str(k)[:200]: v for k, v in list(wo.items())[:100] if v in HEIZUNG_WOHNUNGEN}
     return out, fehler
 
 
@@ -268,9 +271,11 @@ class Heizung:
             g["zonen"].setdefault(zone, {})[feld] = val
             g["zeit"] = now
 
-    def snapshot(self, namen=None, aus=None):
-        """Alle erkannten Aktoren. namen: {geraete_topic: Name, "topic|zone": Name}; aus: ausgeblendete Aktoren."""
+    def snapshot(self, namen=None, aus=None, wohnung=None):
+        """Alle erkannten Aktoren. namen: {geraete_topic: Name, "topic|zone": Name}; aus: ausgeblendete Aktoren;
+        wohnung: {geraete_topic: "wohnung1"|"wohnung2"} (je Wohnung ein Fußbodenheizungsregler)."""
         namen = namen or {}
+        wohnung = wohnung or {}
         aus = set(aus or [])
         out = []
         with self.lock:
@@ -289,7 +294,7 @@ class Heizung:
                               "temp": d.get("ventiltemperatur") if isinstance(d.get("ventiltemperatur"), (int, float)) else None})
             werte = [z["ventil"] for z in zonen if z["ventil"] is not None]
             out.append({"topic": g["topic"], "name": namen.get(g["topic"]) or g["name"], "name_auto": g["name"],
-                        "ausgeblendet": g["topic"] in aus, "raum": g["raum"], "modell": g["modell"],
+                        "ausgeblendet": g["topic"] in aus, "wohnung": wohnung.get(g["topic"], ""), "raum": g["raum"], "modell": g["modell"],
                         "verfuegbar": g["verfuegbar"], "zeit": g["zeit"], "zonen": zonen,
                         "mittel": round(sum(werte) / len(werte), 1) if werte else None,
                         "offen": sum(1 for w in werte if w > 0)})

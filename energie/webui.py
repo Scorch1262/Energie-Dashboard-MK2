@@ -168,7 +168,7 @@ PAGE = r"""<!doctype html>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Anlagenschema</b><span class="r" id="schemaInfo">Messkonzept 8</span></div>
     <div class="pb schema"><svg id="schema" viewBox="0 0 1000 480" preserveAspectRatio="xMidYMin meet"></svg></div>
   </div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Energiefluss · woher → wohin</b><span class="r"><span class="seg" id="skMode"><button data-m="jetzt" class="on">Jetzt</button><button data-m="heute">Heute</button></span></span></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Energiefluss · woher → wohin</b><span class="r"><span class="small" id="skStand" style="margin-right:10px"></span><span class="seg" id="skMode"><button data-m="jetzt" class="on">Jetzt</button><button data-m="heute">Heute</button></span></span></div>
     <div class="pb sankey" id="sankey"><div class="empty">warte auf Daten …</div></div>
     <div class="legend" id="skLeg"></div>
   </div>
@@ -233,7 +233,7 @@ PAGE = r"""<!doctype html>
     <div class="panel"><div class="ph"><b>Wärmepumpe kurz</b><span class="r">Daten oben</span></div><div class="pb"><dl class="kv" id="wpKv"></dl></div></div>
     <div class="panel"><div class="ph"><b>Elektrische Leistung Wärmepumpe</b></div><div class="pb"><dl class="kv" id="wpEl"></dl><div class="note" id="wpElNote"></div></div></div>
   </div>
-  <div class="grid cols3" id="fbh"></div>
+  <div class="grid main2" id="fbh"></div>
 </section>
 
 <!-- ================= Einstellungen ================= -->
@@ -305,7 +305,7 @@ PAGE = r"""<!doctype html>
       <div class="f"><label class="chk"><input type="checkbox" id="hz_aktiv"> Fußbodenheizung anzeigen</label></div>
       <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h">wie in der HmIP-MQTT-Bridge eingestellt</div></div>
     </div>
-    <div class="note"><b>So funktioniert die Einbindung:</b> Du musst je Aktor nichts eintragen. Die HmIP-MQTT-Bridge sendet jedes Homematic-Gerät unter <span class="hl">&lt;Basis-Topic&gt;/&lt;Raum&gt;/&lt;Gerät&gt;/json</span>. Das Energie-Dashboard hört auf <span class="hl">&lt;Basis-Topic&gt;/#</span> und nimmt automatisch jedes Gerät auf, das Ventilwerte (Ventilöffnung je Kanal) sendet – also die Fußbodenheizungsaktoren. Jeder Aktor wird eine eigene Karte im Reiter Heizung, mit seinen Kanälen (Zonen) darin. Thermostate, Fensterkontakte usw. werden ignoriert. Unten kannst du jedem Aktor und jeder Zone einen Namen geben und Aktoren ausblenden.</div>
+    <div class="note"><b>So funktioniert die Einbindung:</b> Du musst je Aktor nichts eintragen. Die HmIP-MQTT-Bridge sendet jedes Homematic-Gerät unter <span class="hl">&lt;Basis-Topic&gt;/&lt;Raum&gt;/&lt;Gerät&gt;/json</span>. Das Energie-Dashboard hört auf <span class="hl">&lt;Basis-Topic&gt;/#</span> und nimmt automatisch jedes Gerät auf, das Ventilwerte (Ventilöffnung je Kanal) sendet – also die Fußbodenheizungsaktoren. Jeder Aktor wird eine eigene Karte im Reiter Heizung, mit seinen Kanälen (Zonen) darin. Thermostate, Fensterkontakte usw. werden ignoriert. Unten ordnest du jeden Aktor seiner Wohnung zu (je Wohnung ein Regler) – im Reiter Heizung erscheint dann jede Wohnung als eigener Bereich. Außerdem kannst du jedem Aktor und jeder Zone einen Namen geben und Aktoren ausblenden.</div>
     <div id="hzNamen" style="margin-top:12px"></div>
   </div></div>
   <div class="acts"><button class="btn pri" id="msSave">Messstellen speichern</button><span class="msg" id="msMsg"></span></div>
@@ -398,7 +398,7 @@ function fromHash(){ const h=location.hash.slice(1).split('/'); const map={vb:'k
   if(h[0]==='ms') h[1]='mess';
   if(!document.querySelector('.tab[data-v="'+v+'"]')) return; if(v==='set'&&h[1]) ssetZeigen(h[1]); if(v!==VIEW) tabZeigen(v); }
 window.addEventListener('hashchange',fromHash);
-function onView(){ if(VIEW==='ov'){ loadVerlauf(); } if(VIEW==='ko'){ loadBilanz(); loadTage(); loadPreise(); loadKosten(); }
+function onView(){ if(VIEW==='ov'){ loadVerlauf(); poll(); } if(VIEW==='ko'){ loadBilanz(); loadTage(); loadPreise(); loadKosten(); }
   if(VIEW==='set'){ loadCfg(); ssetZeigen(SSEC); } if(VIEW==='hz') renderHz(); frames(); render(); }
 // Bereichsseiten (Solar, Wärmepumpe) eingebettet: nur laden, solange sichtbar; Höhe kommt von der Seite selbst
 function sichtbar(el){ const v=el.closest('.view'); const st=el.closest('.sset'); return !!v&&v.classList.contains('on')&&(!st||st.classList.contains('on')); }
@@ -412,15 +412,22 @@ function sichtMelden(){ document.querySelectorAll('.ebf').forEach(f=>{ if(!f.dat
 window.addEventListener('scroll',sichtMelden,{passive:true}); window.addEventListener('resize',sichtMelden);
 
 // ---------- Daten ----------
-let pollLaeuft=false;
+let pollAc=null, pollStart=0;
 async function poll(){
-  if(pollLaeuft) return;                 // nie zwei Abfragen gleichzeitig
-  pollLaeuft=true; const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),8000);
-  try{ const r=await fetch('api/data',{cache:'no-store',signal:ac.signal}); const erst=!D; D=await r.json(); render();
+  // nie zwei Abfragen gleichzeitig – eine Abfrage, die länger als 6 s hängt (z. B. nach Ruhezustand des
+  // Browsers oder abgerissener Verbindung), wird abgebrochen und ersetzt; der Timer allein reicht dafür nicht,
+  // weil Browser Timer im Hintergrund anhalten
+  if(pollAc){ if(Date.now()-pollStart<6000) return; try{ pollAc.abort(); }catch(e){} }
+  const ac=new AbortController(); pollAc=ac; pollStart=Date.now(); const to=setTimeout(()=>ac.abort(),6000);
+  try{ const r=await fetch('api/data?t='+Date.now(),{cache:'no-store',signal:ac.signal}); const d=await r.json();
+    if(ac!==pollAc) return; const erst=!D; D=d; D._empfangen=Date.now(); render();
     if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(MON) drawMonate(); if(CFG){ msBuild(); tBuild(); } } }
-  catch(e){ showBanner('Keine Verbindung zum Programm … (neuer Versuch läuft)'); }
-  finally{ clearTimeout(to); pollLaeuft=false; }
+  catch(e){ if(ac===pollAc) showBanner('Keine Verbindung zum Programm … (neuer Versuch läuft)'); }
+  finally{ clearTimeout(to); if(ac===pollAc) pollAc=null; }
 }
+// Zurück im Browser-Tab / App wieder im Vordergrund: sofort neue Daten holen
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
+window.addEventListener('pageshow',()=>poll()); window.addEventListener('focus',()=>poll());
 function showBanner(t){ const b=$('banner'); b.innerHTML=t||''; b.style.display=t?'block':'none'; }
 function dot(id,st,ein){ const e=$(id); e.className='dot '+(st?'ok':ein===false?'off':'err'); }
 
@@ -440,7 +447,7 @@ function render(){
   if(alt>15) ban=(ban?ban+'<br>':'')+'Energiefluss nicht aktuell (Stand vor '+Math.round(alt)+' s)';
   showBanner(ban);
   renderKpis();
-  if(VIEW==='ov'){ if(skMode==='jetzt') renderSankey(); renderSchema(); renderBereiche(); renderHerkunft(); }
+  if(VIEW==='ov'){ renderSankey(); renderSchema(); renderBereiche(); renderHerkunft(); }
   if(VIEW==='hz') renderHz();
   if(VIEW==='set'&&SSEC==='mess') msLive();
   if(VIEW==='ko') renderKarten();
@@ -470,6 +477,7 @@ function renderSankey(){
   if(!D) return;
   if(skMode==='heute') sankey($('sankey'),matrixAusTag(D.heute),v=>kwh(v,false));
   else sankey($('sankey'),D.fluss?D.fluss.matrix:{},pws);
+  const F=D.fluss; $('skStand').textContent=F?(skMode==='heute'?'heute bis ':'Stand ')+new Date(F.zeit*1000).toLocaleTimeString('de-DE'):'';
   $('skLeg').innerHTML=QORD.filter(q=>q!=='unbekannt').map(q=>`<span><i style="background:${QF[q]}"></i>${esc(qName(q))}</span>`).join('');
 }
 function sankey(el,M,fmt){
@@ -760,10 +768,16 @@ function renderHz(){
   if(!D.heizung_aktiv){ $('fbh').innerHTML=''; return; }
   const H=(D.heizung||[]).filter(g=>!g.ausgeblendet);
   if(!H.length){ $('fbh').innerHTML='<div class="panel" style="grid-column:1/-1"><div class="ph"><b>Fußbodenheizung</b></div><div class="pb"><div class="empty">Noch keine Aktoren mit Ventilen empfangen. Basis-Topic der HmIP-MQTT-Bridge unter Einstellungen → Messstellen prüfen (MQTT muss verbunden sein).</div></div></div>'; return; }
-  $('fbh').innerHTML=H.map(g=>`<div class="panel"><div class="ph"><b>${esc(g.name)}</b><span class="r">${esc(g.raum||'')} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</span></div><div class="pb">
-    <div class="small" style="margin-bottom:6px">Ø Ventilöffnung ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''}</div>
-    ${g.zonen.map(z=>`<div class="zone"><span>${esc(z.name)}</span><div class="vb"><i style="width:${Math.max(0,Math.min(100,z.ventil||0))}%"></i></div><b>${z.ventil==null?'–':nf(z.ventil)+' %'}</b><small>${z.temp!=null?nf(z.temp,1)+' °C':esc(z.status||'')}</small></div>`).join('')}
-  </div></div>`).join('');
+  // je Wohnung ein eigener Bereich; nicht zugeordnete Regler danach
+  const gruppen=[...['wohnung1','wohnung2'].map(w=>({w,G:H.filter(g=>g.wohnung===w)})).filter(x=>x.G.length),{w:'',G:H.filter(g=>!g.wohnung)}].filter(x=>x.G.length);
+  const zonenHtml=g=>`<div class="small" style="margin:4px 0 6px">${esc(g.name)}${g.raum?' · '+esc(g.raum):''} · Ø Ventil ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</div>
+    ${g.zonen.map(z=>`<div class="zone"><span>${esc(z.name)}</span><div class="vb"><i style="width:${Math.max(0,Math.min(100,z.ventil||0))}%"></i></div><b>${z.ventil==null?'–':nf(z.ventil)+' %'}</b><small>${z.temp!=null?nf(z.temp,1)+' °C':esc(z.status||'')}</small></div>`).join('')}`;
+  $('fbh').innerHTML=gruppen.map(({w,G})=>{
+    const alle=G.flatMap(g=>g.zonen.map(z=>z.ventil)).filter(v=>v!=null); const mittel=alle.length?alle.reduce((a,b)=>a+b,0)/alle.length:null;
+    const strom=w&&D.aktiv[w]&&F&&F.senken[w]!=null?' · Strom '+pws(F.senken[w]):'';
+    const titel=w?esc(sName(w))+' · Fußbodenheizung':'Fußbodenheizung · keiner Wohnung zugeordnet';
+    return `<div class="panel"><div class="ph"><b>${titel}</b><span class="r">Ø ${mittel==null?'–':nf(mittel)+' %'}${strom}</span></div><div class="pb">${G.map(zonenHtml).join('<div style="height:12px"></div>')}
+      ${w?'':'<div class="note">Zuordnung zur Wohnung unter Einstellungen → Messstellen → Fußbodenheizung.</div>'}</div></div>`; }).join('');
 }
 
 // ---------- Einstellungen ----------
@@ -838,10 +852,11 @@ function msBuild(){
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
   hzNamenBuild(); msLive();
 }
-function hzNamenBuild(){ if(!CFG||!D) return; const N=CFG.energie.heizung.namen||{}; const AUS=new Set(CFG.energie.heizung.aus||[]); const H=D.heizung||[];
+function hzNamenBuild(){ if(!CFG||!D) return; const N=CFG.energie.heizung.namen||{}; const WO=CFG.energie.heizung.wohnung||{}; const AUS=new Set(CFG.energie.heizung.aus||[]); const H=D.heizung||[];
   if(!H.length){ $('hzNamen').innerHTML='<div class="empty">Noch keine Aktoren mit Ventilen empfangen. Läuft die HmIP-MQTT-Bridge und stimmt das Basis-Topic? MQTT muss verbunden sein.</div>'; return; }
   $('hzNamen').innerHTML=H.map(g=>`<div class="ms" style="margin-top:10px"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" class="hza" data-t="${esc(g.topic)}" ${AUS.has(g.topic)?'':'checked'}> anzeigen</label>
       <input type="text" class="hzn" data-k="${esc(g.topic)}" value="${esc(N[g.topic]||'')}" placeholder="${esc(g.name_auto)}" maxlength="40">
+      <select class="hzw" data-t="${esc(g.topic)}" style="width:auto">${[['','keiner Wohnung zugeordnet'],['wohnung1',sName('wohnung1')],['wohnung2',sName('wohnung2')]].map(([v,l])=>`<option value="${v}" ${(WO[g.topic]||'')===v?'selected':''}>${v?'gehört zu ':''}${esc(l)}</option>`).join('')}</select>
       <span class="ds">${esc(g.modell||'Fußbodenheizungsaktor')}${g.raum?' · Raum '+esc(g.raum):''} · <span class="topic">${esc(g.topic)}</span></span><div class="live">${g.zonen.length} Zonen</div></div>
     <table class="vbt"><tr><th style="width:30%">Zone (Bridge)</th><th>eigener Name</th><th style="width:90px">Ventil</th></tr>${g.zonen.map(x=>`<tr><td>${esc(x.auto)}</td><td><input type="text" class="hzn" data-k="${esc(x.key)}" value="${esc(N[x.key]||'')}" placeholder="${esc(x.auto)}" maxlength="40"></td><td>${x.ventil==null?'–':nf(x.ventil)+' %'}</td></tr>`).join('')}</table></div>`).join(''); }
 function msLive(){ if(!D||!CINFO) return; const S=D.messstellen||{}; const ZN={ok:['ok','ok'],aus:['aus',''],fehlt:['kein Topic','warn'],wartet:['wartet auf Werte','warn'],alt:['veraltet','err'],fehler:['Fehler','err']};
@@ -858,7 +873,8 @@ function msCollect(){ const E=CFG.energie; const out={}; for(const id of CINFO.r
   const namen={}; document.querySelectorAll('.hzn').forEach(i=>{ if(i.value.trim()) namen[i.dataset.k]=i.value.trim(); });
   for(const k in (E.heizung.namen||{})) if(!(k in namen)&&!document.querySelector('.hzn[data-k="'+CSS.escape(k)+'"]')) namen[k]=E.heizung.namen[k];
   const aus=new Set(E.heizung.aus||[]); document.querySelectorAll('.hza').forEach(c=>{ c.checked?aus.delete(c.dataset.t):aus.add(c.dataset.t); });
-  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus]},max_alter_s:Number($('ms_alter').value)}; }
+  const wohnung=Object.assign({},E.heizung.wohnung||{}); document.querySelectorAll('.hzw').forEach(x=>{ if(x.value) wohnung[x.dataset.t]=x.value; else delete wohnung[x.dataset.t]; });
+  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus],wohnung},max_alter_s:Number($('ms_alter').value)}; }
 $('msSave').onclick=async()=>{ if(!CFG) return; msg('msMsg','speichere …'); try{ const j=await post('api/messstellen',msCollect()); if(!j.ok){ msg('msMsg',j.fehler,'err'); return; } msg('msMsg','Gespeichert – Messstellen werden neu abonniert.','ok'); await loadCfg(); poll(); }catch(e){ msg('msMsg','Fehler: '+e,'err'); } };
 $('tsGo').onclick=async()=>{ msg('tsMsg','suche … (6 s)'); $('tsGo').disabled=true;
   try{ const j=await post('api/topics_suchen',{sekunden:6,filter:$('tsFilter').value.trim()}); if(!j.ok){ msg('tsMsg',j.fehler,'err'); return; }

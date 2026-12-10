@@ -36,7 +36,7 @@ Alles läuft über **einen** Port (Standard **8100**) auf einer Seite mit fünf 
 | **Übersicht** | Kennzahlen, Energiefluss „woher → wohin“ (jetzt/heute), Anlagenschema mit Z1/Z2 über dem Energiefluss (überlappungsfrei, Höhe passt sich an), Bereiche mit Herkunft des Stroms, Verlauf bis 72 h, Herkunft der Werte, Automatik-Status |
 | **Kosten** | beide Verträge (Preis jetzt, heute, Monat), Verbrauch je Zeitraum und Bereich, Herkunft, Zählervergleich, letzte Tage, Arbeitspreise heute/morgen, Monate je Anbieter |
 | **Solar** | Übersicht, Smart-Laden, Steuerung (inkl. Lastspitzen) und Werte der Solaranlage |
-| **Heizung** | oben alle Daten der Wärmepumpe (Übersicht, Energie, Werte), darunter Wärmepumpe kurz, el. Leistung (gemessen/Gateway) und je Fußbodenheizungsaktor eine Karte |
+| **Heizung** | oben alle Daten der Wärmepumpe (Übersicht, Energie, Werte), darunter Wärmepumpe kurz, el. Leistung (gemessen/Gateway) und die Fußbodenheizung getrennt je Wohnung |
 | **Einstellungen** | Abschnitte: Allgemein · MQTT · Messstellen · Verträge · Solaranlage · Wärmepumpe · Import · Protokoll |
 
 Auf iPad/iPhone lässt sich die Seite über „Teilen → Zum Home-Bildschirm“ als Web-App mit eigenem Symbol ablegen. Die Bereichsseiten `/solar/` und `/wp/` sind zusätzlich direkt aufrufbar.
@@ -113,7 +113,7 @@ Die MQTT-Topics bleiben gleich (`huawei_solar/…`, `bosch_wp/…`) – andere D
 - **Rolle der Zähler**: Z1 = *Netzanschluss* (gesamt, Zweirichtung), Z2 = *Wärmepumpen-Zweig* (Kaskade). Ist es bei dir anders herum, einfach die Rollen tauschen. Möglich ist auch „Haushalts-Zweig“.
 - **Zweig der Wohnungen/Ladepunkte/Klimaanlagen**: „Haushalt“ (hinter dem Huawei-Zähler, Vertrag Haushalt) oder „am WP-Zähler, parallel zur Wärmepumpe“ (Vertrag Wärmepumpe, z. B. eine Klimaanlage oder Wallbox, die mit über den WP-Zähler läuft). Sie hängt dann **neben** der Wärmepumpe am WP-Zähler, nicht hinter ihr; ihr Verbrauch zählt zum WP-Zähler, aber nicht zur Wärmepumpe.
 - **Max. Alter**: Werte, die älter sind (Standard 60 s), gelten als veraltet. Sendet ein Zähler nur alle 5 Minuten, rechnet das Programm die Netzleistung live aus Huawei-Zähler und Shellys; die Zählerstände werden trotzdem für die Tagesbilanz verwendet.
-- **Fußbodenheizung**: Je Aktor muss nichts eingetragen werden. Die HmIP-MQTT-Bridge sendet jedes Gerät unter `<Basis-Topic>/<Raum>/<Gerät>/json` (Standard-Basis `homematic`). Das Dashboard abonniert `<Basis-Topic>/#` und nimmt jedes Gerät mit Ventilwerten automatisch auf – also beide Fußbodenheizungsaktoren; Thermostate, Fensterkontakte usw. werden ignoriert. Jeder Aktor wird eine eigene Karte im Reiter Heizung. In den Einstellungen bekommt jeder erkannte Aktor eine Zeile: eigener Name, „anzeigen“ und darunter seine Zonen mit eigenem Namen.
+- **Fußbodenheizung**: Je Aktor muss nichts eingetragen werden. Die HmIP-MQTT-Bridge sendet jedes Gerät unter `<Basis-Topic>/<Raum>/<Gerät>/json` (Standard-Basis `homematic`). Das Dashboard abonniert `<Basis-Topic>/#` und nimmt jedes Gerät mit Ventilwerten automatisch auf – also beide Fußbodenheizungsaktoren; Thermostate, Fensterkontakte usw. werden ignoriert. In den Einstellungen bekommt jeder erkannte Aktor eine Zeile: eigener Name, Zuordnung zur Wohnung („gehört zu Wohnung 1/2“), „anzeigen“ und darunter seine Zonen mit eigenem Namen. Im Reiter Heizung hat jede Wohnung ihren eigenen Bereich mit ihrem Regler.
 - **Strompreis per MQTT** (optional): ein Vertrag kann seinen Preis aus einem Topic lesen (ct/kWh, €/kWh → Faktor 100).
 
 ## Energiefluss – so wird gerechnet
