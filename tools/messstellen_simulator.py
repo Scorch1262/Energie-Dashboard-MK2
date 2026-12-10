@@ -8,6 +8,8 @@ Sendet an einen MQTT-Broker:
   /Keller/Schaltschrank/Z1/power, …/e_in, …/e_out
 - zwei Fußbodenheizungsaktoren wie die HmIP-MQTT-Bridge (…/json)
 - optional zwei Wohnungen (--wohnungen)
+- optional Geräte je Wohnung: Waschmaschine, Trockner, E-Fahrrad (--geraete, mit --wohnungen
+  wird ihr Verbrauch im Wohnungszähler mitgezählt)
 
 Mit --dashboard http://127.0.0.1:8100 liest der Simulator die Werte des simulierten
 Wechselrichters aus dem laufenden Programm, damit Z1 und der Solar-Shelly zusammenpassen
@@ -33,6 +35,7 @@ T_WP_INNEN = "shellypmmini-wp-innen/Power"
 T_SOLAR = "shelly3em-solar/Power"
 T_Z = "/Keller/Schaltschrank/{z}/{w}"
 T_WOHNUNG = "shellypmmini-wohnung{n}/Power"
+T_GERAET = "shellyplugs-{g}{n}/Power"
 
 
 def huawei_lesen(url):
@@ -54,6 +57,7 @@ def main():
     ap.add_argument("--dashboard", default="", help="Adresse des Energie-Dashboards (für passende Z1-Werte)")
     ap.add_argument("--takt", type=float, default=2.0)
     ap.add_argument("--wohnungen", action="store_true")
+    ap.add_argument("--geraete", action="store_true")
     ap.add_argument("--hmip-basis", default="homematic")
     a = ap.parse_args()
 
@@ -85,7 +89,14 @@ def main():
                 wr = max(0.0, 4000 * math.sin(math.pi * ((lt.tm_hour + lt.tm_min / 60) - 6) / 12)) if 6 <= lt.tm_hour < 18 else 0.0
                 hn = wr - 700.0
             z1 = wp - hn + random.uniform(-15, 15)
-            wohn = [350 + 200 * math.sin(phase * 3 + n) for n in (1, 2)] if a.wohnungen else []
+            ger = {}
+            if a.geraete:
+                for n in (1, 2):
+                    ger[("waschmaschine", n)] = max(0.0, 2000 * math.sin(phase * 5 + n)) if math.sin(phase * 5 + n) > 0.6 else 4.0
+                    ger[("trockner", n)] = max(0.0, 2400 * math.sin(phase * 4 + 2 * n)) if math.sin(phase * 4 + 2 * n) > 0.5 else 1.5
+                    ger[("ebike", n)] = 110.0 + 10 * math.sin(phase + n) if (int(phase * 3) + n) % 2 else 0.5
+            wohn = [350 + 200 * math.sin(phase * 3 + n) + sum(v for (g, k), v in ger.items() if k == n)
+                    for n in (1, 2)] if a.wohnungen else []
             zaehler["Z1"]["e_in"] += max(0.0, z1) * dt / 3.6e6
             zaehler["Z1"]["e_out"] += max(0.0, -z1) * dt / 3.6e6
             zaehler["Z2"]["e_in"] += wp * dt / 3.6e6
@@ -96,6 +107,8 @@ def main():
                         (T_Z.format(z=z, w="e_out"), f"{zaehler[z]['e_out']:.3f}")]
             for i, w in enumerate(wohn, 1):
                 pub.append((T_WOHNUNG.format(n=i), f"{w:.1f}"))
+            for (g, n), v in ger.items():
+                pub.append((T_GERAET.format(g=g, n=n), f"{v:.1f}"))
             if jetzt - hm_letzt > 30:
                 hm_letzt = jetzt
                 eg = {"name": "Fußbodenheizung EG", "raum": "Technik", "modell": "HmIP-FAL230-C6", "verfuegbar": True}

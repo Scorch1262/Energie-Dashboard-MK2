@@ -39,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.7.0"
 CONFIG_VERSION = 1
 
 
@@ -517,11 +517,14 @@ def daten():
     heute = dienst.heute() if dienst else None
     namen = {mid: m["name"] for mid, m in e["messstellen"].items()}
     aktiv = {mid: bool(m["aktiv"]) for mid, m in e["messstellen"].items()}
-    zweige = {mid: m.get("zweig", "") for mid, m in e["messstellen"].items()}
+    ms_cfg = e["messstellen"]
+    zweige = {mid: (MS.effektiver_zweig(ms_cfg, mid) if "zweig" in m else "") for mid, m in ms_cfg.items()}
+    eltern = {mid: MS.eltern(ms_cfg, mid) for mid in MS.UNTER}
+    gruppen = {mid: ms_cfg[mid].get("gruppe", "") for mid in MS.GRUPPIERBAR}
     return {
         "version": APP_VERSION, "titel": get_config()["web"]["titel"] or "Energie", "zeit": time.time(), "netz_quelle": e.get("netz_quelle", "huawei"),
         "fluss": r, "tarife": tarife_out, "einspeisung_ct": tf["einspeisung_ct"],
-        "heute": heute, "namen": namen, "aktiv": aktiv, "zweige": zweige,
+        "heute": heute, "namen": namen, "aktiv": aktiv, "zweige": zweige, "eltern": eltern, "gruppen": gruppen,
         "rollen": {z: e["messstellen"][z]["rolle"] for z in ("z1", "z2")},
         "status": {"solar": app_solar.status_kurz(), "wp": app_wp.status_kurz(), "mqtt": mqtt_status(),
                    "energie_fehler": dienst.fehler if dienst else ""},
@@ -564,6 +567,7 @@ def bilanz_daten(art):
 def monate_daten(n=13):
     """Je Monat: Netzbezug, Arbeitspreis, Grundpreis (anteilig nach erfassten Tagen) je Vertrag."""
     tf = get_energie()["tarife"]
+    ms = get_energie()["messstellen"]
     mon = {}
     for key, t in dienst.bilanz.tage_liste(800):
         mon.setdefault(key[:7], []).append(t)
@@ -578,7 +582,26 @@ def monate_daten(n=13):
             tarife_m[tid] = {"name": tf[tid]["name"], "kwh": round(kwh, 3), "arbeit": round(arbeit, 2),
                              "grund": round(grund, 2), "summe": round(arbeit + grund, 2),
                              "mittel_ct": round(arbeit / kwh * 100, 2) if kwh > 0.001 else None}
-        out.append({"monat": m, "tage": s["tage"], "tarife": tarife_m, "einsp_kwh": round(s["einsp_wh"] / 1000, 3),
+        # Verbrauch und Netzkosten je Gruppe (Zuordnung gilt rückwirkend, da je Messstelle gebucht wird)
+        gr = {}
+        for key_e, wh in s["e"].items():
+            z = key_e.split(">", 1)[1]
+            if z in ("akku", "einspeisung", "verluste", "differenz"):
+                continue
+            g = MS.gruppe_von(ms, z) or "ohne Gruppe"
+            x = gr.setdefault(g, {"kwh": 0.0, "kosten": 0.0, "pv_kwh": 0.0, "senken": set()})
+            x["kwh"] += wh / 1000.0
+            x["senken"].add(z)
+            if key_e.split(">", 1)[0] in ("pv", "akku"):
+                x["pv_kwh"] += wh / 1000.0
+        for z, eur in s["k"].items():
+            if z in gr.get(MS.gruppe_von(ms, z) or "ohne Gruppe", {}).get("senken", ()):
+                gr[MS.gruppe_von(ms, z) or "ohne Gruppe"]["kosten"] += eur
+        gruppen_m = {g: {"kwh": round(x["kwh"], 3), "kosten": round(x["kosten"], 2),
+                         "eigen_pct": round(100 * x["pv_kwh"] / x["kwh"], 1) if x["kwh"] > 0.001 else None,
+                         "senken": sorted(x["senken"])} for g, x in gr.items()}
+        out.append({"monat": m, "tage": s["tage"], "tarife": tarife_m, "gruppen": gruppen_m,
+                    "einsp_kwh": round(s["einsp_wh"] / 1000, 3),
                     "erloes": round(s["erloes"], 2), "zaehler": s["z"]})
     return out
 

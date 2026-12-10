@@ -223,6 +223,12 @@ PAGE = r"""<!doctype html>
       <div style="overflow-x:auto;margin-top:12px"><table class="tbl" id="moTab"></table></div>
       <div class="note">Netzbezug je Vertrag nach dem Kaskadenprinzip, Arbeitspreis = Bezug × Preis im Augenblick des Bezugs (aus den Vertragsangaben errechnet), Grundpreis anteilig nach erfassten Tagen mit dem aktuell eingestellten Grundpreis. Die Rechnung des Anbieters kann leicht abweichen.</div></div>
   </div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Monatlicher Verbrauch je Gruppe</b><span class="r"><span class="seg" id="grMode"><button data-m="kwh" class="on">Verbrauch kWh</button><button data-m="eur">Netzkosten €</button></span></span></div>
+    <div class="legend" id="lgG" style="padding-top:10px"></div>
+    <div class="pb" style="padding-top:0"><div class="chartwrap" style="height:240px"><canvas id="cvG"></canvas><div class="tip" id="tipG"></div></div>
+      <div style="overflow-x:auto;margin-top:12px"><table class="tbl" id="grTab"></table></div>
+      <div class="note">Gruppen weist du unter Einstellungen → Messstellen zu (Feld „Gruppe“). Die Zuordnung gilt auch rückwirkend, weil jede Messstelle einzeln erfasst wird. „ohne Gruppe“ enthält alle übrigen Verbraucher, z. B. den restlichen Haushalt. Netzkosten = Arbeitspreis des Netzbezugs (ohne Grundpreis); Eigenversorgung = Anteil aus PV und Speicher.</div></div>
+  </div>
 </section>
 
 <!-- ================= Solar ================= -->
@@ -378,10 +384,12 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 
 const QF={pv:'#f5a524',akku:'#a78bfa',netz_haus:'#60a5fa',netz_wp:'#f472b6',unbekannt:'#5d6b77'};
 const QORD=['pv','akku','netz_haus','netz_wp','unbekannt'];
-const SF={haushalt:'#2dd4bf',wohnung1:'#5eead4',wohnung2:'#14b8a6',ladepunkt1:'#38bdf8',ladepunkt2:'#0ea5e9',klima1:'#93c5fd',klima2:'#c4b5fd',
-  wp_innen:'#fb923c',wp_aussen:'#f97316',wp:'#fb923c',akku:'#a78bfa',einspeisung:'#4ade80',verluste:'#5d6b77',differenz:'#3b4652'};
-const SORD=['haushalt','wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2','wp_innen','wp_aussen','wp','akku','einspeisung','verluste','differenz'];
-const UNTER=['wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2'];
+// Farben so gewählt, dass auch gleichartige Verbraucher (1/2) klar verschiedene Farbtöne haben
+const SF={haushalt:'#2dd4bf',wohnung1:'#4ade80',wohnung2:'#d9f99d',ladepunkt1:'#38bdf8',ladepunkt2:'#818cf8',klima1:'#e879f9',klima2:'#f5d0fe',
+  waschmaschine1:'#fde047',waschmaschine2:'#ca8a04',trockner1:'#f87171',trockner2:'#fecaca',ebike1:'#e2e8f0',ebike2:'#94a3b8',
+  wp_innen:'#fb923c',wp_aussen:'#ffd7b0',wp:'#fb923c',akku:'#a78bfa',einspeisung:'#86efac',verluste:'#5d6b77',differenz:'#3b4652'};
+const UNTER=['wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2','waschmaschine1','waschmaschine2','trockner1','trockner2','ebike1','ebike2'];
+const SORD=['haushalt',...UNTER,'wp_innen','wp_aussen','wp','akku','einspeisung','verluste','differenz'];
 const VERBR=s=>!['akku','einspeisung','verluste','differenz'].includes(s);
 let D=null, CFG=null, CINFO=null;
 
@@ -432,7 +440,7 @@ async function poll(){
   const ac=new AbortController(); pollAc=ac; pollStart=Date.now(); const to=setTimeout(()=>ac.abort(),6000);
   try{ const r=await fetch('api/data?t='+Date.now(),{cache:'no-store',signal:ac.signal}); const d=await r.json();
     if(ac!==pollAc) return; const erst=!D; D=d; D._empfangen=Date.now(); render();
-    if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(MON) drawMonate(); if(CFG){ msBuild(); tBuild(); } } }
+    if(erst){ if(BIL) renderBilanz(); if(TAGE) drawTage(); if(MON){ drawMonate(); drawGruppen(); } if(CFG){ msBuild(); tBuild(); } } }
   catch(e){ if(ac===pollAc) showBanner('Keine Verbindung zum Programm … (neuer Versuch läuft)'); }
   finally{ clearTimeout(to); if(ac===pollAc) pollAc=null; }
 }
@@ -558,38 +566,47 @@ function zNode(x,y,zid,lab,ersatz,col,rolle){
   const on=Math.abs(v||0)>20;
   return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="32" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="${y-8}">${esc(lab)}</text><text class="nv" x="${x}" y="${y+9}" style="font-size:11.5px">${esc(txt)}</text></g>`+
     `<text class="sk-v" x="${x}" y="${y+50}" text-anchor="middle" style="font-size:10px">${esc(rolle)}</text>`+(unter?`<text class="sk-v" x="${x}" y="${y+63}" text-anchor="middle" style="font-size:10px">${esc(unter)}</text>`:''); }
-function kNode(x,y,k,wert,col){ const on=(wert||0)>20;   // Verbraucher mit Beschriftung rechts
-  return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="28" style="${on?'stroke:'+col:''}"/><text class="nv" x="${x}" y="${y+5}" style="font-size:11.5px">${esc(pws(wert))}</text></g><text class="sk-l" x="${x+38}" y="${y+5}">${esc(sName(k))}</text>`; }
+function kNode(x,y,k,wert,col,unten){ const on=(wert||0)>20;   // Verbraucher mit Beschriftung rechts (bzw. darunter, wenn rechts Geräte hängen)
+  return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="28" style="${on?'stroke:'+col:''}"/><text class="nv" x="${x}" y="${y+5}" style="font-size:11.5px">${esc(pws(wert))}</text></g>`+
+    (unten?`<text class="sk-l" x="${x}" y="${y+46}" text-anchor="middle">${esc(sName(k))}</text>`:`<text class="sk-l" x="${x+38}" y="${y+5}">${esc(sName(k))}</text>`); }
 function renderSchema(){
   const F=D.fluss; const svg=$('schema'); if(!F){ svg.innerHTML=''; return; }
   const w=F.werte, s=F.senken, R=D.rollen||{};
   const netz=w.netz||0, zweigWp=w.wp||0, wpSelbst=w.waermepumpe!=null?w.waermepumpe:zweigWp, hz=(w.netz==null?null:netz-zweigWp), wr=w.wr, ak=w.akku||0;
   const zWp=R.z2==='wp'?'Z2':R.z1==='wp'?'Z1':'WP-Z.', zN=R.z1==='netz'?'Z1':R.z2==='netz'?'Z2':'ZÄHLER';
   const wpKinder=['wp_innen','wp_aussen'].filter(k=>s[k]!=null);
-  const wpPar=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]==='wp');           // parallel zur WP am WP-Zähler
-  const cons=['haushalt',...UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]!=='wp')];
+  // Geräte, die in einer Wohnung hängen (Unterzähler hinter dem Wohnungszähler), stehen rechts neben ihrer Wohnung
+  const kidsOf=p=>UNTER.filter(k=>D.aktiv[k]&&D.eltern&&D.eltern[k]===p);
+  const oben=k=>!(D.eltern&&D.eltern[k]);
+  const gesamt=k=>(s[k]||0)+kidsOf(k).reduce((a,c)=>a+(s[c]||0),0);   // Wohnung: gemessener Gesamtwert
+  const zeilen=k=>Math.max(1,kidsOf(k).length);
+  const wpPar=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]==='wp'&&oben(k));  // parallel zur WP am WP-Zähler
+  const cons=['haushalt',...UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]!=='wp'&&oben(k))];
   const ZEILE=78;
+  const stapeln=(liste,y0)=>{ const y=[]; let c=y0; liste.forEach(k=>{ y.push(c); c+=zeilen(k)*ZEILE; }); return y; };
   // ---- WP-Zweig: Verteilpunkt hinter dem WP-Zähler, Wärmepumpe und parallele Verbraucher untereinander
-  const yWp=90, xV=560, xWp=660, xKind=850;
+  const yWp=90, xV=560, xWp=660, xKind=845;
   const kindY=wpKinder.map((k,i)=>wpKinder.length===1?yWp:yWp-ZEILE/2+i*ZEILE);
-  const parY=wpPar.map((k,i)=>Math.max(yWp+ZEILE,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE)+i*ZEILE);
-  const wpUnten=Math.max(yWp, ...kindY, ...parY);
+  const parY=stapeln(wpPar,Math.max(yWp+ZEILE,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE));
+  const wpUnten=Math.max(yWp, ...kindY, ...wpPar.map((k,i)=>parY[i]+(zeilen(k)-1)*ZEILE));
   // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
   const yH=Math.max(330, wpUnten+120), yHz=yH-110;
-  const consY=cons.map((k,i)=>yH+i*ZEILE);
-  const H=Math.max(yH+140, consY[consY.length-1]+60);
+  const consY=stapeln(cons,yH);
+  const H=Math.max(yH+140, consY[consY.length-1]+(zeilen(cons[cons.length-1])-1)*ZEILE+70);
   svg.setAttribute('viewBox','0 0 1000 '+H);
   let g='';
   g+=flow('M104,'+yWp+' H310', '#60a5fa', netz, netz<0);
   g+=flow('M310,'+yWp+' H'+xV, '#f472b6', zweigWp, false);
   g+=flow('M'+xV+','+yWp+' H'+(xWp-32), '#fb923c', wpSelbst, false);
   wpKinder.forEach((k,i)=>{ const y=kindY[i]; g+=flow(`M${xWp+32},${yWp} C${xWp+90},${yWp} ${xKind-90},${y} ${xKind-28},${y}`, SF[k], s[k], false); });
-  wpPar.forEach((k,i)=>{ const y=parY[i]; g+=flow(`M${xV},${yWp} V${y} H${xWp-28}`, SF[k], s[k], false); });
+  wpPar.forEach((k,i)=>{ const y=parY[i]; g+=flow(`M${xV},${yWp} V${y} H${xWp-28}`, SF[k], gesamt(k), false); });
+  const kinderFluss=(x,y,k)=>kidsOf(k).forEach((c,j)=>{ const ky=y+j*ZEILE; g+=flow(j===0?`M${x+28},${y} H${xKind-28}`:`M${x+28},${y} C${x+90},${y} ${xKind-90},${ky} ${xKind-28},${ky}`, SF[c], s[c], false); });
+  wpPar.forEach((k,i)=>kinderFluss(xWp,parY[i],k));
   g+=flow('M310,'+yWp+' V'+yH, '#2dd4bf', hz, hz!=null&&hz<0);
   g+=flow('M216,'+yH+' H310', '#f5a524', wr, wr!=null&&wr<0);
   g+=flow(`M96,${yH-68} L162,${yH-22}`, '#f5a524', w.pv, false);
   g+=flow(`M162,${yH+22} L96,${yH+68}`, '#a78bfa', ak, ak<0);
-  cons.forEach((k,i)=>{ const y=consY[i]; g+=flow(i===0?`M310,${yH} H632`:`M310,${yH} C420,${yH} 470,${y} 632,${y}`, SF[k], s[k], false); });
+  cons.forEach((k,i)=>{ const y=consY[i]; g+=flow(i===0?`M310,${yH} H632`:`M310,${yH} C420,${yH} 470,${y} 632,${y}`, SF[k], gesamt(k), false); kinderFluss(660,y,k); });
   // Knoten
   g+=node(70,yWp,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
   g+=zNode(190,yWp,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
@@ -598,14 +615,16 @@ function renderSchema(){
   g+=`<circle class="jn" cx="${xV}" cy="${yWp}" r="6"/>`;
   g+=node(xWp,yWp,32,'WP',pws(wpSelbst),'#fb923c',wpSelbst>20)+`<text class="sk-l" x="${xWp}" y="${yWp+50}" text-anchor="middle">Wärmepumpe</text>`;
   wpKinder.forEach((k,i)=>{ g+=kNode(xKind,kindY[i],k,s[k],SF[k]); });
-  wpPar.forEach((k,i)=>{ g+=kNode(xWp,parY[i],k,s[k],SF[k]); });
+  const mitKindern=(x,y,k)=>{ const kk=kidsOf(k); if(!kk.length){ g+=kNode(x,y,k,s[k],SF[k]); return; }
+    g+=kNode(x,y,k,gesamt(k),SF[k],true); kk.forEach((c,j)=>{ g+=kNode(xKind,y+j*ZEILE,c,s[c],SF[c]); }); };
+  wpPar.forEach((k,i)=>mitKindern(xWp,parY[i],k));
   g+=`<g class="meter"><rect x="250" y="${yHz-15}" width="120" height="30"/><text x="310" y="${yHz-1}">HUAWEI</text><text x="310" y="${yHz+10}" style="font-size:8.5px">Zähler Haushalt</text></g>`;
   g+=`<circle class="jn" cx="310" cy="${yH}" r="6"/><text class="sk-v" x="322" y="${yH-12}">Hausverteilung</text>`;
   g+=node(186,yH,30,'WR',wr==null?'–':pws(wr),'#f5a524',Math.abs(wr||0)>20);
   g+=node(70,yH-90,32,'PV',pws(w.pv),'#f5a524',(w.pv||0)>20);
   g+=node(70,yH+90,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',Math.abs(ak)>20);
   if(Math.abs(ak)>20) g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${ak>0?'lädt':'entlädt'} ${esc(pws(Math.abs(ak)))}</text>`;
-  cons.forEach((k,i)=>{ g+=kNode(660,consY[i],k,s[k],SF[k]); });
+  cons.forEach((k,i)=>mitKindern(660,consY[i],k));
   svg.innerHTML=g;
   $('schemaInfo').textContent='Netz: '+(F.herkunft.netz||'–');
 }
@@ -619,7 +638,8 @@ function renderBereiche(){
   for(const s of SORD){ if(S[s]==null) continue; if(['verluste','differenz'].includes(s)&&!(S[s]>5)) continue; if(s==='wp'&&S[s]<=0&&(S.wp_innen!=null)) continue;
     const parts={}; let tot=0; for(const q of QORD){ const v=(M[q]||{})[s]||0; parts[q]=v; tot+=v; }
     const tarif=VERBR(s)?tName(zweig(s)):s==='akku'?tName('haus'):'';
-    rows.push(`<tr><td class="l"><span class="sw2" style="background:${SF[s]}"></span>${esc(sName(s))}</td><td>${pw(S[s])}</td><td>${mixBar(parts,tot)}</td><td>${pct(parts.pv,tot)}</td><td>${pct(parts.akku,tot)}</td><td>${pct((parts.netz_haus||0)+(parts.netz_wp||0),tot)}</td><td class="t">${esc(tarif)}</td></tr>`); }
+    const imW=D.eltern&&D.eltern[s]?' · in '+sName(D.eltern[s]):'', hatK=UNTER.some(k=>D.eltern&&D.eltern[k]===s&&S[k]!=null)?' (ohne erfasste Geräte)':'';
+    rows.push(`<tr><td class="l"><span class="sw2" style="background:${SF[s]}"></span>${esc(sName(s)+hatK)}<span class="small">${esc(imW)}</span></td><td>${pw(S[s])}</td><td>${mixBar(parts,tot)}</td><td>${pct(parts.pv,tot)}</td><td>${pct(parts.akku,tot)}</td><td>${pct((parts.netz_haus||0)+(parts.netz_wp||0),tot)}</td><td class="t">${esc(tarif)}</td></tr>`); }
   $('bereiche').innerHTML='<tr><th>Bereich</th><th>Leistung</th><th>Herkunft</th><th>PV</th><th>Speicher</th><th>Netz</th><th>Vertrag</th></tr>'+rows.join('');
   $('bereichInfo').textContent=F.werte.autarkie_pct!=null?'Autarkie jetzt '+nf(F.werte.autarkie_pct)+' %':'';
 }
@@ -643,20 +663,26 @@ function canvasCtx(cv){ const w=cv.parentElement; const dpr=window.devicePixelRa
 function niceStep(r){ if(r<=0) return 1; const e=Math.pow(10,Math.floor(Math.log10(r))); for(const m of [1,2,2.5,5,10]) if(r<=m*e) return m*e; return 10*e; }
 function lineChart(cv,tip,o){
   // o: {xs:[t], series:[{n,c,v:[],r:bool,dash,step,fill}], fmtL, fmtR, rMin, rMax, now}
-  const [c,W,H]=canvasCtx(cv); const L=62,R=o.series.some(s=>s.r)?46:12,T=10,B=24; c.clearRect(0,0,W,H);
+  const [c,W,H]=canvasCtx(cv); const hatR=o.series.some(s=>s.r&&!s.aus), hatP=o.series.some(s=>s.p&&!s.aus);
+  const L=62,R=12+(hatR?40:0)+(hatP?52:0),T=10,B=24; c.clearRect(0,0,W,H);
   const xs=o.xs; if(!xs.length){ c.fillStyle='#5d6b77'; c.font='12px ui-monospace,monospace'; c.fillText('noch keine Daten',L+10,T+20); cv._geo=null; return; }
   const x0=o.x0!=null?o.x0:xs[0], x1=o.x1!=null?o.x1:xs[xs.length-1]; const X=t=>L+(W-L-R)*(t-x0)/Math.max(1,x1-x0);
-  let lo=0,hi=0; for(const s of o.series) if(!s.r&&!s.aus) for(const v of s.v) if(v!=null){ lo=Math.min(lo,v); hi=Math.max(hi,v); }
+  let lo=0,hi=0; for(const s of o.series) if(!s.r&&!s.p&&!s.aus) for(const v of s.v) if(v!=null){ lo=Math.min(lo,v); hi=Math.max(hi,v); }
+  let pLo=1e9,pHi=-1e9; for(const s of o.series) if(s.p&&!s.aus) for(const v of s.v) if(v!=null){ pLo=Math.min(pLo,v); pHi=Math.max(pHi,v); }
+  if(pLo>pHi){ pLo=0; pHi=1; } if(pHi-pLo<2){ pHi+=1; pLo-=1; } { const ps=niceStep((pHi-pLo)/4); pLo=Math.floor(pLo/ps)*ps; pHi=Math.ceil(pHi/ps)*ps; }
   if(hi-lo<1){ hi=lo+1; } const st=niceStep((hi-lo)/5); lo=Math.floor(lo/st)*st; hi=Math.ceil(hi/st)*st;
   const Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo)); const rMin=o.rMin!=null?o.rMin:0, rMax=o.rMax!=null?o.rMax:100; const YR=v=>T+(H-T-B)*(1-(v-rMin)/(rMax-rMin));
   c.strokeStyle='#26313b'; c.lineWidth=1; c.fillStyle='#5d6b77'; c.font='10.5px ui-monospace,monospace'; c.textAlign='right';
   for(let v=lo; v<=hi+1e-9; v+=st){ const y=Y(v); c.beginPath(); c.moveTo(L,y); c.lineTo(W-R,y); c.stroke(); c.fillText(o.fmtL(v),L-6,y+3); }
-  if(R>12){ c.textAlign='left'; for(let i=0;i<=4;i++){ const v=rMin+(rMax-rMin)*i/4; c.fillText(o.fmtR(v),W-R+6,YR(v)+3); } }
+  const YP=v=>T+(H-T-B)*(1-(v-pLo)/(pHi-pLo));
+  c.textAlign='left'; if(hatR){ for(let i=0;i<=4;i++){ const v=rMin+(rMax-rMin)*i/4; c.fillText(o.fmtR(v),W-R+6,YR(v)+3); } }
+  if(hatP){ const xp=W-R+6+(hatR?40:0); const pc=(o.series.find(s=>s.p&&!s.aus)||{}).c||'#5d6b77'; c.fillStyle=pc;
+    for(let i=0;i<=4;i++){ const v=pLo+(pHi-pLo)*i/4; c.fillText((o.fmtP||String)(v),xp,YP(v)+3); } c.fillStyle='#5d6b77'; }
   c.textAlign='center'; const span=x1-x0; const stepH=[1,2,3,6,12,24].find(h=>span/3600/h<=(W-L-R)/58)||24; let t=Math.ceil(x0/3600)*3600;
   for(; t<=x1; t+=3600){ const d=new Date(t*1000); if(d.getHours()%stepH) continue; const x=X(t); c.strokeStyle='#1c252e'; c.beginPath(); c.moveTo(x,T); c.lineTo(x,H-B); c.stroke(); c.fillText(d.getHours()===0?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):String(d.getHours()).padStart(2,'0')+':00',x,H-8); }
   if(o.now&&o.now>x0&&o.now<x1){ c.strokeStyle='rgba(245,165,36,.6)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(X(o.now),T); c.lineTo(X(o.now),H-B); c.stroke(); c.setLineDash([]); }
   if(lo<0){ c.strokeStyle='#33414d'; c.beginPath(); c.moveTo(L,Y(0)); c.lineTo(W-R,Y(0)); c.stroke(); }
-  for(const s of o.series){ if(s.aus) continue; const yf=s.r?YR:Y; c.strokeStyle=s.c; c.lineWidth=s.w||1.6; c.setLineDash(s.dash||[]); c.beginPath(); let pen=false, px=null;
+  for(const s of o.series){ if(s.aus) continue; const yf=s.p?YP:s.r?YR:Y; c.strokeStyle=s.c; c.lineWidth=s.w||1.6; c.setLineDash(s.dash||[]); c.beginPath(); let pen=false, px=null;
     for(let i=0;i<xs.length;i++){ const v=s.v[i]; if(v==null||(px!=null&&xs[i]-px>(o.lueckeS||300))){ pen=false; } if(v==null){ px=null; continue; }
       const x=X(xs[i]), y=yf(v); if(!pen){ c.moveTo(x,y); pen=true; } else if(s.step){ c.lineTo(x,c._ly); c.lineTo(x,y); } else c.lineTo(x,y); c._ly=y; px=xs[i]; }
     c.stroke(); c.setLineDash([]); }
@@ -665,7 +691,7 @@ function lineChart(cv,tip,o){
       const mx=(ev.touches?ev.touches[0].clientX:ev.clientX)-rect.left; const t=g.x0+(mx-g.L)/(g.W-g.L-g.R)*(g.x1-g.x0); let bi=0,bd=1e18;
       g.xs.forEach((x,i)=>{ const d=Math.abs(x-t); if(d<bd){bd=d;bi=i;} });
       const d=new Date(g.xs[bi]*1000); let html=`<b>${d.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</b>`;
-      for(const s of g.o.series){ if(s.aus) continue; const v=s.v[bi]; html+=`<br><span style="color:${s.c}">■</span> ${esc(s.n)}: ${v==null?'–':(s.r?g.o.fmtR(v):g.o.fmtL(v,true))}`; }
+      for(const s of g.o.series){ if(s.aus) continue; const v=s.v[bi]; html+=`<br><span style="color:${s.c}">■</span> ${esc(s.n)}: ${v==null?'–':(s.p?(g.o.fmtP||String)(v):s.r?g.o.fmtR(v):g.o.fmtL(v,true))}`; }
       tip.innerHTML=html; tip.style.display='block'; const x=Math.min(mx+14,rect.width-tip.offsetWidth-4); tip.style.left=Math.max(0,x)+'px'; tip.style.top='12px'; };
     cv.addEventListener('mousemove',h); cv.addEventListener('touchstart',h,{passive:true}); cv.addEventListener('mouseleave',()=>tip.style.display='none'); }
 }
@@ -691,17 +717,20 @@ function barChart(cv,tip,o){
 const fmtW=(v,lang)=>Math.abs(v)>=1000?nf(v/1000,lang?2:1)+' kW':nf(v)+' W';
 
 // ---------- Verlauf ----------
+// Verlauf: Farbtöne deutlich auseinander (gelb, türkis, orange, violett, blau, grau, grün, pink)
+const VF={pv:'#facc15',haus:'#2dd4bf',wp:'#f97316',akku:'#a78bfa',netz:'#3b82f6',soc:'#cbd5e1',p_haus:'#84cc16',p_wp:'#f472b6'};
 let vH=24, VER=null; const VAUS=new Set(JSON.parse(lsGet('ed_vaus')||'[]'));
 document.querySelectorAll('#rngV button').forEach(b=>b.onclick=()=>{ vH=+b.dataset.h; document.querySelectorAll('#rngV button').forEach(x=>x.classList.toggle('on',x===b)); loadVerlauf(); });
 async function loadVerlauf(){ try{ const r=await fetch('api/verlauf?h='+vH,{cache:'no-store'}); VER=await r.json(); drawVerlauf(); }catch(e){} }
 function drawVerlauf(){
   if(!VER) return; const P=VER.punkte, xs=P.map(p=>p[0]); const col=i=>P.map(p=>p[i]);
-  const ser=[{k:'pv',n:'PV',c:'#f5a524',v:col(1)},{k:'haushalt',n:'Haushalt',c:'#2dd4bf',v:col(2)},{k:'wp',n:'Wärmepumpe',c:'#fb923c',v:col(3)},
-    {k:'akku',n:'Speicher (+ laden)',c:'#a78bfa',v:col(4)},{k:'netz',n:'Netz (+ Bezug)',c:'#60a5fa',v:col(5)},{k:'soc',n:'Ladezustand',c:'#8796a3',v:col(6),r:true,dash:[4,4],w:1.2}];
+  const ser=[{k:'pv',n:'PV',c:VF.pv,v:col(1),w:2},{k:'haushalt',n:'Haushalt',c:VF.haus,v:col(2),w:2},{k:'wp',n:'Wärmepumpe',c:VF.wp,v:col(3),w:2},
+    {k:'akku',n:'Speicher (+ laden)',c:VF.akku,v:col(4),w:2},{k:'netz',n:'Netz (+ Bezug)',c:VF.netz,v:col(5),w:2},{k:'soc',n:'Ladezustand',c:VF.soc,v:col(6),r:true,dash:[2,3],w:1.4},
+    {k:'p_haus',n:'Preis '+tName('haus'),c:VF.p_haus,v:col(7),p:true,step:true,dash:[7,4],w:1.6},{k:'p_wp',n:'Preis '+tName('wp'),c:VF.p_wp,v:col(8),p:true,step:true,dash:[7,4],w:1.6}];
   ser.forEach(s=>s.aus=VAUS.has(s.k));
   $('lgV').innerHTML=ser.map(s=>`<span data-k="${s.k}" class="${s.aus?'off':''}"><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
   document.querySelectorAll('#lgV span').forEach(sp=>sp.onclick=()=>{ const k=sp.dataset.k; VAUS.has(k)?VAUS.delete(k):VAUS.add(k); lsSet('ed_vaus',JSON.stringify([...VAUS])); drawVerlauf(); });
-  lineChart($('cvV'),$('tipV'),{xs,series:ser,fmtL:fmtW,fmtR:v=>nf(v)+' %',rMin:0,rMax:100,x0:Date.now()/1000-vH*3600,x1:Date.now()/1000});
+  lineChart($('cvV'),$('tipV'),{xs,series:ser,fmtL:fmtW,fmtR:v=>nf(v)+' %',rMin:0,rMax:100,fmtP:v=>nf(v,1)+' ct',x0:Date.now()/1000-vH*3600,x1:Date.now()/1000});
 }
 
 // ---------- Verbrauch ----------
@@ -749,8 +778,26 @@ let PREISE=null, KH=null, KM=null;
 async function loadPreise(){ try{ const r=await fetch('api/preise',{cache:'no-store'}); PREISE=await r.json(); drawPreise(); renderKarten(); }catch(e){} }
 let MON=null, moMode='kwh';
 document.querySelectorAll('#moMode button').forEach(b=>b.onclick=()=>{ moMode=b.dataset.m; document.querySelectorAll('#moMode button').forEach(x=>x.classList.toggle('on',x===b)); drawMonate(); });
-async function loadMonate(){ try{ const r=await fetch('api/monate?n=13',{cache:'no-store'}); MON=(await r.json()).monate; drawMonate(); }catch(e){} }
+async function loadMonate(){ try{ const r=await fetch('api/monate?n=13',{cache:'no-store'}); MON=(await r.json()).monate; drawMonate(); drawGruppen(); }catch(e){} }
 function monatLang(m){ const n=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']; return n[+m.slice(5)-1]+' '+m.slice(0,4); }
+let grMode='kwh';
+document.querySelectorAll('#grMode button').forEach(b=>b.onclick=()=>{ grMode=b.dataset.m; document.querySelectorAll('#grMode button').forEach(x=>x.classList.toggle('on',x===b)); drawGruppen(); });
+const GRF=['#2dd4bf','#facc15','#f472b6','#60a5fa','#a3e635','#fb923c','#c084fc','#f87171','#e2e8f0','#22d3ee'];
+function drawGruppen(){
+  if(!MON) return; const namen=new Set(); MON.forEach(m=>Object.keys(m.gruppen||{}).forEach(g=>namen.add(g)));
+  const gl=[...namen].filter(g=>g!=='ohne Gruppe').sort(); if(namen.has('ohne Gruppe')) gl.push('ohne Gruppe');
+  const farbe=(g,i)=>g==='ohne Gruppe'?'#5d6b77':GRF[i%GRF.length];
+  const labels=MON.map(m=>monatLang(m.monat).slice(0,3)+' '+m.monat.slice(2,4));
+  const stacks=gl.map((g,i)=>({n:g,c:farbe(g,i),v:MON.map(m=>{ const x=(m.gruppen||{})[g]; return x?(grMode==='kwh'?x.kwh:x.kosten):0; })}));
+  $('lgG').innerHTML=stacks.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
+  barChart($('cvG'),$('tipG'),{labels,stacks,titel:MON.map(m=>monatLang(m.monat)),fmt:grMode==='kwh'?(v=>nf(v,v<10?2:0)+' kWh'):(v=>nf(v,2)+' €')});
+  if(!gl.length){ $('grTab').innerHTML='<tr><td class="t">Noch keine Monatswerte erfasst.</td></tr>'; return; }
+  const zelle=x=>x?`<td>${nf(x.kwh,1)} kWh<br><span class="small">${nf(x.kosten,2)} € · ${x.eigen_pct==null?'–':nf(x.eigen_pct)+' % eigen'}</span></td>`:'<td>–</td>';
+  const mitglieder=g=>{ const s=new Set(); MON.forEach(m=>((m.gruppen||{})[g]||{senken:[]}).senken.forEach(z=>s.add(z))); return [...s].map(sName).join(', '); };
+  $('grTab').innerHTML='<tr><th>Monat</th>'+gl.map((g,i)=>`<th title="${esc(mitglieder(g))}"><span class="sw2" style="background:${farbe(g,i)}"></span>${esc(g)}</th>`).join('')+'</tr>'+
+    [...MON].reverse().map(m=>`<tr><td class="l">${esc(monatLang(m.monat))} <span class="small">${m.tage} T.</span></td>${gl.map(g=>zelle((m.gruppen||{})[g])).join('')}</tr>`).join('')+
+    '<tr><td class="l small">enthält</td>'+gl.map(g=>`<td class="small" style="white-space:normal">${esc(mitglieder(g))}</td>`).join('')+'</tr>';
+}
 function drawMonate(){
   if(!MON) return; const labels=MON.map(m=>monatLang(m.monat).slice(0,3)+' '+m.monat.slice(2,4));
   const stacks=[['haus','#60a5fa'],['wp','#f472b6']].map(([t,c])=>({n:tName(t),c,v:MON.map(m=>moMode==='kwh'?m.tarife[t].kwh:m.tarife[t].summe)}));
@@ -788,7 +835,7 @@ function drawPreise(){
   if(!PREISE) return; const ser=[]; const xsSet=new Set();
   for(const t of ['haus','wp']) for(const k of PREISE.tarife[t].kurve){ xsSet.add(k[0]); xsSet.add(k[1]-1); }
   const xs=[...xsSet].sort((a,b)=>a-b);
-  for(const [t,c] of [['haus','#60a5fa'],['wp','#f472b6']]){ const K=PREISE.tarife[t].kurve; ser.push({n:PREISE.tarife[t].name,c,step:true,w:2,v:xs.map(x=>{ const s=K.find(k=>k[0]<=x&&x<k[1]); return s?s[2]:null; })}); }
+  for(const [t,c] of [['haus',VF.p_haus],['wp',VF.p_wp]]){ const K=PREISE.tarife[t].kurve; ser.push({n:PREISE.tarife[t].name,c,step:true,w:2,v:xs.map(x=>{ const s=K.find(k=>k[0]<=x&&x<k[1]); return s?s[2]:null; })}); }
   $('lgP').innerHTML=ser.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
   $('pInfo').textContent=PREISE.boerse?'Börsenpreise geladen':'keine Börsenpreise (Internet?)';
   lineChart($('cvP'),$('tipP'),{xs,series:ser,fmtL:(v)=>nf(v,1)+' ct',x0:PREISE.von,x1:PREISE.bis,now:PREISE.jetzt,lueckeS:4000});
@@ -886,11 +933,14 @@ function msBuild(){
       <div class="f span2"><label>Topic Zählerstand Einspeisung (kWh)</label>${inp('m_'+id+'_einsp_topic',m.einsp_topic,'…/e_out',1)}</div>
       <div class="f"><label>JSON-Feld Einspeisung</label>${inp('m_'+id+'_einsp_pfad',m.einsp_pfad,'')}</div>
       <div class="f"><label>Faktor Zählerstände</label>${inp('m_'+id+'_zaehler_faktor',m.zaehler_faktor,'1',0,'number')}<div class="h">Wh → 0.001</div></div>`; }
-    if(art==='unter'){ f+=`<div class="f span2"><label>Zweig / Vertrag</label><select id="m_${id}_zweig">${Object.entries(CINFO.zweige).map(([k,v])=>`<option value="${k}" ${m.zweig===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`; }
+    if(art==='unter'){ f+=`<div class="f span2"><label>Zweig / Vertrag</label><select id="m_${id}_zweig">${Object.entries(CINFO.zweige).map(([k,v])=>`<option value="${k}" ${m.zweig===k?'selected':''}>${esc(v)}</option>`).join('')}</select>${'teil_von' in m?'<div class="h">gilt nur, wenn das Gerät nicht in einer Wohnung hängt</div>':''}</div>`;
+      if('teil_von' in m) f+=`<div class="f"><label>Hängt in</label><select id="m_${id}_teil_von">${[['','direkt (eigener Abgang)'],['wohnung1',E.messstellen.wohnung1.name],['wohnung2',E.messstellen.wohnung2.name]].map(([k,v])=>`<option value="${k}" ${(m.teil_von||'')===k?'selected':''}>${k?'Wohnung: ':''}${esc(v)}</option>`).join('')}</select><div class="h">hinter dem Unterzähler der Wohnung → wird dort abgezogen</div></div>`; }
+    if('gruppe' in m) f+=`<div class="f"><label>Gruppe</label><input type="text" id="m_${id}_gruppe" value="${esc(m.gruppe||'')}" maxlength="30" list="grListe" placeholder="z. B. Wohnung EG"><div class="h">für die Monatsauswertung je Gruppe (Reiter Kosten)</div></div>`;
     out.push(`<div class="ms ${m.aktiv?'':'off'}" id="ms_${id}"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" id="m_${id}_aktiv" ${m.aktiv?'checked':''}> aktiv</label>
       <input type="text" id="m_${id}_name" value="${esc(m.name)}" maxlength="40"><span class="ds">${esc(info[2])}</span><div class="live" id="live_${id}">–</div></div>
       <div class="form">${f}</div></div>`); }
-  $('msListe').innerHTML=out.join('');
+  const grn=[...new Set(CINFO.reihenfolge.map(id=>E.messstellen[id].gruppe).filter(Boolean))].sort();
+  $('msListe').innerHTML=out.join('')+`<datalist id="grListe">${grn.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`;
   for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>$('ms_'+id).classList.toggle('off',!e.target.checked);
   $('ms_alter').value=E.max_alter_s; $('ms_netzq').value=E.netz_quelle||'huawei'; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic;
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
@@ -952,7 +1002,7 @@ setInterval(poll,3000);
 setInterval(()=>{ if(VIEW==='ov') loadVerlauf(); if(VIEW==='ko'){ loadBilanz(); loadTage(); loadKosten(); } },60000);
 setInterval(()=>{ if(VIEW==='ko') loadPreise(); },300000);
 setInterval(()=>{ if(VIEW==='set'&&SSEC==='log') loadLog(); },5000);
-window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='ko'){ drawTage(); drawPreise(); drawMonate(); } });
+window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='ko'){ drawTage(); drawPreise(); drawMonate(); drawGruppen(); } });
 </script>
 </body>
 </html>

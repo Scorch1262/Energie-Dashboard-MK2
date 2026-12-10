@@ -699,7 +699,7 @@ $('flt').oninput=()=>renderAll(true);
 // ---------- Verlauf ----------
 const SER=[
   {i:1,c:'#a78bfa',n:'Außen',a:'t'},{i:2,c:'#f26d6d',n:'Vorlauf',a:'t'},{i:3,c:'#60a5fa',n:'Rücklauf',a:'t'},{i:4,c:'#2dd4bf',n:'Warmwasser',a:'t'},
-  {i:5,c:'#4ade80',n:'Verdichter',a:'p',fill:true},{i:6,c:'#f5a524',n:'Heizstab',a:'p'},{i:7,c:'#ffc463',n:'Heizleistung',a:'p',dash:[4,4]}];
+  {i:5,c:'#4ade80',n:'Verdichter',a:'p',fill:true},{i:6,c:'#f5a524',n:'Heizstab',a:'p'},{i:7,c:'#e5e7eb',n:'Heizleistung',a:'p',dash:[4,4]}];
 const AUS=new Set(JSON.parse(localStorageGet('wp_aus')||'[]'));
 function localStorageGet(k){ try{return localStorage.getItem(k);}catch(e){return null;} }
 function localStorageSet(k,v){ try{localStorage.setItem(k,v);}catch(e){} }

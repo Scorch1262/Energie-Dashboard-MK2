@@ -181,6 +181,31 @@ class Messstellen(unittest.TestCase):
         self.assertTrue([h for h in r["hinweise"] if "Shelly" in h])
         self.assertEqual(r["werte"]["solar_shelly"], 1200)
 
+    def test_geraete_in_wohnung(self):
+        # Waschmaschine hängt hinter dem Zähler von Wohnung 1: dort abziehen, keine Doppelzählung
+        m, f = messstellen.pruefen({"wohnung1": {"aktiv": True, "topic": "w1"},
+                                     "waschmaschine1": {"aktiv": True, "topic": "wm1", "teil_von": "wohnung1", "gruppe": " Wohnung  EG "},
+                                     "trockner1": {"aktiv": True, "topic": "t1", "teil_von": "garage"}})
+        self.assertEqual(f, [])
+        self.assertEqual(m["waschmaschine1"]["teil_von"], "wohnung1")
+        self.assertEqual(m["waschmaschine1"]["gruppe"], "Wohnung EG")
+        self.assertEqual(m["trockner1"]["teil_von"], "")
+        self.assertEqual(messstellen.eltern(m, "waschmaschine1"), "wohnung1")
+        self.assertEqual(messstellen.gruppe_von(m, "waschmaschine1"), "Wohnung EG")
+        self.assertIn("ebike2", messstellen.UNTER)
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-3000, wp_innen=0, wp_aussen=0,
+                                 unter=[{"id": "wohnung1", "zweig": "haus", "w": 2500},
+                                        {"id": "waschmaschine1", "zweig": "haus", "in": "wohnung1", "w": 2000}]))
+        self.assertAlmostEqual(r["senken"]["wohnung1"], 500, delta=1)
+        self.assertAlmostEqual(r["senken"]["waschmaschine1"], 2000, delta=1)
+        self.assertAlmostEqual(r["senken"]["haushalt"], 500, delta=1)
+        # Gerät zeigt mehr als die Wohnung -> begrenzen, Hinweis
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-3000, wp_innen=0, wp_aussen=0,
+                                 unter=[{"id": "wohnung1", "name": "Wohnung EG", "zweig": "haus", "w": 1000},
+                                        {"id": "waschmaschine1", "zweig": "haus", "in": "wohnung1", "w": 2000}]))
+        self.assertAlmostEqual(r["senken"]["waschmaschine1"], 1000, delta=1)
+        self.assertTrue([h for h in r["hinweise"] if "Wohnung EG" in h])
+
     def test_parallel_am_wp_zaehler(self):
         # Klima am WP-Zähler: zählt zum WP-Zweig, aber nicht zur Wärmepumpe selbst
         r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-500, wp_innen=100, wp_aussen=900,

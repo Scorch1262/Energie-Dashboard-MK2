@@ -31,7 +31,17 @@ MESSSTELLEN = {
     "ladepunkt2": ("E-Auto Ladepunkt 2", "unter", "Wallbox / Shelly am Ladepunkt"),
     "klima1": ("Klimaanlage 1", "unter", "Klimaanlage / Shelly an der Zuleitung"),
     "klima2": ("Klimaanlage 2", "unter", "Klimaanlage / Shelly an der Zuleitung"),
+    "waschmaschine1": ("Waschmaschine 1", "unter", "Shelly / Zwischenstecker der Waschmaschine"),
+    "waschmaschine2": ("Waschmaschine 2", "unter", "Shelly / Zwischenstecker der Waschmaschine"),
+    "trockner1": ("Trockner 1", "unter", "Shelly / Zwischenstecker des Trockners"),
+    "trockner2": ("Trockner 2", "unter", "Shelly / Zwischenstecker des Trockners"),
+    "ebike1": ("E-Fahrrad 1", "unter", "Shelly / Zwischenstecker am Ladegerät"),
+    "ebike2": ("E-Fahrrad 2", "unter", "Shelly / Zwischenstecker am Ladegerät"),
 }
+UNTER = tuple(k for k, v in MESSSTELLEN.items() if v[1] == "unter")
+WOHNUNGEN = ("wohnung1", "wohnung2")
+# Messstellen, die einer Gruppe zugeordnet werden können (alles, was Verbrauch misst)
+GRUPPIERBAR = ("wp_innen", "wp_aussen") + UNTER
 REIHENFOLGE = list(MESSSTELLEN)
 ROLLEN = {"netz": "Netzanschluss (gesamt, Zweirichtung)", "wp": "Wärmepumpen-Zweig (Kaskade)",
           "haus": "Haushalts-Zweig", "aus": "nicht für den Energiefluss verwenden"}
@@ -61,6 +71,13 @@ DEFAULT_MESSSTELLEN = {
     "klima1": _ms("Klimaanlage 1", False, zweig="haus"),
     "klima2": _ms("Klimaanlage 2", False, zweig="haus"),
 }
+for _id in UNTER:
+    if _id not in DEFAULT_MESSSTELLEN:
+        DEFAULT_MESSSTELLEN[_id] = _ms(MESSSTELLEN[_id][0], False, zweig="haus")
+    if _id not in WOHNUNGEN:
+        DEFAULT_MESSSTELLEN[_id]["teil_von"] = ""     # "", "wohnung1", "wohnung2": hängt hinter dem Unterzähler der Wohnung
+for _id in GRUPPIERBAR:
+    DEFAULT_MESSSTELLEN[_id]["gruppe"] = ""
 DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": [], "wohnung": {}}
 HEIZUNG_WOHNUNGEN = ("wohnung1", "wohnung2")
 
@@ -111,11 +128,35 @@ def pruefen(lst):
         if "zweig" in ziel:
             z = d.get("zweig", ziel["zweig"])
             ziel["zweig"] = z if z in ZWEIGE else "haus"
+        if "teil_von" in ziel:
+            t = d.get("teil_von", "")
+            ziel["teil_von"] = t if t in WOHNUNGEN else ""
+        if "gruppe" in ziel:
+            ziel["gruppe"] = " ".join(str(d.get("gruppe", "") or "").split())[:30]
     rollen = [out[z]["rolle"] for z in ("z1", "z2") if out[z]["aktiv"] and out[z]["rolle"] != "aus"]
     if len(rollen) != len(set(rollen)):
         fehler.append("Zähler Z1 und Z2 dürfen nicht dieselbe Rolle haben")
         out["z2"]["rolle"] = "aus" if out["z1"]["rolle"] == out["z2"]["rolle"] else out["z2"]["rolle"]
     return out, fehler
+
+
+def effektiver_zweig(ms, mid):
+    """Zweig (Tarif) einer Unter-Messstelle: hängt sie in einer aktiven Wohnung, gilt deren Zweig."""
+    p = eltern(ms, mid)
+    return ms[p].get("zweig", "haus") if p else (ms.get(mid) or {}).get("zweig", "haus")
+
+
+def eltern(ms, mid):
+    """Wohnung, in der die Messstelle hängt (nur wenn diese aktiv ist), sonst ""."""
+    p = (ms.get(mid) or {}).get("teil_von") or ""
+    return p if p and (ms.get(p) or {}).get("aktiv") else ""
+
+
+def gruppe_von(ms, senke):
+    """Gruppe einer Senke aus dem Energiefluss ("" = keine). „wp“ (Ersatzwert) erbt die Gruppe von WP innen."""
+    if senke == "wp":
+        senke = "wp_innen"
+    return ((ms.get(senke) or {}).get("gruppe") or "").strip()
 
 
 def heizung_pruefen(h):

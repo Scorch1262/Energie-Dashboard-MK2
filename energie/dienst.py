@@ -6,7 +6,7 @@ import os
 import threading
 import time
 
-from energie import fluss, tarife
+from energie import fluss, messstellen, tarife
 from energie.bilanz import Bilanz, Verlauf, summieren, tag_key
 from energie.messstellen import Messwerte
 from solar.mqtt import MqttPublisher
@@ -15,7 +15,7 @@ TAKT_S = 2.0
 MAX_DT_S = 30.0          # größere Lücken (Programm hing, Rechner schlief) werden nicht gebucht
 SPEICHERN_S = 300
 WP_SENKEN = ("wp_innen", "wp_aussen", "wp")
-UNTER = ("wohnung1", "wohnung2", "ladepunkt1", "ladepunkt2", "klima1", "klima2")
+UNTER = messstellen.UNTER
 
 
 class EnergieDienst(threading.Thread):
@@ -115,7 +115,8 @@ class EnergieDienst(threading.Thread):
                 e["wp_z2"] = v
             elif z["rolle"] == "haus":
                 e["haus_z"] = v
-        e["unter"] = [{"id": u, "name": ms[u]["name"], "zweig": ms[u]["zweig"],
+        e["unter"] = [{"id": u, "name": ms[u]["name"], "zweig": messstellen.effektiver_zweig(ms, u),
+                       "in": messstellen.eltern(ms, u),
                        "w": mw.wert(u, alter) if ms[u]["topic"] else None}
                       for u in UNTER if ms[u]["aktiv"]]
         return e, soc, info
@@ -124,7 +125,7 @@ class EnergieDienst(threading.Thread):
         if senke in WP_SENKEN:
             return "wp"
         ms = self.cfg_getter()["messstellen"]
-        if senke in UNTER and ms[senke]["zweig"] == "wp":
+        if senke in UNTER and messstellen.effektiver_zweig(ms, senke) == "wp":
             return "wp"
         return "haus"
 

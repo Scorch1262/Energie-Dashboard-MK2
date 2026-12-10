@@ -33,7 +33,9 @@ Vorzeichen der Eingänge: Leistung in W, None = unbekannt.
     wp_gateway   el. Leistung laut Bosch-Gateway (Verdichter + Heizstab)
     netz_z1      Zähler am Netzanschluss (Rolle „netz“), + = Bezug
     haus_z       Zähler des Haushaltszweigs (Rolle „haus“), + = Bezug
-    unter        [{"id", "zweig": "haus"|"wp", "w"}] weitere Verbraucher (Wohnungen, Ladepunkte)
+    unter        [{"id", "zweig": "haus"|"wp", "w", "in"}] weitere Verbraucher (Wohnungen, Ladepunkte,
+                 Klima, Waschmaschinen, Trockner, E-Fahrräder); "in" = Wohnung, hinter deren Unterzähler
+                 das Gerät hängt – sein Verbrauch wird dort abgezogen (keine Doppelzählung)
     netz_quelle  "huawei" (Standard): Netz = WP-Zweig − Huawei-Zähler, solange der Wechselrichter samt
                  Zähler verbunden ist. PV, Akku, Wechselrichter und Huawei-Zähler stammen dann aus
                  demselben Modbus-Abruf – Haushalt, Akku und PV passen genau zum Reiter Solar.
@@ -63,6 +65,23 @@ def berechnen(e):
     for u in unter:
         if not _num(u.get("w")):
             hinweise.append(f"{u.get('name') or u['id']}: kein aktueller Wert")
+    # Geräte, die hinter dem Unterzähler einer Wohnung hängen, vom Wert der Wohnung abziehen
+    for d in (unter_haus, unter_wp):
+        for eltern_id in {u.get("in") for u in unter if u.get("in")}:
+            if eltern_id not in d:
+                continue
+            kinder = [u["id"] for u in unter if u.get("in") == eltern_id and u["id"] in d]
+            s_k = sum(d[k] for k in kinder)
+            if s_k > d[eltern_id] + 100:
+                namen = {u["id"]: u.get("name") or u["id"] for u in unter}
+                hinweise.append(f"Geräte in {namen.get(eltern_id, eltern_id)} zeigen mehr als deren Zähler")
+            if s_k > d[eltern_id] and s_k > 0:
+                f = d[eltern_id] / s_k
+                for k in kinder:
+                    d[k] *= f
+                d[eltern_id] = 0.0
+            else:
+                d[eltern_id] -= s_k
 
     # ---------------------------------------------------------------- Wärmepumpen-Zweig
     wi, wa, z2, gw = g("wp_innen"), g("wp_aussen"), g("wp_z2"), g("wp_gateway")

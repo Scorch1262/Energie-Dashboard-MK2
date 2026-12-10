@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 – 2026-12-10
+
+- **Verlauf (Übersicht):** Strompreise beider Verträge als gestrichelte Stufenlinien mit eigener Achse (ct/kWh, rechts außen); Tooltip zeigt die Preise mit.
+- **Besser unterscheidbare Farben** in allen Verlaufsdiagrammen: eigene Verlaufspalette (gelb, türkis, orange, violett, blau, hellgrau, grün, pink), Linien etwas dicker; Verbraucherfarben so gewählt, dass gleichartige Verbraucher (1/2) verschiedene Farbtöne haben; Preisdiagramm in den Preisfarben des Verlaufs; Wärmepumpen-Diagramm: Heizleistung hellgrau statt fast gleich wie Heizstab.
+- **Neue MQTT-Messstellen:** 2 Waschmaschinen, 2 Trockner, 2 E-Fahrräder. Jedes Gerät (auch Klima/Ladepunkte) kann „in Wohnung 1/2“ hängen: Es steht im Anlagenschema rechts neben seiner Wohnung, und sein Verbrauch wird vom Wohnungszähler abgezogen (keine Doppelzählung; der Vertrag folgt der Wohnung).
+- **Gruppen:** Jede verbrauchende Messstelle (WP innen/außen, Wohnungen, Geräte) bekommt optional eine Gruppe. Reiter Kosten → „Monatlicher Verbrauch je Gruppe“: Balkendiagramm und Tabelle je Monat mit kWh, Netzkosten (Arbeitspreis) und Eigenversorgungsanteil; „ohne Gruppe“ fasst den Rest zusammen. Die Zuordnung wirkt rückwirkend. API: `monate[].gruppen`.
+- Messstellen-Simulator: `--geraete` (Waschmaschine, Trockner, E-Fahrrad je Wohnung).
+
 ## 1.6.0 – 2026-12-10
 
 - **Übersicht und Reiter Solar stimmen überein:** Die Netzleistung im Energiefluss wird standardmäßig aus WP-Zweig − Huawei-Zähler berechnet. PV, Speicher, Wechselrichter und Haushaltszweig stammen damit aus demselben Modbus-Abruf wie im Reiter Solar; vorher wurde der Zähler am Netzanschluss (MQTT, anderer Messzeitpunkt) mit den Modbus-Werten gemischt, wodurch Hausverbrauch und Aufteilung kurzzeitig abwichen. Umschaltbar unter Einstellungen → Messstellen → „Netzleistung im Energiefluss“ (`energie.netz_quelle`: `huawei` | `z1`).
