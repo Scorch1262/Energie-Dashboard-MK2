@@ -124,7 +124,9 @@ PAGE = r"""<!doctype html>
 .sset{display:none}.sset.on{display:block}
 .schema svg{max-height:none!important}
 #schema .ln{stroke-width:4}
-#schema .fl{stroke-width:4.5;stroke-dasharray:7 11}
+#schema .fl{stroke-width:4.5;stroke-dasharray:7 11;animation:dashS 1.44s linear infinite;animation-delay:var(--ph,0ms)}
+#schema .fl.rev{animation-direction:reverse}
+@keyframes dashS{to{stroke-dashoffset:-36}}  /* genau 2 Strichperioden (7+11) je Durchlauf -> kein Sprung am Schleifenende */
 #schema .node circle{stroke-width:2}
 .stale{color:var(--amber)!important}
 @media (max-width:600px){.zone{grid-template-columns:minmax(0,1fr) 80px 46px}.zone small{display:none}.span2{grid-column:auto}.ms .hd input[type=text]{width:100%}}
@@ -625,6 +627,9 @@ function renderSchema(){
   g+=node(70,yH+90,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',Math.abs(ak)>20);
   if(Math.abs(ak)>20) g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${ak>0?'lädt':'entlädt'} ${esc(pws(Math.abs(ak)))}</text>`;
   cons.forEach((k,i)=>mitKindern(660,consY[i],k));
+  // Die Linien werden bei jeder Abfrage neu gezeichnet; damit die Animation dabei nicht neu startet,
+  // läuft sie für alle Linien auf einer gemeinsamen Zeitachse weiter (negative Verzögerung = aktuelle Phase)
+  svg.style.setProperty('--ph',-(performance.now()%1440).toFixed(0)+'ms');
   svg.innerHTML=g;
   $('schemaInfo').textContent='Netz: '+(F.herkunft.netz||'–');
 }

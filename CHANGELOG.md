@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1 – 2026-12-10
+
+- **Anlagenschema: Animation läuft flüssig.** Zwei Ursachen für die Sprünge behoben:
+  - Das Schema wird bei jeder Abfrage (alle 3 s) neu gezeichnet; dabei startete die Strich-Animation jedes Mal von vorn. Jetzt laufen alle Linien auf einer gemeinsamen Zeitachse weiter (Phase wird beim Neuzeichnen übernommen).
+  - Der Animationsweg passte nicht zum Strichmuster der dickeren Schema-Linien (28 px Weg bei 18 px Muster) – dadurch zusätzlich ein kleiner Sprung bei jedem Durchlauf (1,1 s). Eigene Animation mit genau zwei Musterlängen (36 px).
+
 ## 1.7.0 – 2026-12-10
 
 - **Verlauf (Übersicht):** Strompreise beider Verträge als gestrichelte Stufenlinien mit eigener Achse (ct/kWh, rechts außen); Tooltip zeigt die Preise mit.
