@@ -39,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.6.0"
 CONFIG_VERSION = 1
 
 
@@ -58,6 +58,7 @@ DEFAULT_ENERGIE = {
     "mqtt": {"senden": True, "basis_topic": "energie", "retain": True, "nur_aenderungen": False,
              "erzwingen_s": 60, "json_topic": False, "intervall_s": 10, "ausgeschlossen": []},
     "max_alter_s": 60,
+    "netz_quelle": "huawei",
     "messstellen": copy.deepcopy(MS.DEFAULT_MESSSTELLEN),
     "heizung": copy.deepcopy(MS.DEFAULT_HEIZUNG),
     "tarife": copy.deepcopy(TF.DEFAULT_TARIFE),
@@ -226,6 +227,9 @@ def validate(cfg):
             en["max_alter_s"] = _feld(e["max_alter_s"], float, 5, 3600)
         except (ValueError, TypeError):
             errors.append("Messstellen → max. Alter ungültig (erlaubt 5–3600 s)")
+    if e.get("netz_quelle") not in (None, "huawei", "z1"):
+        errors.append("Messstellen → Quelle der Netzleistung ungültig")
+    en["netz_quelle"] = e.get("netz_quelle") if e.get("netz_quelle") in ("huawei", "z1") else "huawei"
     en["messstellen"], f1 = MS.pruefen(e.get("messstellen"))
     en["heizung"], f2 = MS.heizung_pruefen(e.get("heizung"))
     en["tarife"], f3 = TF.pruefen(e.get("tarife"))
@@ -515,7 +519,7 @@ def daten():
     aktiv = {mid: bool(m["aktiv"]) for mid, m in e["messstellen"].items()}
     zweige = {mid: m.get("zweig", "") for mid, m in e["messstellen"].items()}
     return {
-        "version": APP_VERSION, "titel": get_config()["web"]["titel"] or "Energie", "zeit": time.time(),
+        "version": APP_VERSION, "titel": get_config()["web"]["titel"] or "Energie", "zeit": time.time(), "netz_quelle": e.get("netz_quelle", "huawei"),
         "fluss": r, "tarife": tarife_out, "einspeisung_ct": tf["einspeisung_ct"],
         "heute": heute, "namen": namen, "aktiv": aktiv, "zweige": zweige,
         "rollen": {z: e["messstellen"][z]["rolle"] for z in ("z1", "z2")},
@@ -859,6 +863,8 @@ def _messstellen_speichern(handler, data):
             e["heizung"] = data["heizung"]
         if "max_alter_s" in data:
             e["max_alter_s"] = data["max_alter_s"]
+        if "netz_quelle" in data:
+            e["netz_quelle"] = data["netz_quelle"]
     ok, err, old, new = _energie_aendern(aendern)
     if not ok:
         return {"ok": False, "fehler": err}

@@ -155,6 +155,7 @@ class EnergieDienst(threading.Thread):
         jetzt = jetzt or time.time()
         c = self.cfg_getter()
         e, soc, info = self.eingaenge(jetzt)
+        e["netz_quelle"] = c.get("netz_quelle", "huawei")
         r = fluss.berechnen(e)
         preise, pquelle = self.preise(jetzt)
         r["soc"] = soc

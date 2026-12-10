@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 – 2026-12-10
+
+- **Übersicht und Reiter Solar stimmen überein:** Die Netzleistung im Energiefluss wird standardmäßig aus WP-Zweig − Huawei-Zähler berechnet. PV, Speicher, Wechselrichter und Haushaltszweig stammen damit aus demselben Modbus-Abruf wie im Reiter Solar; vorher wurde der Zähler am Netzanschluss (MQTT, anderer Messzeitpunkt) mit den Modbus-Werten gemischt, wodurch Hausverbrauch und Aufteilung kurzzeitig abwichen. Umschaltbar unter Einstellungen → Messstellen → „Netzleistung im Energiefluss“ (`energie.netz_quelle`: `huawei` | `z1`).
+- **Shelly Solaranlage als Gegenprobe:** Ist der Wechselrichter per Modbus verbunden, wird der Shelly mit der Wirkleistung verglichen; bei mehr als 150 W bzw. 15 % Unterschied erscheint ein Hinweis. Weicht der Zähler am Netzanschluss stark vom berechneten Wert ab (> 500 W / 30 %), ebenfalls.
+- **Reiter Solar: neuer Abgleich** oben – PV, Speicher, Wechselrichter, Shelly, Hausverbrauch, Netz und Einspeisung in beiden Sichten nebeneinander, mit Erklärung. Wichtigster gewollter Unterschied: Der Wechselrichter zählt Strom, der aus dem Haushaltszweig zur Wärmepumpe fließt, als Einspeisung.
+
 ## 1.5.0 – 2026-12-10
 
 - **Energiefluss · woher → wohin:** Unter dem Diagramm zeigt eine eigene Zeile den Anteil der eigentlichen Solaranlage (PV-Module):

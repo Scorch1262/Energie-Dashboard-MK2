@@ -161,6 +161,26 @@ class Messstellen(unittest.TestCase):
                                  unter=[{"id": "klima1", "zweig": "haus", "w": 700}]))
         self.assertAlmostEqual(r["matrix"]["netz_haus"]["klima1"], 700)
 
+    def test_netz_quelle_huawei_wie_reiter_solar(self):
+        # Z1 zu anderem Zeitpunkt gemessen: Haushalt muss trotzdem genau Wechselrichter − Huawei-Zähler sein
+        e = dict(pv=3000, akku=1000, wr=1900, huawei_netz=400, wp_innen=100, wp_aussen=900, netz_z1=900,
+                 solar_shelly=1880)
+        r = fluss.berechnen(e)
+        self.assertAlmostEqual(r["werte"]["haus"], 1500, delta=1)
+        self.assertAlmostEqual(r["werte"]["haus_huawei"], 1500, delta=1)
+        self.assertAlmostEqual(r["werte"]["netz"], 600, delta=1)        # 1000 WP − 400 Abgabe
+        self.assertAlmostEqual(r["werte"]["netz_z1"], 900, delta=1)
+        self.assertFalse([h for h in r["hinweise"] if "Shelly" in h])
+        r2 = fluss.berechnen(dict(e, netz_quelle="z1"))
+        self.assertAlmostEqual(r2["werte"]["netz"], 900, delta=1)
+        self.assertAlmostEqual(r2["werte"]["haus"], 1800, delta=1)
+
+    def test_shelly_gegenprobe(self):
+        r = fluss.berechnen(dict(pv=3000, akku=0, wr=2900, huawei_netz=0, wp_innen=0, wp_aussen=0,
+                                 solar_shelly=1200))
+        self.assertTrue([h for h in r["hinweise"] if "Shelly" in h])
+        self.assertEqual(r["werte"]["solar_shelly"], 1200)
+
     def test_parallel_am_wp_zaehler(self):
         # Klima am WP-Zähler: zählt zum WP-Zweig, aber nicht zur Wärmepumpe selbst
         r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-500, wp_innen=100, wp_aussen=900,

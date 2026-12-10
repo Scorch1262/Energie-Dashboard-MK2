@@ -227,6 +227,10 @@ PAGE = r"""<!doctype html>
 
 <!-- ================= Solar ================= -->
 <section class="view" id="v-so">
+  <div class="panel" style="margin-bottom:14px"><div class="ph"><b>Abgleich Reiter Solar ↔ Übersicht</b><span class="r" id="abgQ"></span></div><div class="pb">
+    <table class="vbt" id="abgTbl"></table>
+    <div class="note">Der Reiter Solar zeigt die Sicht des Wechselrichters: Sein „Netz“ ist der Huawei-Zähler am Haushaltszweig. Strom, der von dort zur Wärmepumpe fließt, zählt er deshalb als <b>Einspeisung</b>, und Eigenverbrauch/Autarkie beziehen sich nur auf den Haushaltszweig. Die Übersicht rechnet für das ganze Haus inkl. Wärmepumpe (Netzanschluss).</div>
+  </div></div>
   <iframe class="ebf" id="fSolar" data-src="/solar/?eingebettet=1&amp;teil=anzeige&amp;id=fSolar" title="Solaranlage"></iframe>
 </section>
 
@@ -304,6 +308,7 @@ PAGE = r"""<!doctype html>
     <div id="msListe"></div>
     <div class="form" style="margin-top:6px">
       <div class="f"><label>Max. Alter der Messwerte (s)</label><input type="number" id="ms_alter" min="5" step="1"><div class="h">ältere Werte gelten als veraltet; Zähler, die nur alle 5 min senden, werden dann durch die Huawei-/Shelly-Werte ersetzt</div></div>
+      <div class="f"><label>Netzleistung im Energiefluss</label><select id="ms_netzq"><option value="huawei">Huawei-Zähler + WP-Zweig (passt genau zum Reiter Solar)</option><option value="z1">Zähler am Netzanschluss</option></select><div class="h">Huawei: PV, Speicher, Wechselrichter und Haushaltszweig stammen aus demselben Modbus-Abruf. Zähler: amtlicher Zähler, aber anderer Messzeitpunkt als der Wechselrichter → kurzzeitige Abweichungen.</div></div>
     </div>
   </div></div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
@@ -455,10 +460,27 @@ function render(){
   renderKpis();
   if(VIEW==='ov'){ renderSankey(); renderSchema(); renderBereiche(); renderHerkunft(); }
   if(VIEW==='hz') renderHz();
+  if(VIEW==='so') renderAbgleich();
   if(VIEW==='set'&&SSEC==='mess') msLive();
   if(VIEW==='ko') renderKarten();
 }
 
+function renderAbgleich(){
+  const F=D.fluss; if(!F){ $('abgTbl').innerHTML=''; return; } const w=F.werte;
+  const rich=(v,p,m)=>v==null?'–':pws(Math.abs(v))+(Math.abs(v)>20?' '+(v>0?p:m):'');
+  const hn=w.huawei_netz, z1=w.netz_z1, ehaus=w.netz!=null?Math.max(0,-w.netz):null;
+  const rows=[
+    ['PV-Eingang',pws(w.pv),pws(w.pv),'gleicher Wert'],
+    ['Speicher',rich(w.akku,'laden','entladen'),rich(w.akku,'laden','entladen'),'gleicher Wert'],
+    ['Wechselrichter (AC)',w.wr==null?'–':pws(w.wr),w.wr==null?'–':pws(w.wr),w.solar_shelly!=null?'Shelly Solaranlage misst '+pws(w.solar_shelly):''],
+    ['Hausverbrauch',w.haus_huawei==null?'–':pws(w.haus_huawei),pws(w.haus),'Übersicht: Haushaltszweig inkl. Wohnungen/Ladepunkte'],
+    ['Netz',hn==null?'–':rich(hn,'Abgabe','Bezug')+' (Huawei-Zähler)',w.netz==null?'–':rich(w.netz,'Bezug','Einspeisung')+(z1!=null&&D.netz_quelle!=='z1'?' · Zähler '+rich(z1,'Bezug','Einspeisung'):''),'Solar: nur Haushaltszweig · Übersicht: ganzes Haus'],
+    ['davon zur Wärmepumpe','zählt als Abgabe/Einspeisung',hn!=null&&hn>0?pws(Math.min(hn,w.wp))+' aus dem Haushaltszweig':'–','PV/Speicher-Strom, der die WP versorgt'],
+    ['Einspeisung ins Netz',hn==null?'–':pws(Math.max(0,hn)),ehaus==null?'–':pws(ehaus),'Übersicht: nur was wirklich ins Netz geht'],
+  ];
+  $('abgTbl').innerHTML='<tr><th>Wert</th><th>Reiter Solar</th><th>Übersicht</th><th>Erklärung</th></tr>'+rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('');
+  $('abgQ').textContent='Netz: '+(F.herkunft.netz||'–');
+}
 function renderKpis(){
   const F=D.fluss; if(!F){ return; } const w=F.werte, s=F.senken;
   $('kPv').innerHTML=pw(w.pv); $('kPvS').textContent=w.eigenverbrauch_pct!=null?'Eigenverbrauch '+nf(w.eigenverbrauch_pct)+' %':(F.herkunft.solar||'');
@@ -870,7 +892,7 @@ function msBuild(){
       <div class="form">${f}</div></div>`); }
   $('msListe').innerHTML=out.join('');
   for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>$('ms_'+id).classList.toggle('off',!e.target.checked);
-  $('ms_alter').value=E.max_alter_s; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic;
+  $('ms_alter').value=E.max_alter_s; $('ms_netzq').value=E.netz_quelle||'huawei'; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic;
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
   hzNamenBuild(); msLive();
 }
@@ -896,7 +918,7 @@ function msCollect(){ const E=CFG.energie; const out={}; for(const id of CINFO.r
   for(const k in (E.heizung.namen||{})) if(!(k in namen)&&!document.querySelector('.hzn[data-k="'+CSS.escape(k)+'"]')) namen[k]=E.heizung.namen[k];
   const aus=new Set(E.heizung.aus||[]); document.querySelectorAll('.hza').forEach(c=>{ c.checked?aus.delete(c.dataset.t):aus.add(c.dataset.t); });
   const wohnung=Object.assign({},E.heizung.wohnung||{}); document.querySelectorAll('.hzw').forEach(x=>{ if(x.value) wohnung[x.dataset.t]=x.value; else delete wohnung[x.dataset.t]; });
-  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus],wohnung},max_alter_s:Number($('ms_alter').value)}; }
+  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus],wohnung},max_alter_s:Number($('ms_alter').value),netz_quelle:$('ms_netzq').value}; }
 $('msSave').onclick=async()=>{ if(!CFG) return; msg('msMsg','speichere …'); try{ const j=await post('api/messstellen',msCollect()); if(!j.ok){ msg('msMsg',j.fehler,'err'); return; } msg('msMsg','Gespeichert – Messstellen werden neu abonniert.','ok'); await loadCfg(); poll(); }catch(e){ msg('msMsg','Fehler: '+e,'err'); } };
 $('tsGo').onclick=async()=>{ msg('tsMsg','suche … (6 s)'); $('tsGo').disabled=true;
   try{ const j=await post('api/topics_suchen',{sekunden:6,filter:$('tsFilter').value.trim()}); if(!j.ok){ msg('tsMsg',j.fehler,'err'); return; }

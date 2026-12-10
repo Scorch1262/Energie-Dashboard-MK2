@@ -26,13 +26,18 @@ Vorzeichen der Eingänge: Leistung in W, None = unbekannt.
     akku         Akkuleistung, + = laden
     wr           Wechselrichter-Wirkleistung (AC), + = Abgabe ins Hausnetz
     huawei_netz  Huawei-Zähler (Haushaltszweig), + = Abgabe (Richtung Netz/WP)
-    solar_shelly Shelly an der Zuleitung der Solaranlage, + = Erzeugung (Ersatz, wenn der WR fehlt)
+    solar_shelly Shelly an der Zuleitung der Solaranlage, + = Erzeugung (Ersatz, wenn der WR fehlt;
+                 sonst Gegenprobe zur Wirkleistung des Wechselrichters)
     wp_innen, wp_aussen   Shelly-Messungen der Wärmepumpe
     wp_z2        Zähler des WP-Zweigs (Rolle „wp“), + = Bezug
     wp_gateway   el. Leistung laut Bosch-Gateway (Verdichter + Heizstab)
     netz_z1      Zähler am Netzanschluss (Rolle „netz“), + = Bezug
     haus_z       Zähler des Haushaltszweigs (Rolle „haus“), + = Bezug
     unter        [{"id", "zweig": "haus"|"wp", "w"}] weitere Verbraucher (Wohnungen, Ladepunkte)
+    netz_quelle  "huawei" (Standard): Netz = WP-Zweig − Huawei-Zähler, solange der Wechselrichter samt
+                 Zähler verbunden ist. PV, Akku, Wechselrichter und Huawei-Zähler stammen dann aus
+                 demselben Modbus-Abruf – Haushalt, Akku und PV passen genau zum Reiter Solar.
+                 "z1": Netz immer vom Zähler am Netzanschluss (wenn vorhanden).
 """
 
 QUELLEN = ("pv", "akku", "netz_haus", "netz_wp", "unbekannt")
@@ -104,10 +109,25 @@ def berechnen(e):
         herkunft["solar"] = "unbekannt"
         hinweise.append("Solaranlage: keine Werte")
 
+    # Shelly der Solaranlage als Gegenprobe zum Wechselrichter
+    sh = g("solar_shelly")
+    if sh is not None and wr_ac is not None and herkunft.get("solar") == "Wechselrichter (Modbus)":
+        if abs(float(sh) - wr_ac) > max(150.0, 0.15 * max(abs(wr_ac), abs(float(sh)))):
+            hinweise.append(f"Shelly Solaranlage {float(sh):.0f} W, Wechselrichter laut Modbus {wr_ac:.0f} W "
+                            "(Abfrageintervall des Wechselrichters oder Messort prüfen)")
+
     # ---------------------------------------------------------------- Netz (Z1)
     netz = None
-    if g("netz_z1") is not None:
-        netz = float(g("netz_z1"))
+    z1 = g("netz_z1")
+    if e.get("netz_quelle", "huawei") != "z1" and hn is not None and herkunft.get("solar") == "Wechselrichter (Modbus)":
+        # Haushaltszweig aus demselben Modbus-Abruf wie PV/Akku/Wechselrichter -> wie Reiter Solar
+        netz = wp_zweig - float(hn)
+        herkunft["netz"] = "berechnet: WP-Zweig − Huawei-Zähler (Messzeitpunkt wie Reiter Solar)"
+        if z1 is not None and abs(float(z1) - netz) > max(500.0, 0.3 * max(abs(netz), abs(float(z1)))):
+            hinweise.append(f"Zähler am Netzanschluss {float(z1):.0f} W, berechnet {netz:.0f} W "
+                            "(unterschiedliche Messzeitpunkte oder Vorzeichen prüfen)")
+    elif z1 is not None:
+        netz = float(z1)
         herkunft["netz"] = "Zähler am Netzanschluss"
     elif hn is not None:
         netz = wp_zweig - float(hn)
@@ -245,7 +265,12 @@ def berechnen(e):
                   "einspeisung": round(einsp, 1), "haus": round(haus, 1), "wp": round(wp_zweig, 1),
                   "verbrauch": round(verbrauch, 1), "autarkie_pct": autarkie, "eigenverbrauch_pct": eigen,
                   "waermepumpe": round(sum(teile.values()), 1),
-                  "verluste": round(verl, 1), "abweichung": round(abweichung, 1)},
+                  "verluste": round(verl, 1), "abweichung": round(abweichung, 1),
+                  # Werte genau wie im Reiter Solar (Sicht des Wechselrichters / Huawei-Zählers)
+                  "netz_z1": None if z1 is None else round(float(z1), 1),
+                  "solar_shelly": None if sh is None else round(float(sh), 1),
+                  "huawei_netz": None if hn is None else round(float(hn), 1),
+                  "haus_huawei": None if hn is None or wr_ac is None else round(max(wr_ac - float(hn), 0.0), 1)},
         "herkunft": herkunft, "hinweise": hinweise,
         "vollstaendig": netz is not None and herkunft.get("solar") != "unbekannt" and herkunft.get("wp") != "unbekannt",
     }

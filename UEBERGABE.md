@@ -55,3 +55,4 @@ Technische Notizen für die Weiterentwicklung. Nutzerdoku siehe `README.md`.
 - Vorzeichen des Shelly an der Solaranlage (Faktor ggf. −1; die Seite weist darauf hin).
 - Rollen von Z1/Z2 im echten Zählerschrank (Standard: Z1 Netzanschluss, Z2 Wärmepumpe).
 - Abrechnung der Netzbetreiber bei Messkonzept 8 kann von der augenblicksgenauen Kaskaden-Rechnung abweichen.
+- Netzquelle (`energie.netz_quelle`, Standard `huawei`): Netz = WP-Zweig − Huawei-Zähler, solange WR + Zähler per Modbus frisch sind (alles aus einem Modbus-Abruf, deckungsgleich mit Reiter Solar); sonst bzw. bei `z1` der Zähler am Netzanschluss. `werte` enthält zusätzlich `netz_z1`, `solar_shelly`, `huawei_netz`, `haus_huawei` für den Abgleich im Reiter Solar.
