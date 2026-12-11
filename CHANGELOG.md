@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 – 2026-12-11
+
+- **Einstellungen → Messstellen:** Auswahlfelder „Netzleistung im Energiefluss“ und „Unterzähler im Schema“ werden wieder im Dashboard-Design dargestellt (vorher Standard-Auswahlfeld des Browsers, zu breit und überlappend); kürzere Beschriftungen, damit Eingabefelder auf einer Höhe stehen.
+- **Anlagenschema kompakter:** Zeilenabstand 78 → 66, weniger Leerraum oben und zwischen WP- und Haushaltszweig; die Höhe ist auf eine Bildschirmhöhe begrenzt (Seite minus Kopfbereich), das Schema wird dann insgesamt verkleinert. Namen von Wohnungen mit Geräten stehen jetzt rechts oberhalb der Leitung statt unter dem Kreis (keine Überlagerung mit der nächsten Zeile).
+
 ## 1.10.0 – 2026-12-11
 
 - **Anlagenschema: Unterzähler hinter dem Haushalt.** Neue Einstellung unter Einstellungen → Messstellen → „Anlagenschema · Unterzähler“: „parallel an der Hausverteilung“ (wie bisher) oder „hinter dem Haushalt + virtueller Zähler für den Rest“. Bei der zweiten Variante zeigt der Haushalt-Knoten den ganzen Haushaltszweig; dahinter hängen die Unterzähler (z. B. Wohnung EG/OG, mit ihren Geräten rechts daneben) und ein gestrichelt gezeichneter **virtueller Zähler** = Haushalt − Unterzähler.

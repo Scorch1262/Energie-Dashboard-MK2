@@ -106,7 +106,7 @@ PAGE = r"""<!doctype html>
 .ms .live{font-family:var(--mono);font-size:12.5px;text-align:right;min-width:170px}
 .ms .live small{display:block;color:var(--mute);font-size:10.5px}
 .ms .form{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.ms select,.sel2{width:100%;background:var(--panel);border:1px solid var(--line2);padding:8px 9px;font-family:var(--mono);font-size:12.5px;outline:none;color:var(--txt)}
+.f select,.ms select,.sel2{width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);padding:8px 9px;font-family:var(--mono);font-size:12.5px;outline:none;color:var(--txt)}
 .ms .f input[type=text],.ms .f input[type=number]{background:var(--panel)}
 .topics{max-height:360px;overflow:auto;margin-top:10px}
 .topics td{cursor:pointer}.topics tr:hover td{background:rgba(45,212,191,.06)}
@@ -122,7 +122,8 @@ PAGE = r"""<!doctype html>
 .snav button:hover{color:var(--txt)}
 .snav button.on{color:var(--amber);border-color:var(--amber);background:rgba(245,165,36,.08)}
 .sset{display:none}.sset.on{display:block}
-.schema svg{max-height:none!important}
+.schema svg{max-height:calc(100vh - 190px)!important}
+#schema{display:block;width:100%;height:auto;max-height:calc(100vh - 190px);min-height:300px}
 #schema .ln{stroke-width:4}
 #schema .fl{stroke-width:4.5;stroke-dasharray:7 11;animation:dashS 1.44s linear infinite;animation-delay:var(--ph,0ms)}
 #schema .fl.rev{animation-direction:reverse}
@@ -323,9 +324,9 @@ PAGE = r"""<!doctype html>
     <div id="msListe"></div>
     <div class="form" style="margin-top:6px">
       <div class="f"><label>Max. Alter der Messwerte (s)</label><input type="number" id="ms_alter" min="5" step="1"><div class="h">ältere Werte gelten als veraltet; Zähler, die nur alle 5 min senden, werden dann durch die Huawei-/Shelly-Werte ersetzt</div></div>
-      <div class="f"><label>Netzleistung im Energiefluss</label><select id="ms_netzq"><option value="huawei">Huawei-Zähler + WP-Zweig (passt genau zum Reiter Solar)</option><option value="z1">Zähler am Netzanschluss</option></select><div class="h">Huawei: PV, Speicher, Wechselrichter und Haushaltszweig stammen aus demselben Modbus-Abruf. Zähler: amtlicher Zähler, aber anderer Messzeitpunkt als der Wechselrichter → kurzzeitige Abweichungen.</div></div>
-      <div class="f"><label>Anlagenschema · Unterzähler</label><select id="ms_schema"><option value="0">parallel an der Hausverteilung</option><option value="1">hinter dem Haushalt + virtueller Zähler für den Rest</option></select><div class="h">„hinter dem Haushalt“: Haushalt zeigt den ganzen Haushaltszweig, dahinter die Unterzähler und ein virtueller Zähler = Haushalt − Unterzähler</div></div>
-      <div class="f"><label>Name des Rests (virtueller Zähler)</label><input type="text" id="ms_rest" maxlength="30" placeholder="Allgemeinstrom"><div class="h">z. B. Allgemeinstrom (Treppenhaus, Keller, Außenlicht …)</div></div>
+      <div class="f"><label>Netzleistung im Energiefluss</label><select id="ms_netzq" class="sel2"><option value="huawei">Huawei-Zähler + WP-Zweig</option><option value="z1">Zähler am Netzanschluss</option></select><div class="h">Huawei-Zähler + WP-Zweig passt genau zum Reiter Solar: PV, Speicher, Wechselrichter und Haushaltszweig stammen aus demselben Modbus-Abruf. Zähler: amtlicher Zähler, aber anderer Messzeitpunkt als der Wechselrichter → kurzzeitige Abweichungen.</div></div>
+      <div class="f"><label>Unterzähler im Schema</label><select id="ms_schema" class="sel2"><option value="0">parallel an der Hausverteilung</option><option value="1">hinter dem Haushalt + Rest</option></select><div class="h">„hinter dem Haushalt“: Haushalt zeigt den ganzen Haushaltszweig, dahinter die Unterzähler und ein virtueller Zähler = Haushalt − Unterzähler</div></div>
+      <div class="f"><label>Name virtueller Zähler</label><input type="text" id="ms_rest" maxlength="30" placeholder="Allgemeinstrom"><div class="h">z. B. Allgemeinstrom (Treppenhaus, Keller, Außenlicht …)</div></div>
     </div>
   </div></div>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
@@ -580,7 +581,7 @@ function zNode(x,y,zid,lab,ersatz,col,rolle){
     `<text class="sk-v" x="${x}" y="${y+50}" text-anchor="middle" style="font-size:10px">${esc(rolle)}</text>`+(unter?`<text class="sk-v" x="${x}" y="${y+63}" text-anchor="middle" style="font-size:10px">${esc(unter)}</text>`:''); }
 function kNode(x,y,k,wert,col,unten,virt){ const on=(wert||0)>20;   // Verbraucher mit Beschriftung rechts (bzw. darunter, wenn rechts Geräte hängen); virt = berechneter Zähler
   return `<g class="node${on?' act':''}${virt?' virt':''}">${virt?'<title>virtueller Zähler: Haushalt − Unterzähler</title>':''}<circle cx="${x}" cy="${y}" r="28" style="${on?'stroke:'+col:''}"/><text class="nv" x="${x}" y="${y+5}" style="font-size:11.5px">${esc(pws(wert))}</text></g>`+
-    (unten?`<text class="sk-l" x="${x}" y="${y+46}" text-anchor="middle">${esc(sName(k))}</text>`:`<text class="sk-l" x="${x+38}" y="${y+(virt?1:5)}">${esc(sName(k))}</text>`+(virt?`<text class="sk-v" x="${x+38}" y="${y+15}" style="font-size:10px">virtuell = Haushalt − Unterzähler</text>`:'')); }
+    (unten?`<text class="sk-l" x="${x+36}" y="${y-10}" style="font-size:11.5px">${esc(sName(k))}</text>`:`<text class="sk-l" x="${x+38}" y="${y+(virt?1:5)}">${esc(sName(k))}</text>`+(virt?`<text class="sk-v" x="${x+38}" y="${y+15}" style="font-size:10px">virtuell = Haushalt − Unterzähler</text>`:'')); }
 function renderSchema(){
   const F=D.fluss; const svg=$('schema'); if(!F){ svg.innerHTML=''; return; }
   const w=F.werte, s=F.senken, R=D.rollen||{};
@@ -597,18 +598,18 @@ function renderSchema(){
   // Variante „hinter dem Haushalt“: Haushalt = ganzer Haushaltszweig, dahinter Unterzähler + virtueller Rest-Zähler
   const hinter=hinterHaushalt()&&unterHaus.length>0;
   const cons=hinter?[...unterHaus,'haushalt']:['haushalt',...unterHaus];
-  const ZEILE=78;
+  const ZEILE=66;
   const stapeln=(liste,y0)=>{ const y=[]; let c=y0; liste.forEach(k=>{ y.push(c); c+=zeilen(k)*ZEILE; }); return y; };
   // ---- WP-Zweig: Verteilpunkt hinter dem WP-Zähler, Wärmepumpe und parallele Verbraucher untereinander
-  const yWp=175, xV=560, xWp=660, xKind=845;   // oben Platz für die beiden Stromanbieter
+  const yWp=150, xV=560, xWp=660, xKind=845;   // oben Platz für die beiden Stromanbieter
   const kindY=wpKinder.map((k,i)=>wpKinder.length===1?yWp:yWp-ZEILE/2+i*ZEILE);
   const parY=stapeln(wpPar,Math.max(yWp+ZEILE,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE));
   const wpUnten=Math.max(yWp, ...kindY, ...wpPar.map((k,i)=>parY[i]+(zeilen(k)-1)*ZEILE));
   // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
-  const yH=Math.max(415, wpUnten+120), yHz=yH-110;
+  const yH=Math.max(355, wpUnten+105), yHz=yH-100;
   const consY=stapeln(cons,yH);
   const xC=hinter?720:660, xK=hinter?880:xKind, xHh=545;      // Spalten Verbraucher / Geräte / Haushalt
-  const H=Math.max(yH+140, consY[consY.length-1]+(zeilen(cons[cons.length-1])-1)*ZEILE+70);
+  const H=Math.max(yH+146, consY[consY.length-1]+(zeilen(cons[cons.length-1])-1)*ZEILE+52);
   svg.setAttribute('viewBox','0 0 '+(hinter&&cons.some(k=>kidsOf(k).length)?1060:1000)+' '+H);
   let g='';
   g+=flow('M104,'+yWp+' H310', '#60a5fa', netz, netz<0);
