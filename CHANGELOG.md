@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 – 2026-12-11
+
+- **Übersicht → Anlagenschema: Stromanbieter.** Über dem Netz-Knoten stehen die beiden Verträge (Haushalt und Wärmepumpe) mit Anbietername, dem gerade bezogenen Strom und dem aktuellen Preis in ct/kWh. Eine animierte Leitung je Anbieter führt zum Netz; der Anbieter, über den gerade Strom kommt, ist farbig hervorgehoben. Die Aufteilung folgt der Kaskade nach Messkonzept 8 (Wärmepumpen-Vertrag bis zum Verbrauch am WP-Zähler, Rest über den Haushaltsvertrag).
+
 ## 1.8.1 – 2026-12-10
 
 - **Heizung → Anlage: Trinkwasser als Kreislauf.** Kaltwasser läuft unten in den Speicher (mit Absperr-/Rückflussverhinderer-Symbol und Fließpfeil), Warmwasser oben heraus zu den Zapfstellen (Wasserhahn-Symbol), die Zirkulation zweigt vor den Zapfstellen ab und läuft als animierte Ringleitung über die Zirkulationspumpe (Pumpensymbol mit Fließrichtung) zurück in die Speichermitte. Die Temperaturen stehen weiterhin direkt an den jeweiligen Leitungen.

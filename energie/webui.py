@@ -126,6 +126,12 @@ PAGE = r"""<!doctype html>
 #schema .ln{stroke-width:4}
 #schema .fl{stroke-width:4.5;stroke-dasharray:7 11;animation:dashS 1.44s linear infinite;animation-delay:var(--ph,0ms)}
 #schema .fl.rev{animation-direction:reverse}
+#schema .anb rect{fill:#0b0f13;stroke:#26313b;stroke-width:1.5}
+#schema .anb text{font-family:ui-monospace,Consolas,monospace}
+#schema .anb .ak{font-size:8.5px;fill:#5d6b77;letter-spacing:.08em}
+#schema .anb .an{font-size:11px;fill:#c9d3dc}
+#schema .anb .av{font-size:12.5px;fill:#8796a3}
+#schema .anb .ap{font-size:10px;fill:#8796a3}
 @keyframes dashS{to{stroke-dashoffset:-36}}  /* genau 2 Strichperioden (7+11) je Durchlauf -> kein Sprung am Schleifenende */
 #schema .node circle{stroke-width:2}
 .stale{color:var(--amber)!important}
@@ -587,12 +593,12 @@ function renderSchema(){
   const ZEILE=78;
   const stapeln=(liste,y0)=>{ const y=[]; let c=y0; liste.forEach(k=>{ y.push(c); c+=zeilen(k)*ZEILE; }); return y; };
   // ---- WP-Zweig: Verteilpunkt hinter dem WP-Zähler, Wärmepumpe und parallele Verbraucher untereinander
-  const yWp=90, xV=560, xWp=660, xKind=845;
+  const yWp=175, xV=560, xWp=660, xKind=845;   // oben Platz für die beiden Stromanbieter
   const kindY=wpKinder.map((k,i)=>wpKinder.length===1?yWp:yWp-ZEILE/2+i*ZEILE);
   const parY=stapeln(wpPar,Math.max(yWp+ZEILE,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE));
   const wpUnten=Math.max(yWp, ...kindY, ...wpPar.map((k,i)=>parY[i]+(zeilen(k)-1)*ZEILE));
   // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
-  const yH=Math.max(330, wpUnten+120), yHz=yH-110;
+  const yH=Math.max(415, wpUnten+120), yHz=yH-110;
   const consY=stapeln(cons,yH);
   const H=Math.max(yH+140, consY[consY.length-1]+(zeilen(cons[cons.length-1])-1)*ZEILE+70);
   svg.setAttribute('viewBox','0 0 1000 '+H);
@@ -610,6 +616,17 @@ function renderSchema(){
   g+=flow(`M162,${yH+22} L96,${yH+68}`, '#a78bfa', ak, ak<0);
   cons.forEach((k,i)=>{ const y=consY[i]; g+=flow(i===0?`M310,${yH} H632`:`M310,${yH} C420,${yH} 470,${y} 632,${y}`, SF[k], gesamt(k), false); kinderFluss(660,y,k); });
   // Knoten
+  // Stromanbieter: wie viel gerade über welchen Vertrag aus dem Netz kommt (Kaskade Messkonzept 8)
+  const Q=F.quellen||{};
+  [['haus',78,'#60a5fa',Q.netz_haus||0],['wp',250,'#f472b6',Q.netz_wp||0]].forEach(([t,x,c,bez])=>{
+    const T=(D.tarife||{})[t]||{}, on=bez>20, nm=tName(t), kurz=nm.length>19?nm.slice(0,18)+'…':nm;
+    g+=flow(t==='haus'?`M${x},74 L70,${yWp-34}`:`M${x},74 C${x},${yWp-60} 120,${yWp-70} 96,${yWp-24}`, c, bez, false);
+    g+=`<g class="anb${on?' act':''}"><title>${esc(nm)} – Vertrag ${t==='haus'?'Haushalt':'Wärmepumpe'}</title>`+
+       `<rect x="${x-74}" y="16" width="148" height="58" rx="4" style="${on?'stroke:'+c:''}"/>`+
+       `<text class="ak" x="${x-64}" y="32">${t==='haus'?'VERTRAG HAUSHALT':'VERTRAG WÄRMEPUMPE'}</text>`+
+       `<text class="an" x="${x-64}" y="48">${esc(kurz)}</text>`+
+       `<text class="av" x="${x-64}" y="65" style="fill:${on?c:''}">${on?esc(pws(bez)):'0 W'}</text>`+
+       `<text class="ap" x="${x+64}" y="65" text-anchor="end">${T.preis==null?'':esc(nf(T.preis,1))+' ct'}</text></g>`; });
   g+=node(70,yWp,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
   g+=zNode(190,yWp,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
   g+=`<circle class="jn" cx="310" cy="${yWp}" r="6"/>`;
