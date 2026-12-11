@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0 – 2026-12-11
+
+- **Eigene Diagramme aus MQTT** (Einstellungen → Diagramme): je Diagramm Reiter (Solar oder Heizung), Titel, Einheit und bis zu 6 Linien aus MQTT-Topics (JSON-Feld, Faktor, Farbe). Aufzeichnung als Minutenmittel für 72 h (`daten/energie/diagramme.json`); Anzeige in Solar bzw. Heizung direkt unter dem bisherigen Verlauf mit 6/24/48/72 h, aktuellen Werten in der Legende (ein-/ausblendbar) und Tooltip. API: `GET /api/diagramme?bereich=…&stunden=…`, `POST /api/diagramme`.
+- **Verträge mit Preisbestandteilen:** „Preisbestandteile einzeln eintragen“ – Netznutzungsentgelt, Konzessionsabgabe, Stromsteuer, Offshore-Netzumlage, KWKG-Umlage, StromNEV-Umlage, weitere Beschaffungskosten, Sonstiges (ct/kWh brutto) sowie Anbietergebühr (€/Monat), Netzentgelte und Messstellenentgelte (€/Jahr). Mehrere Zeiträume mit Stichtag „gültig ab“ (z. B. ab 1.1.2027). Dynamischer Arbeitspreis = Börsenpreis × (1 + MwSt) + Summe der Bestandteile; Grundpreis tagesgenau je Zeitraum (Kosten, Monate, MQTT).
+- **Kosten: „Woher kam der Strom?“ je Gruppe** – für jede Gruppe ein eigenes Panel mit dem Energiefluss des oben gewählten Zeitraums und darunter je Monat die Herkunft (PV, Speicher, Netz je Vertrag) als Balken. `/api/monate` liefert je Gruppe `quellen`.
+- **Gruppen werden zuverlässig angezeigt:** eingetragene Gruppen erscheinen in der Monatsauswertung immer – auch in Monaten ohne erfassten Verbrauch ihrer Messstellen (vorher fehlten sie dann ganz); nach dem Speichern der Messstellen wird die Monatsauswertung neu geladen; in der Verbrauchstabelle steht die Gruppe als Kennzeichen hinter dem Bereich.
+
 ## 1.10.1 – 2026-12-11
 
 - **Einstellungen → Messstellen:** Auswahlfelder „Netzleistung im Energiefluss“ und „Unterzähler im Schema“ werden wieder im Dashboard-Design dargestellt (vorher Standard-Auswahlfeld des Browsers, zu breit und überlappend); kürzere Beschriftungen, damit Eingabefelder auf einer Höhe stehen.

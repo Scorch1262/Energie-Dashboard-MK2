@@ -343,6 +343,7 @@ __BEREICHE__
     <div class="legend" id="legend"></div>
     <div class="chartwrap" id="cw"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div>
   </div>
+__DIAGRAMME__
 
   <div class="grid cols3" id="panels"></div>
 </section>

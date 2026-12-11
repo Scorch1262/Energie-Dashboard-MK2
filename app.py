@@ -28,6 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from energie import messstellen as MS
+from energie import diagramme as DG
 from energie import tarife as TF
 from energie.bilanz import summieren
 from energie.dienst import EnergieDienst
@@ -39,7 +40,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.10.1"
+APP_VERSION = "1.11.0"
 CONFIG_VERSION = 1
 
 
@@ -61,6 +62,7 @@ DEFAULT_ENERGIE = {
     "netz_quelle": "huawei",
     # Anlagenschema: Unterzähler hinter dem Haushalt + virtueller Zähler für den Rest (Allgemeinstrom)
     "schema": {"unter_hinter_haushalt": False, "rest_name": "Allgemeinstrom"},
+    "diagramme": [],                # eigene MQTT-Diagramme für die Reiter Solar und Heizung
     "messstellen": copy.deepcopy(MS.DEFAULT_MESSSTELLEN),
     "heizung": copy.deepcopy(MS.DEFAULT_HEIZUNG),
     "tarife": copy.deepcopy(TF.DEFAULT_TARIFE),
@@ -232,6 +234,8 @@ def validate(cfg):
     if e.get("netz_quelle") not in (None, "huawei", "z1"):
         errors.append("Messstellen → Quelle der Netzleistung ungültig")
     en["netz_quelle"] = e.get("netz_quelle") if e.get("netz_quelle") in ("huawei", "z1") else "huawei"
+    en["diagramme"], f_d = DG.pruefen(e.get("diagramme"))
+    errors += f_d
     sc = e.get("schema") if isinstance(e.get("schema"), dict) else {}
     rest = " ".join(str(sc.get("rest_name") or "").split())[:30] or "Allgemeinstrom"
     en["schema"] = {"unter_hinter_haushalt": bool(sc.get("unter_hinter_haushalt", False)), "rest_name": rest}
@@ -331,6 +335,12 @@ class Host:
     def anbieter_laedt_speicher():
         t = get_energie()["tarife"]["haus"]
         return t["name"] if t["laedt_speicher"] else ""
+
+    @staticmethod
+    def diagramme_ui(bereich):
+        """Baustein mit den eigenen MQTT-Diagrammen für die Seiten Solar / Wärmepumpe."""
+        from energie.diagramme_ui import snippet
+        return snippet(bereich)
 
     @staticmethod
     def rohr_temperaturen():
@@ -581,7 +591,9 @@ def bilanz_daten(art):
     b = dienst.zeitraum(art)
     tf = get_energie()["tarife"]
     tage = max(1, b["tage"])
-    grund = {tid: round(TF.grundpreis_tag(tf[tid]) * tage, 2) for tid in TF.TARIF_IDS}
+    tk = b.get("tag_keys") or []
+    grund = {tid: round(TF.grundpreis_tage(tf[tid], tk) if tk else TF.grundpreis_tag(tf[tid]) * tage, 2)
+             for tid in TF.TARIF_IDS}
     mittel = {tid: (b["preis_sum"][tid] / b["dauer_s"]) if b["dauer_s"] > 0 else None for tid in TF.TARIF_IDS}
     return dict(b, grundpreis=grund, mittelpreis=mittel, zweige={s: dienst.zweig_von(s) for s in
                                                                   {k.split(">")[1] for k in b["e"]}})
@@ -591,9 +603,10 @@ def monate_daten(n=13):
     """Je Monat: Netzbezug, Arbeitspreis, Grundpreis (anteilig nach erfassten Tagen) je Vertrag."""
     tf = get_energie()["tarife"]
     ms = get_energie()["messstellen"]
-    mon = {}
+    mon, keys = {}, {}
     for key, t in dienst.bilanz.tage_liste(800):
         mon.setdefault(key[:7], []).append(t)
+        keys.setdefault(key[:7], []).append(key)
     out = []
     for m in sorted(mon)[-n:]:
         s = summieren(mon[m])
@@ -601,7 +614,7 @@ def monate_daten(n=13):
         for tid in TF.TARIF_IDS:
             kwh = s["netz"][tid] / 1000.0
             arbeit = s["kosten"][tid]
-            grund = TF.grundpreis_tag(tf[tid]) * s["tage"]
+            grund = TF.grundpreis_tage(tf[tid], [k for k, t in zip(keys[m], mon[m]) if t])
             tarife_m[tid] = {"name": tf[tid]["name"], "kwh": round(kwh, 3), "arbeit": round(arbeit, 2),
                              "grund": round(grund, 2), "summe": round(arbeit + grund, 2),
                              "mittel_ct": round(arbeit / kwh * 100, 2) if kwh > 0.001 else None}
@@ -612,16 +625,24 @@ def monate_daten(n=13):
             if z in ("akku", "einspeisung", "verluste", "differenz"):
                 continue
             g = MS.gruppe_von(ms, z) or "ohne Gruppe"
-            x = gr.setdefault(g, {"kwh": 0.0, "kosten": 0.0, "pv_kwh": 0.0, "senken": set()})
+            x = gr.setdefault(g, {"kwh": 0.0, "kosten": 0.0, "pv_kwh": 0.0, "senken": set(), "quellen": {}})
             x["kwh"] += wh / 1000.0
             x["senken"].add(z)
+            q = key_e.split(">", 1)[0]
+            x["quellen"][q] = x["quellen"].get(q, 0.0) + wh / 1000.0
             if key_e.split(">", 1)[0] in ("pv", "akku"):
                 x["pv_kwh"] += wh / 1000.0
         for z, eur in s["k"].items():
             if z in gr.get(MS.gruppe_von(ms, z) or "ohne Gruppe", {}).get("senken", ()):
                 gr[MS.gruppe_von(ms, z) or "ohne Gruppe"]["kosten"] += eur
+        # eingetragene Gruppen immer aufführen – auch ohne Verbrauch im Monat (z. B. Messstelle noch ohne Werte)
+        for mid in MS.GRUPPIERBAR:
+            g = (ms[mid].get("gruppe") or "").strip()
+            if g:
+                gr.setdefault(g, {"kwh": 0.0, "kosten": 0.0, "pv_kwh": 0.0, "senken": set(), "quellen": {}})
         gruppen_m = {g: {"kwh": round(x["kwh"], 3), "kosten": round(x["kosten"], 2),
                          "eigen_pct": round(100 * x["pv_kwh"] / x["kwh"], 1) if x["kwh"] > 0.001 else None,
+                         "quellen": {q: round(v, 3) for q, v in x["quellen"].items()},
                          "senken": sorted(x["senken"])} for g, x in gr.items()}
         out.append({"monat": m, "tage": s["tage"], "tarife": tarife_m, "gruppen": gruppen_m,
                     "einsp_kwh": round(s["einsp_wh"] / 1000, 3),
@@ -778,6 +799,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"monate": monate_daten(n)})
         if p == "/api/preise":
             return self._send(200, preise_daten())
+        if p == "/api/diagramme":
+            bereich = q.get("bereich", ["solar"])[0]
+            try:
+                std = float(q.get("stunden", ["24"])[0])
+            except ValueError:
+                std = 24
+            if bereich not in DG.BEREICHE:
+                return self._send(400, {"ok": False, "fehler": "Bereich unbekannt"})
+            return self._send(200, {"diagramme": dienst.messwerte.diagramme.daten(bereich, std) if dienst else []})
         if p == "/api/config":
             cfg = copy.deepcopy(get_config())
             out = {"web": cfg["web"], "mqtt": cfg["mqtt"], "system": cfg["system"], "energie": cfg["energie"]}
@@ -815,6 +845,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, _messstellen_speichern(self, data))
         if p == "/api/tarife":
             return self._send(200, _tarife_speichern(self, data))
+        if p == "/api/diagramme":
+            return self._send(200, _diagramme_speichern(self, data))
         if p == "/api/mqtt/auswahl":
             return self._send(200, _auswahl_speichern(self, data))
         if p == "/api/import":
@@ -922,6 +954,18 @@ def _messstellen_speichern(handler, data):
     dienst.mqtt.reload()            # neu abonnieren
     dienst.poke()
     log(f"Messstellen gespeichert (von {handler.client_address[0]})")
+    return {"ok": True}
+
+
+def _diagramme_speichern(handler, data):
+    def aendern(e):
+        if isinstance(data.get("diagramme"), list):
+            e["diagramme"] = data["diagramme"]
+    ok, err, old, new = _energie_aendern(aendern)
+    if not ok:
+        return {"ok": False, "fehler": err}
+    dienst.mqtt.reload()            # Topics neu abonnieren
+    log(f"Diagramme gespeichert: {len(new['energie']['diagramme'])} (von {handler.client_address[0]})")
     return {"ok": True}
 
 

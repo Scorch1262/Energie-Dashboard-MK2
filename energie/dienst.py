@@ -6,7 +6,7 @@ import os
 import threading
 import time
 
-from energie import fluss, messstellen, tarife
+from energie import diagramme, fluss, messstellen, tarife
 from energie.bilanz import Bilanz, Verlauf, summieren, tag_key
 from energie.messstellen import Messwerte
 from solar.mqtt import MqttPublisher
@@ -28,6 +28,7 @@ class EnergieDienst(threading.Thread):
         self.log = log
         self.quellen = quellen
         self.messwerte = Messwerte(cfg_getter)
+        self.messwerte.diagramme = diagramme.DiagrammSpeicher(os.path.join(daten_dir, "diagramme.json"), cfg_getter)
         self.bilanz = Bilanz(os.path.join(daten_dir, "tage.json"))
         self.verlauf = Verlauf(os.path.join(daten_dir, "verlauf.json"))
         self.mqtt = MqttPublisher(self._mqtt_cfg, lambda m: log("Energie: " + m), subscriptions=self.messwerte.topics,
@@ -71,6 +72,7 @@ class EnergieDienst(threading.Thread):
     def speichern(self, erzwingen=False):
         self.bilanz.speichern()
         self.verlauf.speichern()
+        self.messwerte.diagramme.speichern()
 
     # ------------------------------------------------------------------ Eingänge
     def eingaenge(self, jetzt=None):
@@ -252,7 +254,8 @@ class EnergieDienst(threading.Thread):
         mo = self.monat_summe()
         tf = c["tarife"]
         for tid, name in (("haus", "haushalt"), ("wp", "waermepumpe")):
-            grund = tarife.grundpreis_tag(tf[tid]) * mo["tage"]
+            grund = tarife.grundpreis_tage(tf[tid], mo.get("tag_keys") or []) if mo.get("tag_keys") \
+                else tarife.grundpreis_tag(tf[tid]) * mo["tage"]
             items += [(f"monat/bezug_{name}_kwh", round(mo["netz"][tid] / 1000, 3)),
                       (f"monat/kosten_{name}_eur", round(mo["kosten"][tid] + grund, 2))]
         return items
@@ -272,11 +275,12 @@ class EnergieDienst(threading.Thread):
     def monat_summe(self):
         """Laufender Monat (nur Summen, ohne alle Tage zu kopieren)."""
         pre = time.strftime("%Y-%m")
-        out = {"netz": {"haus": 0.0, "wp": 0.0}, "kosten": {"haus": 0.0, "wp": 0.0}, "tage": 0}
+        out = {"netz": {"haus": 0.0, "wp": 0.0}, "kosten": {"haus": 0.0, "wp": 0.0}, "tage": 0, "tag_keys": []}
         with self.bilanz.lock:
             for k, t in self.bilanz.tage.items():
                 if k.startswith(pre):
                     out["tage"] += 1
+                    out["tag_keys"].append(k)
                     for tid in ("haus", "wp"):
                         out["netz"][tid] += t["netz"][tid]
                         out["kosten"][tid] += t["kosten"][tid]
@@ -304,4 +308,6 @@ class EnergieDienst(threading.Thread):
             keys = {k for k, _t in alle if k.startswith(pre)}
         else:
             keys = set()
-        return summieren([t for k, t in alle if k in keys])
+        out = summieren([t for k, t in alle if k in keys])
+        out["tag_keys"] = sorted(k for k, t in alle if k in keys and t)
+        return out

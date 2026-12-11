@@ -365,6 +365,8 @@ class Gesamt(unittest.TestCase):
         self.assertIn("ohne Gruppe", g)
         self.assertIn("wp_innen", g["ohne Gruppe"]["senken"])
         self.assertGreater(g["ohne Gruppe"]["kwh"], 0)
+        self.assertIn("quellen", g["ohne Gruppe"])
+        self.assertAlmostEqual(sum(g["ohne Gruppe"]["quellen"].values()), g["ohne Gruppe"]["kwh"], places=2)
         self.wait(lambda: "energie/monat/bezug_waermepumpe_kwh" in self.empfangen, 20, "Monatswerte per MQTT")
 
     def test_9_bilanz_und_verlauf(self):

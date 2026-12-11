@@ -260,7 +260,9 @@
         "mqtt_topic": "",
         "mqtt_pfad": "",
         "mqtt_faktor": 1,
-        "laedt_speicher": true
+        "laedt_speicher": true,
+        "bestandteile": false,
+        "perioden": []
       },
       "wp": {
         "name": "SimplyGreen",
@@ -272,10 +274,13 @@
         "mqtt_topic": "",
         "mqtt_pfad": "",
         "mqtt_faktor": 1,
-        "laedt_speicher": false
+        "laedt_speicher": false,
+        "bestandteile": false,
+        "perioden": []
       },
       "einspeisung_ct": 7.94
-    }
+    },
+    "diagramme": []
   },
   "solar": {
     "titel": "Solaranlage",

@@ -236,6 +236,58 @@ class Messstellen(unittest.TestCase):
         mw.werte["wp_innen"]["zeit"] -= 120
         self.assertIsNone(mw.wert("wp_innen", 60))
 
+    def test_tarif_bestandteile_mit_stichtag(self):
+        import time as _t
+        per = [{"ab": "", "arbeit": {"netzentgelt": 11.34, "konzession": 2.84, "stromsteuer": 2.44, "offshore": 1.12,
+                                     "kwkg": 0.53, "stromnev": 1.855, "beschaffung": 2.15},
+                "anbieter_eur_monat": 5.99, "netz_eur_jahr": 95.56, "mess_eur_jahr": 0},
+               {"ab": "2027-01-01", "arbeit": {"netzentgelt": 9.98, "konzession": 2.84, "stromsteuer": 2.44,
+                                               "offshore": 1.36, "kwkg": 0.54, "stromnev": 2.412, "beschaffung": 2.49},
+                "anbieter_eur_monat": 5.99, "netz_eur_jahr": 99.90, "mess_eur_jahr": 0}]
+        t, f = tarife.pruefen({"haus": {"bestandteile": True, "mwst_pct": 19, "perioden": list(reversed(per))}})
+        self.assertEqual(f, [])
+        self.assertEqual(t["haus"]["perioden"][0]["ab"], "")             # nach Stichtag sortiert
+        dez = _t.mktime((2026, 12, 15, 12, 0, 0, 0, 0, -1))
+        jan = _t.mktime((2027, 1, 15, 12, 0, 0, 0, 0, -1))
+        self.assertAlmostEqual(tarife.preis(t["haus"], dez, lambda ts: 100.0)[0], 11.9 + 22.275, places=2)
+        self.assertAlmostEqual(tarife.preis(t["haus"], jan, lambda ts: 100.0)[0], 11.9 + 22.062, places=2)
+        self.assertAlmostEqual(tarife.grundpreis_tag(t["haus"], dez), (5.99 * 12 + 95.56) / 365, places=4)
+        self.assertAlmostEqual(tarife.grundpreis_tage(t["haus"], ["2026-12-31", "2027-01-01"]),
+                               (5.99 * 12 + 95.56) / 365 + (5.99 * 12 + 99.90) / 365, places=4)
+        # ohne Bestandteile unverändert: (Börse + Aufschlag) × MwSt
+        t2, _ = tarife.pruefen({"haus": {"aufschlag_ct": 20, "mwst_pct": 19, "perioden": per}})
+        self.assertAlmostEqual(tarife.preis(t2["haus"], dez, lambda ts: 100.0)[0], 30 * 1.19, places=2)
+        # fehlerhafte Eingaben
+        _, f = tarife.pruefen({"haus": {"bestandteile": True, "perioden": [{"ab": "31.12.2026"}]}})
+        self.assertTrue(any("Datum" in x for x in f))
+
+    def test_eigene_diagramme(self):
+        from energie import diagramme
+        lst, f = diagramme.pruefen([{"titel": "Puffer", "bereich": "heizung", "einheit": "°C",
+                                      "serien": [{"name": "oben", "topic": "puffer/oben", "json_pfad": "tC"},
+                                                 {"name": "x", "topic": "a/#"}, {"name": "leer", "topic": ""}]},
+                                     {"titel": "Solar", "bereich": "garten", "serien": []}])
+        self.assertEqual(len(f), 1)                       # Wildcard abgelehnt
+        self.assertEqual([d["id"] for d in lst], ["d1", "d2"])
+        self.assertEqual(lst[1]["bereich"], "solar")
+        self.assertEqual(len(lst[0]["serien"]), 1)
+        cfg = {"diagramme": lst}
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = diagramme.DiagrammSpeicher(os.path.join(tmp, "d.json"), lambda: cfg)
+            self.assertEqual(sp.topics(), ["puffer/oben"])
+            t0 = (time.time() // 60) * 60 - 120
+            sp.nachricht("puffer/oben", b'{"tC": 50}', t0 + 1)
+            sp.nachricht("puffer/oben", b'{"tC": 52}', t0 + 30)
+            sp.nachricht("puffer/oben", b'{"tC": 60}', t0 + 61)     # neue Minute schließt die alte ab
+            d = sp.daten("heizung", 1)[0]
+            self.assertEqual(d["serien"][0]["punkte"][0], [t0, 51.0])
+            self.assertEqual(d["serien"][0]["aktuell"], 60)
+            sp.speichern()
+            sp2 = diagramme.DiagrammSpeicher(os.path.join(tmp, "d.json"), lambda: cfg)
+            self.assertEqual(sp2.daten("heizung", 1)[0]["serien"][0]["punkte"][0], [t0, 51.0])
+            self.assertEqual(sp.daten("solar", 24)[0]["titel"], "Solar")
+
     def test_rohrtemperaturen(self):
         m, f = messstellen.pruefen({"t_wp_vl": {"aktiv": True, "topic": "heiz/vl", "json_pfad": "tC", "offset": 0.5},
                                      "t_kw": {"aktiv": True, "topic": "heiz/kw", "offset": 99}})

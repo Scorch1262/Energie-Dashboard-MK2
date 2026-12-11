@@ -106,6 +106,10 @@ PAGE = r"""<!doctype html>
 .ms .live{font-family:var(--mono);font-size:12.5px;text-align:right;min-width:170px}
 .ms .live small{display:block;color:var(--mute);font-size:10.5px}
 .ms .form{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.tper input[type=date],.row input[type=date]{background:var(--bg2);border:1px solid var(--line2);padding:5px 8px;color:var(--txt);font-family:var(--mono);font-size:12.5px;color-scheme:dark;outline:none}
+.tper{border:1px solid var(--line);border-left:3px solid var(--line2);padding:6px 12px 10px;margin:10px 0;background:rgba(255,255,255,.012)}
+.tper .tph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}.tper .tph b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.tper .rl{font-size:12px}.tper .tp-sum{font-family:var(--mono);font-size:11.5px;color:var(--amber);margin-top:6px}
 .f select,.ms select,.sel2{width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);padding:8px 9px;font-family:var(--mono);font-size:12.5px;outline:none;color:var(--txt)}
 .ms .f input[type=text],.ms .f input[type=number]{background:var(--panel)}
 .topics{max-height:360px;overflow:auto;margin-top:10px}
@@ -239,6 +243,7 @@ PAGE = r"""<!doctype html>
       <div style="overflow-x:auto;margin-top:12px"><table class="tbl" id="grTab"></table></div>
       <div class="note">Gruppen weist du unter Einstellungen → Messstellen zu (Feld „Gruppe“). Die Zuordnung gilt auch rückwirkend, weil jede Messstelle einzeln erfasst wird. „ohne Gruppe“ enthält alle übrigen Verbraucher, z. B. den restlichen Haushalt. Netzkosten = Arbeitspreis des Netzbezugs (ohne Grundpreis); Eigenversorgung = Anteil aus PV und Speicher.</div></div>
   </div>
+  <div class="grid main2" id="grWoher" style="margin-top:14px"></div>
 </section>
 
 <!-- ================= Solar ================= -->
@@ -266,7 +271,7 @@ PAGE = r"""<!doctype html>
 <section class="view" id="v-set">
   <nav class="snav" id="setNav">
     <button data-s="allg" class="on">Allgemein</button><button data-s="mqtt">MQTT</button><button data-s="mess">Messstellen</button>
-    <button data-s="vert">Verträge</button><button data-s="solar">Solaranlage</button><button data-s="wp">Wärmepumpe</button>
+    <button data-s="vert">Verträge</button><button data-s="dia">Diagramme</button><button data-s="solar">Solaranlage</button><button data-s="wp">Wärmepumpe</button>
     <button data-s="imp">Import</button><button data-s="log">Protokoll</button>
   </nav>
   <div class="sset" data-s="allg">
@@ -350,7 +355,8 @@ PAGE = r"""<!doctype html>
       <div class="f"><label>Einspeisevergütung (ct/kWh)</label><input type="number" step="0.01" min="0" id="t_einsp"><div class="h">für die Einspeisung am Netzanschluss</div></div>
     </div>
     <div class="acts"><button class="btn pri" id="tSave">Verträge speichern</button><span class="msg" id="tMsg"></span></div>
-    <div class="note">Dynamischer Preis = (Börsenpreis + Aufschlag) × (1 + MwSt). Der Börsenpreis (EPEX Day-Ahead, Viertelstunden) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone stellst du im Reiter <a href="#so">Solar</a> → Smart-Laden ein. In den Aufschlag gehören Netzentgelt, Umlagen, Stromsteuer und die Gebühr des Anbieters (netto). Fehlt der Börsenpreis, wird der feste Preis als Ersatz verwendet.</div>
+    <div class="note"><b>Preisbestandteile:</b> Häkchen „Preisbestandteile einzeln eintragen“ setzen und die Werte vom Preisblatt des Anbieters übernehmen (alle brutto). Ändern sich Preise zu einem Stichtag (z. B. ab 1. Januar), einen weiteren Zeitraum mit „gültig ab“ anlegen – bis dahin gilt der vorige. Dynamischer Arbeitspreis = Börsenpreis × (1 + MwSt) + Summe der Bestandteile; Grundpreis = Anbietergebühr + (Netz- und Messstellenentgelte ÷ 12).</div>
+    <div class="note">Ohne Bestandteile: Dynamischer Preis = (Börsenpreis + Aufschlag) × (1 + MwSt). Der Börsenpreis (EPEX Day-Ahead, Viertelstunden) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone stellst du im Reiter <a href="#so">Solar</a> → Smart-Laden ein. In den Aufschlag gehören Netzentgelt, Umlagen, Stromsteuer und die Gebühr des Anbieters (netto). Fehlt der Börsenpreis, wird der feste Preis als Ersatz verwendet.</div>
   </div></div>
   </div>
   <div class="sset" data-s="solar">
@@ -360,6 +366,13 @@ PAGE = r"""<!doctype html>
   <div class="sset" data-s="wp">
   <div class="note" style="margin:0 0 10px">Connect-Key K 40 RF (Adresse, Token), Abfrage und MQTT-Topics der Wärmepumpe.</div>
   <iframe class="ebf" id="fWpSet" data-src="/wp/?eingebettet=1&amp;teil=einstellungen&amp;id=fWpSet" title="Einstellungen Wärmepumpe"></iframe>
+  </div>
+  <div class="sset" data-s="dia">
+  <div class="panel"><div class="ph"><b>Eigene Diagramme aus MQTT</b><span class="r">Anzeige in Solar bzw. Heizung unter dem Verlauf</span></div><div class="pb">
+    <div class="note">Je Diagramm wählst du den Reiter (Solar oder Heizung), einen Titel und die Einheit; darin bis zu 6 Linien, jede aus einem MQTT-Topic (JSON-Feld leer, wenn die Nachricht nur eine Zahl ist; Faktor z. B. 0,001 für W → kW). Aufgezeichnet wird ein Mittelwert pro Minute für die letzten 72 Stunden. Topics findest du mit der Topic-Suche unter <a href="#set/mess">Messstellen</a>.</div>
+    <div id="dgListe"></div>
+    <div class="acts"><button class="btn" id="dgAdd">+ Diagramm</button><button class="btn pri" id="dgSave">Diagramme speichern</button><span class="msg" id="dgMsg"></span></div>
+  </div></div>
   </div>
   <div class="sset" data-s="imp">
     <div class="panel"><div class="ph"><b>Einstellungen der bisherigen Programme übernehmen</b></div><div class="pb">
@@ -786,10 +799,11 @@ function renderBilanz(){
   const rows=[];
   for(const s of SORD){ if(!(sv[s]>0)) continue; const parts={}; let tot=0; for(const q of QORD){ const v=(M[q]||{})[s]||0; parts[q]=v; tot+=v; }
     const kosten=(b.k||{})[s]||0, verm=(b.v||{})[s]||0; const netz=(parts.netz_haus||0)+(parts.netz_wp||0);
-    rows.push(`<tr><td class="l"><span class="sw2" style="background:${SF[s]}"></span>${esc(sName(s))}</td><td>${kwh(sv[s],false)}</td><td>${mixBar(parts,tot)}</td><td>${pct(parts.pv,tot)}</td><td>${pct(parts.akku,tot)}</td><td>${pct(netz,tot)}</td><td>${VERBR(s)||s==='akku'?eur(kosten,false):'–'}</td><td>${netz>0?nf(kosten/(netz/1000)*100,1)+' ct':'–'}</td><td>${VERBR(s)?eur(verm,false):'–'}</td></tr>`); }
+    const gp=gruppeVon(s);
+    rows.push(`<tr><td class="l"><span class="sw2" style="background:${SF[s]}"></span>${esc(sName(s))}${gp?` <span class="badge">${esc(gp)}</span>`:''}</td><td>${kwh(sv[s],false)}</td><td>${mixBar(parts,tot)}</td><td>${pct(parts.pv,tot)}</td><td>${pct(parts.akku,tot)}</td><td>${pct(netz,tot)}</td><td>${VERBR(s)||s==='akku'?eur(kosten,false):'–'}</td><td>${netz>0?nf(kosten/(netz/1000)*100,1)+' ct':'–'}</td><td>${VERBR(s)?eur(verm,false):'–'}</td></tr>`); }
   $('bTab').innerHTML='<tr><th>Bereich</th><th>Energie</th><th>Herkunft</th><th>PV</th><th>Speicher</th><th>Netz</th><th>Netzkosten</th><th>Ø Preis</th><th>vermieden</th></tr>'+(rows.join('')||'<tr><td colspan="9" class="t">Für diesen Zeitraum ist noch nichts erfasst.</td></tr>');
   $('bInfo').textContent=b.tage?(b.tage+' Tag'+(b.tage>1?'e':'')+' · erfasst '+nf(b.dauer_s/3600,1)+' h'):'';
-  sankey($('bSankey'),M,v=>kwh(v,false));
+  sankey($('bSankey'),M,v=>kwh(v,false)); drawGruppenWoher();
   const R=D.rollen||{}; const zr=[];
   for(const z of ['z1','z2']){ if(!D.aktiv[z]) continue; const zz=(b.z||{})[z]; const rolle=R[z];
     const ber=rolle==='netz'?[(qv.netz_haus||0)+(qv.netz_wp||0),b.einsp_wh]:rolle==='wp'?[b.netz.wp,null]:[null,null];
@@ -818,8 +832,11 @@ function monatLang(m){ const n=['Januar','Februar','März','April','Mai','Juni',
 let grMode='kwh';
 document.querySelectorAll('#grMode button').forEach(b=>b.onclick=()=>{ grMode=b.dataset.m; document.querySelectorAll('#grMode button').forEach(x=>x.classList.toggle('on',x===b)); drawGruppen(); });
 const GRF=['#2dd4bf','#facc15','#f472b6','#60a5fa','#a3e635','#fb923c','#c084fc','#f87171','#e2e8f0','#22d3ee'];
+// Gruppe einer Senke (wie Server: „wp“ erbt die Gruppe von WP innen); eingetragene Gruppen aus der aktuellen Konfiguration
+function gruppeVon(z){ if(z==='wp') z='wp_innen'; return ((D&&D.gruppen)||{})[z]||''; }
+function gruppenListe(){ const n=new Set(Object.values((D&&D.gruppen)||{}).filter(Boolean)); if(MON) MON.forEach(m=>Object.keys(m.gruppen||{}).forEach(g=>{ if(g!=='ohne Gruppe') n.add(g); })); return [...n].sort(); }
 function drawGruppen(){
-  if(!MON) return; const namen=new Set(); MON.forEach(m=>Object.keys(m.gruppen||{}).forEach(g=>namen.add(g)));
+  if(!MON) return; const namen=new Set(gruppenListe()); MON.forEach(m=>Object.keys(m.gruppen||{}).forEach(g=>namen.add(g)));
   const gl=[...namen].filter(g=>g!=='ohne Gruppe').sort(); if(namen.has('ohne Gruppe')) gl.push('ohne Gruppe');
   const farbe=(g,i)=>g==='ohne Gruppe'?'#5d6b77':GRF[i%GRF.length];
   const labels=MON.map(m=>monatLang(m.monat).slice(0,3)+' '+m.monat.slice(2,4));
@@ -828,10 +845,32 @@ function drawGruppen(){
   barChart($('cvG'),$('tipG'),{labels,stacks,titel:MON.map(m=>monatLang(m.monat)),fmt:grMode==='kwh'?(v=>nf(v,v<10?2:0)+' kWh'):(v=>nf(v,2)+' €')});
   if(!gl.length){ $('grTab').innerHTML='<tr><td class="t">Noch keine Monatswerte erfasst.</td></tr>'; return; }
   const zelle=x=>x?`<td>${nf(x.kwh,1)} kWh<br><span class="small">${nf(x.kosten,2)} € · ${x.eigen_pct==null?'–':nf(x.eigen_pct)+' % eigen'}</span></td>`:'<td>–</td>';
-  const mitglieder=g=>{ const s=new Set(); MON.forEach(m=>((m.gruppen||{})[g]||{senken:[]}).senken.forEach(z=>s.add(z))); return [...s].map(sName).join(', '); };
+  const mitglieder=g=>{ const s=new Set(); MON.forEach(m=>((m.gruppen||{})[g]||{senken:[]}).senken.forEach(z=>s.add(z)));
+    if(g!=='ohne Gruppe') Object.entries((D&&D.gruppen)||{}).forEach(([mid,x])=>{ if(x===g) s.add(mid); }); return [...s].map(sName).join(', ')||'–'; };
   $('grTab').innerHTML='<tr><th>Monat</th>'+gl.map((g,i)=>`<th title="${esc(mitglieder(g))}"><span class="sw2" style="background:${farbe(g,i)}"></span>${esc(g)}</th>`).join('')+'</tr>'+
     [...MON].reverse().map(m=>`<tr><td class="l">${esc(monatLang(m.monat))} <span class="small">${m.tage} T.</span></td>${gl.map(g=>zelle((m.gruppen||{})[g])).join('')}</tr>`).join('')+
     '<tr><td class="l small">enthält</td>'+gl.map(g=>`<td class="small" style="white-space:normal">${esc(mitglieder(g))}</td>`).join('')+'</tr>';
+  drawGruppenWoher();
+}
+// „Woher kam der Strom?“ je Gruppe: oben der gewählte Zeitraum (wie das große Diagramm), darunter je Monat
+function drawGruppenWoher(){
+  const el=$('grWoher'); if(!el||!D) return; const gl=gruppenListe();
+  if(!gl.length){ el.innerHTML=''; return; }
+  const rng=document.querySelector('#rngB button.on'); const zr=rng?rng.textContent.trim():'';
+  const M=BIL?matrixAusTag(BIL):{};
+  el.innerHTML=gl.map((g,i)=>`<div class="panel"><div class="ph"><b>Woher kam der Strom? · ${esc(g)}</b><span class="r" id="gwS${i}"></span></div>
+      <div class="pb sankey" id="gwK${i}"></div>
+      <div class="legend" id="gwL${i}"></div>
+      <div class="pb" style="padding-top:0"><div class="small" style="margin-bottom:4px">je Monat</div><div class="chartwrap" style="height:190px"><canvas id="gwC${i}"></canvas><div class="tip" id="gwT${i}"></div></div></div></div>`).join('');
+  gl.forEach((g,i)=>{
+    const Mg={}; let sum=0, eig=0;
+    for(const q in M) for(const z in M[q]){ if(!VERBR(z)||gruppeVon(z)!==g) continue; const v=M[q][z]; if(!(v>0)) continue; (Mg[q]=Mg[q]||{})[z]=v; sum+=v; if(q==='pv'||q==='akku') eig+=v; }
+    $('gwS'+i).textContent=zr+(sum>0?' · '+kwh(sum,false)+' · '+nf(100*eig/sum)+' % eigen':'');
+    if(sum>0) sankey($('gwK'+i),Mg,v=>kwh(v,false)); else $('gwK'+i).innerHTML=`<div class="empty">${esc(zr||'Zeitraum')}: noch kein Verbrauch dieser Gruppe erfasst.</div>`;
+    if(!MON) return;
+    const stacks=QORD.map(q=>({n:qName(q),c:QF[q],v:MON.map(m=>((((m.gruppen||{})[g]||{}).quellen||{})[q])||0)})).filter(x=>x.v.some(v=>v>0));
+    $('gwL'+i).innerHTML=stacks.map(x=>`<span><i style="background:${x.c}"></i>${esc(x.n)}</span>`).join('');
+    barChart($('gwC'+i),$('gwT'+i),{labels:MON.map(m=>monatLang(m.monat).slice(0,3)+' '+m.monat.slice(2,4)),stacks,titel:MON.map(m=>monatLang(m.monat)),fmt:v=>nf(v,v<10?2:1)+' kWh'}); });
 }
 function drawMonate(){
   if(!MON) return; const labels=MON.map(m=>monatLang(m.monat).slice(0,3)+' '+m.monat.slice(2,4));
@@ -919,7 +958,7 @@ async function loadCfg(){
   for(const k of EMF){ const el=$('c_em_'+k), v=CFG.energie.mqtt[k]; if(el.type==='checkbox') el.checked=!!v; else el.value=v??''; }
   $('pwHint').textContent=CFG.mqtt.passwort_gesetzt?'Passwort gesetzt · leer lassen = unverändert':'kein Passwort';
   $('cfgPath').textContent=CINFO.datei; $('impPinBox').style.display=CINFO.solar_pin?'block':'none';
-  msBuild(); tBuild();
+  msBuild(); tBuild(); dgBuild();
 }
 function cfgOffen(){ const a=document.activeElement; return !!a&&a.closest&&!!a.closest('#v-set')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName); }
 function collect(){ const out={}; for(const p in FIELDS){ out[SEC[p]]={}; for(const k of FIELDS[p]){ const el=$('c_'+p+'_'+k);
@@ -1007,13 +1046,42 @@ function msCollect(){ const E=CFG.energie; const out={}; for(const id of CINFO.r
   const aus=new Set(E.heizung.aus||[]); document.querySelectorAll('.hza').forEach(c=>{ c.checked?aus.delete(c.dataset.t):aus.add(c.dataset.t); });
   const wohnung=Object.assign({},E.heizung.wohnung||{}); document.querySelectorAll('.hzw').forEach(x=>{ if(x.value) wohnung[x.dataset.t]=x.value; else delete wohnung[x.dataset.t]; });
   return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus],wohnung},max_alter_s:Number($('ms_alter').value),netz_quelle:$('ms_netzq').value,schema:{unter_hinter_haushalt:$('ms_schema').value==='1',rest_name:$('ms_rest').value.trim()||'Allgemeinstrom'}}; }
-$('msSave').onclick=async()=>{ if(!CFG) return; msg('msMsg','speichere …'); try{ const j=await post('api/messstellen',msCollect()); if(!j.ok){ msg('msMsg',j.fehler,'err'); return; } msg('msMsg','Gespeichert – Messstellen werden neu abonniert.','ok'); await loadCfg(); poll(); }catch(e){ msg('msMsg','Fehler: '+e,'err'); } };
+$('msSave').onclick=async()=>{ if(!CFG) return; msg('msMsg','speichere …'); try{ const j=await post('api/messstellen',msCollect()); if(!j.ok){ msg('msMsg',j.fehler,'err'); return; } msg('msMsg','Gespeichert – Messstellen werden neu abonniert.','ok'); await loadCfg(); poll(); loadMonate(); }catch(e){ msg('msMsg','Fehler: '+e,'err'); } };
 $('tsGo').onclick=async()=>{ msg('tsMsg','suche … (6 s)'); $('tsGo').disabled=true;
   try{ const j=await post('api/topics_suchen',{sekunden:6,filter:$('tsFilter').value.trim()}); if(!j.ok){ msg('tsMsg',j.fehler,'err'); return; }
     msg('tsMsg',j.topics.length+' Topics'+(j.voll?' (Liste voll – Filter nutzen)':''),'ok');
     $('tsTab').innerHTML='<tr><th>Topic</th><th style="text-align:left">letzter Wert</th><th>Anz.</th></tr>'+j.topics.map(t=>`<tr data-t="${esc(t.topic)}"><td class="l"><span class="topic">${esc(t.topic)}</span></td><td class="w" title="${esc(t.wert)}">${esc(t.wert)}</td><td>${t.n}</td></tr>`).join('');
     document.querySelectorAll('#tsTab tr[data-t]').forEach(tr=>tr.onclick=()=>{ if(!lastTopic){ msg('tsMsg','Erst in ein Topic-Feld klicken, dann auf das Topic.','err'); return; } lastTopic.value=tr.dataset.t; lastTopic.focus(); msg('tsMsg','übernommen: '+tr.dataset.t+' – bitte speichern','ok'); });
   }catch(e){ msg('tsMsg','Fehler: '+e,'err'); } finally{ $('tsGo').disabled=false; } };
+
+// ---------- Eigene Diagramme ----------
+let DG=[]; const DGF=['#facc15','#2dd4bf','#f97316','#a78bfa','#3b82f6','#f472b6'];
+function dgBuild(){ if(!CFG) return; DG=JSON.parse(JSON.stringify(CFG.energie.diagramme||[])); dgZeichnen(); }
+function dgZeichnen(){
+  const inp=(cls,v,ph,w)=>`<input type="text" class="${cls}" value="${esc(v??'')}" placeholder="${esc(ph||'')}" style="width:${w||'100%'};background:var(--bg2);border:1px solid var(--line2);padding:6px 8px;font-family:var(--mono);font-size:12.5px;color:var(--txt);outline:none">`;
+  $('dgListe').innerHTML=DG.length?DG.map((d,i)=>`<div class="ms" data-i="${i}" style="margin-top:12px"><div class="form" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end">
+      <div class="f"><label>Titel</label>${inp('dg-titel',d.titel,'z. B. Pufferspeicher')}</div>
+      <div class="f"><label>Reiter</label><select class="sel2 dg-ber"><option value="solar" ${d.bereich==='solar'?'selected':''}>Solar</option><option value="heizung" ${d.bereich==='heizung'?'selected':''}>Heizung</option></select></div>
+      <div class="f"><label>Einheit</label>${inp('dg-einh',d.einheit,'°C, W, %')}</div>
+      <div class="f"><button class="btn" data-dgdel="${i}">Diagramm entfernen</button></div></div>
+    <table class="vbt" style="margin-top:8px"><tr><th style="width:18%">Name</th><th>Topic</th><th style="width:16%">JSON-Feld</th><th style="width:90px">Faktor</th><th style="width:60px">Farbe</th><th style="width:40px"></th></tr>
+      ${(d.serien||[]).map((x,j)=>`<tr data-j="${j}"><td>${inp('dg-sn',x.name,'Name')}</td><td>${inp('dg-st',x.topic,'shelly…/temperature')}</td><td>${inp('dg-sp',x.json_pfad,'leer = Zahl')}</td>
+        <td><input type="number" step="any" class="dg-sf" value="${x.faktor??1}" style="width:80px"></td><td><input type="color" class="dg-sc" value="${x.farbe||DGF[j%6]}" style="width:44px;height:28px;background:none;border:1px solid var(--line2)"></td>
+        <td><button class="btn" data-dgsdel="${i}:${j}" title="Linie entfernen">✕</button></td></tr>`).join('')}</table>
+    <div class="acts" style="margin-top:8px"><button class="btn" data-dgsadd="${i}" ${(d.serien||[]).length>=6?'disabled':''}>+ Linie</button></div></div>`).join('')
+    :'<div class="empty" style="margin-top:10px">Noch keine eigenen Diagramme.</div>';
+  $('dgListe').querySelectorAll('[data-dgdel]').forEach(b=>b.onclick=()=>{ dgLesen(); DG.splice(Number(b.dataset.dgdel),1); dgZeichnen(); });
+  $('dgListe').querySelectorAll('[data-dgsadd]').forEach(b=>b.onclick=()=>{ dgLesen(); const d=DG[Number(b.dataset.dgsadd)]; d.serien=d.serien||[]; d.serien.push({name:'',topic:'',json_pfad:'',faktor:1,farbe:DGF[d.serien.length%6]}); dgZeichnen(); });
+  $('dgListe').querySelectorAll('[data-dgsdel]').forEach(b=>b.onclick=()=>{ dgLesen(); const [i,j]=b.dataset.dgsdel.split(':').map(Number); DG[i].serien.splice(j,1); dgZeichnen(); });
+  $('dgAdd').disabled=DG.length>=12; }
+function dgLesen(){ DG=[...$('dgListe').querySelectorAll('.ms[data-i]')].map(el=>{ const alt=DG[Number(el.dataset.i)]||{};
+    return {id:alt.id||'',titel:el.querySelector('.dg-titel').value.trim(),bereich:el.querySelector('.dg-ber').value,einheit:el.querySelector('.dg-einh').value.trim(),
+      serien:[...el.querySelectorAll('tr[data-j]')].map(tr=>({name:tr.querySelector('.dg-sn').value.trim(),topic:tr.querySelector('.dg-st').value.trim(),json_pfad:tr.querySelector('.dg-sp').value.trim(),
+        faktor:Number(tr.querySelector('.dg-sf').value||1),farbe:tr.querySelector('.dg-sc').value}))}; }); }
+$('dgAdd').onclick=()=>{ dgLesen(); DG.push({id:'',titel:'',bereich:'heizung',einheit:'°C',serien:[{name:'',topic:'',json_pfad:'',faktor:1,farbe:DGF[0]}]}); dgZeichnen(); };
+$('dgSave').onclick=async()=>{ if(!CFG) return; dgLesen(); const leer=DG.some(d=>!(d.serien||[]).some(x=>x.topic));
+  msg('dgMsg','speichere …'); try{ const j=await post('api/diagramme',{diagramme:DG}); if(!j.ok){ msg('dgMsg',j.fehler,'err'); return; }
+    msg('dgMsg','Gespeichert – Topics werden abonniert.'+(leer?' Hinweis: Linien ohne Topic werden nicht gespeichert.':''),'ok'); await loadCfg(); frames(); }catch(e){ msg('dgMsg','Fehler: '+e,'err'); } };
 
 // ---------- Verträge ----------
 const TF=[['name','Name des Anbieters / Vertrags','text'],['art','Preisart','sel'],['aufschlag_ct','Aufschlag netto (ct/kWh)','number'],['mwst_pct','MwSt (%)','number'],
@@ -1025,13 +1093,42 @@ function tBuild(){ if(!CFG) return; const T=CFG.energie.tarife; const out=[];
       else if(typ==='chk') ctl=`<input type="checkbox" class="mqcb" id="t_${t}_${k}" ${v?'checked':''}>`;
       else ctl=`<input type="${typ}" id="t_${t}_${k}" value="${esc(v??'')}" ${typ==='number'?'step="any" style="width:110px"':'style="width:230px;background:var(--bg2);border:1px solid var(--line2);padding:6px 8px;font-family:var(--mono);font-size:12.5px;color:var(--txt);outline:none"'}${k==='mqtt_topic'?' data-topic="1"':''}>`;
       return `<div class="row" data-k="${k}"><div class="rl">${esc(l)}</div><div class="rc">${ctl}</div></div>`; }).join('');
-    out.push(`<div><div class="ph" style="padding-left:0"><b style="color:${c}">● ${esc(titel)}</b></div>${rows}</div>`); }
+    const bt=`<div class="row" data-k="bestandteile"><div class="rl">Preisbestandteile einzeln eintragen (brutto, mit Stichtag)</div><div class="rc"><input type="checkbox" class="mqcb" id="t_${t}_bestandteile" ${T[t].bestandteile?'checked':''}></div></div>
+      <div id="tPer_${t}"></div><div class="acts" id="tPerAdd_${t}" style="margin-top:4px"><button class="btn" data-add="${t}">+ Zeitraum (neuer Stichtag)</button><span class="small" id="tPerHint_${t}"></span></div>`;
+    out.push(`<div><div class="ph" style="padding-left:0"><b style="color:${c}">● ${esc(titel)}</b></div>${rows}${bt}</div>`); }
   $('tForm').innerHTML=out.join(''); $('t_einsp').value=T.einspeisung_ct;
+  TPER={haus:JSON.parse(JSON.stringify(T.haus.perioden||[])),wp:JSON.parse(JSON.stringify(T.wp.perioden||[]))};
+  for(const t of ['haus','wp']){ tPerZeichnen(t); $('t_'+t+'_bestandteile').onchange=()=>tSicht(t); document.querySelector(`[data-add="${t}"]`).onclick=()=>{ tPerLesen(t);
+      const letzte=TPER[t][TPER[t].length-1]; const neu=letzte?JSON.parse(JSON.stringify(letzte)):{ab:'',arbeit:{},anbieter_eur_monat:0,netz_eur_jahr:0,mess_eur_jahr:0};
+      if(letzte){ const d=new Date(); neu.ab=(d.getFullYear()+1)+'-01-01'; if(TPER[t].some(p=>p.ab===neu.ab)) neu.ab=''; }
+      TPER[t].push(neu); tPerZeichnen(t); }; }
   for(const t of ['haus','wp']){ const sel=$('t_'+t+'_art'); const vis=()=>{ const a=sel.value; document.querySelectorAll(`#tForm [id^="t_${t}_"]`).forEach(el=>{ const k=el.id.slice(3+t.length); const row=el.closest('.row');
-      if(['aufschlag_ct','mwst_pct'].includes(k)) row.style.display=a==='dynamisch'?'':'none'; if(['mqtt_topic','mqtt_pfad','mqtt_faktor'].includes(k)) row.style.display=a==='mqtt'?'':'none'; }); }; sel.onchange=vis; vis(); } }
+      if(['aufschlag_ct','mwst_pct'].includes(k)) row.style.display=a==='dynamisch'?'':'none'; if(['mqtt_topic','mqtt_pfad','mqtt_faktor'].includes(k)) row.style.display=a==='mqtt'?'':'none'; }); tSicht(t); }; sel.onchange=vis; vis(); } }
+// Preisbestandteile je Zeitraum (Stichtag „gültig ab“), Werte brutto wie auf dem Preisblatt des Anbieters
+const T_ARB=[['netzentgelt','Netznutzungsentgelt'],['konzession','Konzessionsabgabe'],['stromsteuer','Stromsteuer'],['offshore','Offshore-Netzumlage'],
+  ['kwkg','KWKG-Umlage'],['stromnev','StromNEV-Umlage'],['beschaffung','Weitere Beschaffungskosten'],['sonstiges','Sonstiges / Anbieteraufschlag']];
+const T_GRD=[['anbieter_eur_monat','Anbietergebühr','€/Monat'],['netz_eur_jahr','Netzentgelte','€/Jahr'],['mess_eur_jahr','Messstellenentgelte','€/Jahr']];
+let TPER={haus:[],wp:[]};
+function tSicht(t){ const an=$('t_'+t+'_bestandteile').checked, art=$('t_'+t+'_art').value;
+  $('tPer_'+t).style.display=an?'':'none'; $('tPerAdd_'+t).style.display=an?'':'none';
+  for(const k of ['aufschlag_ct','grundpreis_eur_monat']){ const r=$('t_'+t+'_'+k); if(r) r.closest('.row').style.display=an?'none':(k==='aufschlag_ct'&&art!=='dynamisch'?'none':''); }
+  $('tPerHint_'+t).textContent=an&&art!=='dynamisch'?'Hinweis: Bei dieser Preisart zählen nur die Grundpreis-Bestandteile; der Arbeitspreis bleibt wie eingestellt.':'';
+  if(an&&!TPER[t].length){ TPER[t].push({ab:'',arbeit:{},anbieter_eur_monat:0,netz_eur_jahr:0,mess_eur_jahr:0}); tPerZeichnen(t); } }
+function tPerZeichnen(t){
+  const mw=Number(($('t_'+t+'_mwst_pct')||{}).value||19);
+  $('tPer_'+t).innerHTML=TPER[t].map((p,i)=>{ const sa=T_ARB.reduce((a,[k])=>a+Number(p.arbeit[k]||0),0), gm=Number(p.anbieter_eur_monat||0)+(Number(p.netz_eur_jahr||0)+Number(p.mess_eur_jahr||0))/12;
+    return `<div class="tper" data-i="${i}"><div class="tph"><b>Zeitraum ${i+1}</b> gültig ab <input type="date" class="tp-ab" value="${esc(p.ab||'')}"><span class="small">${p.ab?'':'leer = von Anfang an'}</span><button class="btn" data-del="${i}" style="margin-left:auto">entfernen</button></div>
+      ${T_ARB.map(([k,n])=>`<div class="row"><div class="rl">${n} <span class="small">ct/kWh</span></div><div class="rc"><input type="number" step="any" class="tp-a" data-k="${k}" value="${p.arbeit[k]??0}"></div></div>`).join('')}
+      ${T_GRD.map(([k,n,e])=>`<div class="row"><div class="rl">${n} <span class="small">${e}</span></div><div class="rc"><input type="number" step="any" class="tp-g" data-k="${k}" value="${p[k]??0}"></div></div>`).join('')}
+      <div class="tp-sum">Bestandteile ${nf(sa,3)} ct/kWh · Arbeitspreis = Börsenpreis × ${nf(1+mw/100,2)} + ${nf(sa,2)} ct · Grundpreis ${nf(gm,2)} €/Monat</div></div>`; }).join('');
+  $('tPer_'+t).querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ tPerLesen(t); TPER[t].splice(Number(b.dataset.del),1); tPerZeichnen(t); });
+  $('tPer_'+t).querySelectorAll('input').forEach(el=>el.onchange=()=>{ tPerLesen(t); tPerZeichnen(t); }); }
+function tPerLesen(t){ TPER[t]=[...$('tPer_'+t).querySelectorAll('.tper')].map(d=>{ const p={ab:d.querySelector('.tp-ab').value||'',arbeit:{}};
+    d.querySelectorAll('.tp-a').forEach(i=>p.arbeit[i.dataset.k]=Number(i.value||0)); d.querySelectorAll('.tp-g').forEach(i=>p[i.dataset.k]=Number(i.value||0)); return p; }); }
 $('tSave').onclick=async()=>{ if(!CFG) return; const T=JSON.parse(JSON.stringify(CFG.energie.tarife));
   for(const t of ['haus','wp']) for(const [k,,typ] of TF){ const el=$('t_'+t+'_'+k); if(!el) continue; T[t][k]=typ==='chk'?el.checked:typ==='number'?(el.value===''?null:Number(el.value)):el.value.trim(); }
   T.einspeisung_ct=Number($('t_einsp').value);
+  for(const t of ['haus','wp']){ T[t].bestandteile=$('t_'+t+'_bestandteile').checked; tPerLesen(t); T[t].perioden=TPER[t]; }
   msg('tMsg','speichere …'); try{ const j=await post('api/tarife',{tarife:T}); if(!j.ok){ msg('tMsg',j.fehler,'err'); return; } msg('tMsg','Gespeichert.','ok'); await loadCfg(); poll(); loadPreise(); }catch(e){ msg('tMsg','Fehler: '+e,'err'); } };
 
 // ---------- Start ----------

@@ -322,6 +322,7 @@ __BEREICHE__
     </div>
     <div class="chartwrap" id="cw"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div>
   </div>
+__DIAGRAMME__
 
   <div class="grid cols3">
     <div class="panel"><div class="ph"><b>PV-Strings</b><span class="r" id="pvSum"></span></div>

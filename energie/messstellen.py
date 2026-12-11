@@ -384,6 +384,7 @@ class Messwerte:
     """Letzte Werte aller Messstellen (aus MQTT)."""
 
     def __init__(self, cfg_getter):
+        self.diagramme = None        # eigene MQTT-Diagramme (energie.diagramme), wird vom Dienst gesetzt
         self.cfg_getter = cfg_getter          # -> Abschnitt "energie"
         self.lock = threading.Lock()
         self.werte = {}                        # schluessel -> {"v", "zeit", "fehler", "roh"}
@@ -414,7 +415,7 @@ class Messwerte:
 
     def topics(self):
         c = self.cfg_getter()
-        t = sorted({a[0] for a in self._abos()})
+        t = sorted({a[0] for a in self._abos()} | set(self.diagramme.topics() if self.diagramme else []))
         h = c["heizung"]
         if h["aktiv"] and h["basis_topic"]:
             t.append(h["basis_topic"] + "/#")
@@ -427,6 +428,8 @@ class Messwerte:
         h = c["heizung"]
         if h["aktiv"] and h["basis_topic"] and topic.startswith(h["basis_topic"] + "/"):
             self.heizung.nachricht(h["basis_topic"], topic, payload)
+        if self.diagramme:
+            self.diagramme.nachricht(topic, payload, now)
         for t, key, pfad, faktor, offset in self._abos():
             if t != topic:
                 continue
