@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 – 2026-12-11
+
+- **Anlagenschema: Unterzähler hinter dem Haushalt.** Neue Einstellung unter Einstellungen → Messstellen → „Anlagenschema · Unterzähler“: „parallel an der Hausverteilung“ (wie bisher) oder „hinter dem Haushalt + virtueller Zähler für den Rest“. Bei der zweiten Variante zeigt der Haushalt-Knoten den ganzen Haushaltszweig; dahinter hängen die Unterzähler (z. B. Wohnung EG/OG, mit ihren Geräten rechts daneben) und ein gestrichelt gezeichneter **virtueller Zähler** = Haushalt − Unterzähler.
+- Der Name des Rests ist einstellbar (Standard „Allgemeinstrom“) und gilt dann überall – Energiefluss, Bereiche, Verbrauch und Gruppen.
+- Konfiguration: `energie.schema` = `{"unter_hinter_haushalt": false, "rest_name": "Allgemeinstrom"}`.
+
 ## 1.9.0 – 2026-12-11
 
 - **Übersicht → Anlagenschema: Stromanbieter.** Über dem Netz-Knoten stehen die beiden Verträge (Haushalt und Wärmepumpe) mit Anbietername, dem gerade bezogenen Strom und dem aktuellen Preis in ct/kWh. Eine animierte Leitung je Anbieter führt zum Netz; der Anbieter, über den gerade Strom kommt, ist farbig hervorgehoben. Die Aufteilung folgt der Kaskade nach Messkonzept 8 (Wärmepumpen-Vertrag bis zum Verbrauch am WP-Zähler, Rest über den Haushaltsvertrag).

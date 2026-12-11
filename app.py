@@ -39,7 +39,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.9.0"
+APP_VERSION = "1.10.0"
 CONFIG_VERSION = 1
 
 
@@ -59,6 +59,8 @@ DEFAULT_ENERGIE = {
              "erzwingen_s": 60, "json_topic": False, "intervall_s": 10, "ausgeschlossen": []},
     "max_alter_s": 60,
     "netz_quelle": "huawei",
+    # Anlagenschema: Unterzähler hinter dem Haushalt + virtueller Zähler für den Rest (Allgemeinstrom)
+    "schema": {"unter_hinter_haushalt": False, "rest_name": "Allgemeinstrom"},
     "messstellen": copy.deepcopy(MS.DEFAULT_MESSSTELLEN),
     "heizung": copy.deepcopy(MS.DEFAULT_HEIZUNG),
     "tarife": copy.deepcopy(TF.DEFAULT_TARIFE),
@@ -230,6 +232,9 @@ def validate(cfg):
     if e.get("netz_quelle") not in (None, "huawei", "z1"):
         errors.append("Messstellen → Quelle der Netzleistung ungültig")
     en["netz_quelle"] = e.get("netz_quelle") if e.get("netz_quelle") in ("huawei", "z1") else "huawei"
+    sc = e.get("schema") if isinstance(e.get("schema"), dict) else {}
+    rest = " ".join(str(sc.get("rest_name") or "").split())[:30] or "Allgemeinstrom"
+    en["schema"] = {"unter_hinter_haushalt": bool(sc.get("unter_hinter_haushalt", False)), "rest_name": rest}
     en["messstellen"], f1 = MS.pruefen(e.get("messstellen"))
     en["heizung"], f2 = MS.heizung_pruefen(e.get("heizung"))
     en["tarife"], f3 = TF.pruefen(e.get("tarife"))
@@ -540,6 +545,7 @@ def daten():
     gruppen = {mid: ms_cfg[mid].get("gruppe", "") for mid in MS.GRUPPIERBAR}
     return {
         "version": APP_VERSION, "titel": get_config()["web"]["titel"] or "Energie", "zeit": time.time(), "netz_quelle": e.get("netz_quelle", "huawei"),
+        "schema": e.get("schema") or {"unter_hinter_haushalt": False, "rest_name": "Allgemeinstrom"},
         "fluss": r, "tarife": tarife_out, "einspeisung_ct": tf["einspeisung_ct"],
         "heute": heute, "namen": namen, "aktiv": aktiv, "zweige": zweige, "eltern": eltern, "gruppen": gruppen,
         "rollen": {z: e["messstellen"][z]["rolle"] for z in ("z1", "z2")},
@@ -905,6 +911,8 @@ def _messstellen_speichern(handler, data):
             e["max_alter_s"] = data["max_alter_s"]
         if "netz_quelle" in data:
             e["netz_quelle"] = data["netz_quelle"]
+        if "schema" in data:
+            e["schema"] = data["schema"]
     ok, err, old, new = _energie_aendern(aendern)
     if not ok:
         return {"ok": False, "fehler": err}
