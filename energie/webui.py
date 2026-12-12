@@ -416,7 +416,9 @@ const QORD=['pv','akku','netz_haus','netz_wp','unbekannt'];
 const SF={haushalt:'#2dd4bf',wohnung1:'#4ade80',wohnung2:'#d9f99d',ladepunkt1:'#38bdf8',ladepunkt2:'#818cf8',klima1:'#e879f9',klima2:'#f5d0fe',
   waschmaschine1:'#fde047',waschmaschine2:'#ca8a04',trockner1:'#f87171',trockner2:'#fecaca',ebike1:'#e2e8f0',ebike2:'#94a3b8',
   wp_innen:'#fb923c',wp_aussen:'#ffd7b0',wp:'#fb923c',akku:'#a78bfa',einspeisung:'#86efac',verluste:'#5d6b77',differenz:'#3b4652'};
-const UNTER=['wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2','waschmaschine1','waschmaschine2','trockner1','trockner2','ebike1','ebike2'];
+const FREI=Array.from({length:12},(_,i)=>'frei'+(i+1));      // frei hinzufügbare Messstellen
+const UNTER=['wohnung1','wohnung2','ladepunkt1','ladepunkt2','klima1','klima2','waschmaschine1','waschmaschine2','trockner1','trockner2','ebike1','ebike2',...FREI];
+['#06b6d4','#eab308','#ec4899','#84cc16','#8b5cf6','#f43f5e','#14b8a6','#f59e0b','#6366f1','#22c55e','#d946ef','#0ea5e9'].forEach((c,i)=>{ SF['frei'+(i+1)]=c; });
 const SORD=['haushalt',...UNTER,'wp_innen','wp_aussen','wp','akku','einspeisung','verluste','differenz'];
 const VERBR=s=>!['akku','einspeisung','verluste','differenz'].includes(s);
 let D=null, CFG=null, CINFO=null;
@@ -619,7 +621,7 @@ function renderSchema(){
   // ---- WP-Zweig: Verteilpunkt hinter dem WP-Zähler, Wärmepumpe und parallele Verbraucher untereinander
   const yWp=150, xV=560, xWp=660, xKind=845;   // oben Platz für die beiden Stromanbieter
   const kindY=wpKinder.map((k,i)=>wpKinder.length===1?yWp:yWp-ZEILE/2+i*ZEILE);
-  const parY=stapeln(wpPar,Math.max(yWp+ZEILE,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE));
+  const parY=stapeln(wpPar,Math.max(yWp+ZEILE+24,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE));   // +24: Platz für die Beschriftung „Wärmepumpe“
   const wpUnten=Math.max(yWp, ...kindY, ...wpPar.map((k,i)=>parY[i]+(zeilen(k)-1)*ZEILE));
   // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
   const yH=Math.max(355, wpUnten+105), yHz=yH-100;
@@ -998,6 +1000,7 @@ $('impGo').onclick=async()=>{ const jobs=[['wp',$('impWp').files[0]],['solar',$(
 let lastTopic=null;
 document.addEventListener('focusin',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.topic) lastTopic=e.target; });
 function inp(id,v,ph,topic,typ){ return `<input type="${typ||'text'}" id="${id}" value="${esc(v??'')}" placeholder="${esc(ph||'')}"${topic?' data-topic="1"':''}${typ==='number'?' step="any"':''}>`; }
+function freiBelegt(m,info){ return !!(m.aktiv||m.topic||(m.name&&m.name!==info[0])); }
 function msBuild(){
   if(!CFG) return; const E=CFG.energie, I=CINFO.messstellen_info; const out=[];
   for(const id of CINFO.reihenfolge){ const m=E.messstellen[id], info=I[id], art=info[1];
@@ -1010,17 +1013,32 @@ function msBuild(){
       <div class="f span2"><label>Topic Zählerstand Einspeisung (kWh)</label>${inp('m_'+id+'_einsp_topic',m.einsp_topic,'…/e_out',1)}</div>
       <div class="f"><label>JSON-Feld Einspeisung</label>${inp('m_'+id+'_einsp_pfad',m.einsp_pfad,'')}</div>
       <div class="f"><label>Faktor Zählerstände</label>${inp('m_'+id+'_zaehler_faktor',m.zaehler_faktor,'1',0,'number')}<div class="h">Wh → 0.001</div></div>`; }
-    if(art==='unter'){ f+=`<div class="f span2"><label>Zweig / Vertrag</label><select id="m_${id}_zweig">${Object.entries(CINFO.zweige).map(([k,v])=>`<option value="${k}" ${m.zweig===k?'selected':''}>${esc(v)}</option>`).join('')}</select>${'teil_von' in m?'<div class="h">gilt nur, wenn das Gerät nicht in einer Wohnung hängt</div>':''}</div>`;
-      if('teil_von' in m) f+=`<div class="f"><label>Hängt in</label><select id="m_${id}_teil_von">${[['','direkt (eigener Abgang)'],['wohnung1',E.messstellen.wohnung1.name],['wohnung2',E.messstellen.wohnung2.name]].map(([k,v])=>`<option value="${k}" ${(m.teil_von||'')===k?'selected':''}>${k?'Wohnung: ':''}${esc(v)}</option>`).join('')}</select><div class="h">hinter dem Unterzähler der Wohnung → wird dort abgezogen</div></div>`; }
+    if(art==='unter'&&'teil_von' in m){ const st=m.teil_von||m.zweig||'haus';
+      f+=`<div class="f span2"><label>Strang im Anlagenschema</label><select class="sel2" id="m_${id}_strang" data-id="${id}">${[['haus','an der Hausverteilung (Vertrag Haushalt)'],['wp','am WP-Zähler, parallel zur Wärmepumpe (Vertrag Wärmepumpe)'],['wohnung1','in '+E.messstellen.wohnung1.name+' (hinter deren Zähler)'],['wohnung2','in '+E.messstellen.wohnung2.name+' (hinter deren Zähler)']].map(([k,v])=>`<option value="${k}" ${st===k?'selected':''}>${esc(v)}</option>`).join('')}</select><div class="h">in einer Wohnung: wird vom Wohnungszähler abgezogen, Vertrag wie die Wohnung</div>
+        <input type="hidden" id="m_${id}_zweig" value="${esc(m.zweig||'haus')}"><input type="hidden" id="m_${id}_teil_von" value="${esc(m.teil_von||'')}"></div>`; }
+    else if(art==='unter'){ f+=`<div class="f span2"><label>Zweig / Vertrag</label><select id="m_${id}_zweig">${Object.entries(CINFO.zweige).map(([k,v])=>`<option value="${k}" ${m.zweig===k?'selected':''}>${esc(v)}</option>`).join('')}</select>${'teil_von' in m?'<div class="h">gilt nur, wenn das Gerät nicht in einer Wohnung hängt</div>':''}</div>`;
+      if(false) f+=`<div class="f"><label>Hängt in</label><select id="m_${id}_teil_von">${[['','direkt (eigener Abgang)'],['wohnung1',E.messstellen.wohnung1.name],['wohnung2',E.messstellen.wohnung2.name]].map(([k,v])=>`<option value="${k}" ${(m.teil_von||'')===k?'selected':''}>${k?'Wohnung: ':''}${esc(v)}</option>`).join('')}</select><div class="h">hinter dem Unterzähler der Wohnung → wird dort abgezogen</div></div>`; }
     if(art==='temp') f+=`<div class="f"><label>Korrektur (K)</label>${inp('m_'+id+'_offset',m.offset,'0',0,'number')}<div class="h">Anlegefühler messen oft etwas zu niedrig</div></div>`;
     if('gruppe' in m) f+=`<div class="f"><label>Gruppe</label><input type="text" id="m_${id}_gruppe" value="${esc(m.gruppe||'')}" maxlength="30" list="grListe" placeholder="z. B. Wohnung EG"><div class="h">für die Monatsauswertung je Gruppe (Reiter Kosten)</div></div>`;
     if(art==='temp'&&!out.some(x=>x.indexOf('msTempKopf')>=0)) out.push('<div class="note" id="msTempKopf" style="margin:16px 0 6px"><b>Rohrtemperaturen</b> – Anlegefühler an den Leitungen der Wärmepumpe. Die Werte erscheinen im Reiter Heizung → Anlage direkt an den Rohren (Vor-/Rücklauf, Zirkulation, Kalt- und Warmwasser), mit Spreizung Δ.</div>');
-    out.push(`<div class="ms ${m.aktiv?'':'off'}" id="ms_${id}"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" id="m_${id}_aktiv" ${m.aktiv?'checked':''}> aktiv</label>
-      <input type="text" id="m_${id}_name" value="${esc(m.name)}" maxlength="40"><span class="ds">${esc(info[2])}</span><div class="live" id="live_${id}">–</div></div>
+    const frei=FREI.includes(id), belegt=!frei||freiBelegt(m,info);
+    if(id==='frei1') out.push('<div class="note" id="msFreiKopf" style="margin:16px 0 6px"><b>Eigene Messstellen</b> – frei hinzufügen, benennen und einem Strang im Anlagenschema zuweisen (Hausverteilung, WP-Zähler oder in einer Wohnung). <button class="btn" id="msFreiAdd" style="margin-left:8px">+ Messstelle hinzufügen</button></div>');
+    out.push(`<div class="ms ${m.aktiv?'':'off'}" id="ms_${id}" style="${belegt?'':'display:none'}"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" id="m_${id}_aktiv" ${m.aktiv?'checked':''}> aktiv</label>
+      <input type="text" id="m_${id}_name" value="${esc(m.name)}" maxlength="40"><span class="ds">${esc(info[2])}</span>${frei?`<button class="btn" data-freidel="${id}" style="margin-left:6px">entfernen</button>`:''}<div class="live" id="live_${id}">–</div></div>
       <div class="form">${f}</div></div>`); }
   const grn=[...new Set(CINFO.reihenfolge.map(id=>E.messstellen[id].gruppe).filter(Boolean))].sort();
   $('msListe').innerHTML=out.join('')+`<datalist id="grListe">${grn.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`;
   for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>$('ms_'+id).classList.toggle('off',!e.target.checked);
+  // Strang-Auswahl -> Zweig + „hängt in“
+  document.querySelectorAll('select[id$="_strang"]').forEach(sel=>sel.onchange=()=>{ const id=sel.dataset.id, v=sel.value;
+    $('m_'+id+'_teil_von').value=v.startsWith('wohnung')?v:''; $('m_'+id+'_zweig').value=v==='wp'?'wp':'haus'; });
+  const fa=$('msFreiAdd'); if(fa){ const frei=()=>FREI.find(id=>$('ms_'+id).style.display==='none');
+    fa.disabled=!frei(); fa.onclick=()=>{ const id=frei(); if(!id) return; const k=$('ms_'+id); k.style.display=''; $('m_'+id+'_aktiv').checked=true; k.classList.remove('off');
+      $('m_'+id+'_name').select(); k.scrollIntoView({behavior:'smooth',block:'center'}); fa.disabled=!frei(); }; }
+  document.querySelectorAll('[data-freidel]').forEach(b=>b.onclick=()=>{ const id=b.dataset.freidel; const I=CINFO.messstellen_info[id];
+    $('m_'+id+'_aktiv').checked=false; $('m_'+id+'_name').value=I[0]; $('m_'+id+'_topic').value=''; $('m_'+id+'_json_pfad').value=''; $('m_'+id+'_faktor').value=1;
+    if($('m_'+id+'_gruppe')) $('m_'+id+'_gruppe').value=''; $('m_'+id+'_strang').value='haus'; $('m_'+id+'_strang').onchange();
+    $('ms_'+id).style.display='none'; if($('msFreiAdd')) $('msFreiAdd').disabled=false; msg('msMsg','Messstelle entfernt – zum Übernehmen speichern.'); });
   $('ms_alter').value=E.max_alter_s; $('ms_netzq').value=E.netz_quelle||'huawei'; const SC=E.schema||{}; $('ms_schema').value=SC.unter_hinter_haushalt?'1':'0'; $('ms_rest').value=SC.rest_name||'Allgemeinstrom'; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic; hzRegBuild();
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
   hzNamenBuild(); msLive();

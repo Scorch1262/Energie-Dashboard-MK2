@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0 – 2026-12-12
+
+- **Eigene Messstellen frei hinzufügen:** Unter Einstellungen → Messstellen → „Eigene Messstellen“ mit „+ Messstelle hinzufügen“ bis zu 12 weitere MQTT-Messstellen anlegen (Name, Topic, JSON-Feld, Faktor, Gruppe) und mit „entfernen“ wieder freigeben. Sie erscheinen wie alle anderen Verbraucher im Anlagenschema, im Energiefluss, in den Bereichen, in Verbrauch/Kosten, in den Gruppen und per MQTT (`energie/verbraucher/freiN_w`).
+- **Strang im Anlagenschema:** Für jede Geräte-Messstelle (eigene, Ladepunkte, Klima, Waschmaschinen, Trockner, E-Fahrräder) gibt es jetzt eine Auswahl „Strang im Anlagenschema“: an der Hausverteilung (Vertrag Haushalt), am WP-Zähler parallel zur Wärmepumpe (Vertrag Wärmepumpe) oder in Wohnung 1/2 (hinter deren Zähler, wird dort abgezogen). Ersetzt die bisherigen zwei Felder „Zweig / Vertrag“ und „Hängt in“.
+- Anlagenschema: Verbraucher am WP-Zähler überlagern die Beschriftung „Wärmepumpe“ nicht mehr.
+
 ## 1.12.0 – 2026-12-12
 
 - **Fußbodenheizung (Homematic IP): eigene Topics je Regler.** Unter Einstellungen → Messstellen → Fußbodenheizung gibt es die Tabelle „Eigene Topics je Regler“ (Name, Topic des Reglers, Wohnung; bis 8 Regler, vorbelegt mit je einer Zeile für Wohnung 1 und 2). Das Topic kann mit oder ohne „/json“ eingetragen werden; ausgewertet werden die JSON-Nachricht des Geräts, JSON direkt auf dem Topic sowie Einzelwerte darunter (…/ventil_3, …/bad/ventil). Sobald ein Topic eingetragen ist, werden nur diese Regler abonniert und – in dieser Reihenfolge – angezeigt; alle Felder leer = automatische Erkennung über das Basis-Topic wie bisher. Eingetragene Regler ohne Nachricht erscheinen mit „wartet auf Daten“.

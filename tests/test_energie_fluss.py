@@ -206,6 +206,20 @@ class Messstellen(unittest.TestCase):
         self.assertAlmostEqual(r["senken"]["waschmaschine1"], 1000, delta=1)
         self.assertTrue([h for h in r["hinweise"] if "Wohnung EG" in h])
 
+    def test_freie_messstellen(self):
+        self.assertEqual(len(messstellen.FREI), 12)
+        self.assertIn("frei1", messstellen.UNTER)
+        self.assertIn("frei12", messstellen.GRUPPIERBAR)
+        m, f = messstellen.pruefen({"wohnung1": {"aktiv": True, "topic": "w1"},
+                                     "frei1": {"aktiv": True, "name": "Sauna", "topic": "sauna/power", "teil_von": "wohnung1"},
+                                     "frei2": {"aktiv": True, "name": "Gartenhaus", "topic": "garten/power", "zweig": "wp"}})
+        self.assertEqual(f, [])
+        self.assertEqual(m["frei1"]["name"], "Sauna")
+        self.assertEqual(messstellen.eltern(m, "frei1"), "wohnung1")
+        self.assertEqual(messstellen.effektiver_zweig(m, "frei2"), "wp")
+        self.assertEqual(m["frei3"]["name"], "Eigene Messstelle 3")
+        self.assertFalse(m["frei3"]["aktiv"])
+
     def test_parallel_am_wp_zaehler(self):
         # Klima am WP-Zähler: zählt zum WP-Zweig, aber nicht zur Wärmepumpe selbst
         r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-500, wp_innen=100, wp_aussen=900,

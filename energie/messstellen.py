@@ -40,6 +40,12 @@ MESSSTELLEN = {
     "ebike1": ("E-Fahrrad 1", "unter", "Shelly / Zwischenstecker am Ladegerät"),
     "ebike2": ("E-Fahrrad 2", "unter", "Shelly / Zwischenstecker am Ladegerät"),
 }
+# Frei hinzufügbare Messstellen: feste Plätze frei1…frei12, in den Einstellungen per „+ Messstelle“ belegt,
+# frei benannt und einem Strang zugewiesen (Hausverteilung, WP-Zähler, in Wohnung 1/2)
+ANZAHL_FREI = 12
+FREI = tuple(f"frei{i}" for i in range(1, ANZAHL_FREI + 1))
+MESSSTELLEN.update({k: (f"Eigene Messstelle {i}", "unter", "frei hinzugefügte Messstelle")
+                    for i, k in enumerate(FREI, 1)})
 # Temperaturfühler an den Rohren (Anzeige im Reiter Heizung → Anlage)
 MESSSTELLEN.update({
     "t_wp_vl": ("Wärmepumpe Vorlauf", "temp", "Rohrfühler Vorlauf von der Außeneinheit"),
