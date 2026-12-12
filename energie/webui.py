@@ -581,23 +581,42 @@ function sankey(el,M,fmt){
     const cy=o.y+o.h/2; g+=`<text class="sk-l" x="${x1-10}" y="${cy-2}" text-anchor="end">${esc(qName(q))}</text><text class="sk-v" x="${x1-10}" y="${cy+12}" text-anchor="end">${esc(fmt(qv[q]))} · ${nf(100*qv[q]/tot)} %</text>`; }
   for(const s of ss){ const o=SY[s]; g+=`<rect x="${x2}" y="${o.y}" width="${nw}" height="${o.h}" fill="${SF[s]||'#8796a3'}"/>`;
     const cy=o.y+o.h/2; g+=`<text class="sk-l" x="${x2+nw+10}" y="${cy-2}">${esc(sName(s))}</text><text class="sk-v" x="${x2+nw+10}" y="${cy+12}">${esc(fmt(sv[s]))}</text>`; }
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  const vb=`0 0 ${W} ${H}`, alt=el.firstElementChild;
+  if(alt&&alt.tagName.toLowerCase()==='svg'){ if(alt.getAttribute('viewBox')!==vb) alt.setAttribute('viewBox',vb); svgAbgleich(alt,g); }
+  else el.innerHTML=`<svg viewBox="${vb}">${g}</svg>`;
 }
 
 // ---------- Anlagenschema ----------
+// Ein-/Aus-Zustand mit Hysterese: Shelly & Co. senden nur alle paar Sekunden, berechnete Restwerte springen
+// dadurch kurz um null – ohne Hysterese würden Leitungen und Kreise ständig an- und ausgehen (Flackern)
+const AKTIV={};
+function aktiv(key,w){ const a=Math.abs(w||0), war=AKTIV[key]; const on=war?a>8:a>25; AKTIV[key]=on; return on; }
+// Neues SVG nicht einfach einsetzen, sondern nur geänderte Attribute/Texte übernehmen: Elemente bleiben bestehen,
+// Animationen laufen ohne Neustart weiter, nichts blitzt beim Neuzeichnen
+function svgAbgleich(ziel,html){
+  const neu=document.createElementNS('http://www.w3.org/2000/svg','svg'); neu.innerHTML=html;
+  const abgleich=(a,b)=>{
+    if(a.childNodes.length!==b.childNodes.length){ while(a.firstChild) a.removeChild(a.firstChild); while(b.firstChild) a.appendChild(b.firstChild); return; }
+    for(let i=0;i<a.childNodes.length;i++){ const x=a.childNodes[i], y=b.childNodes[i];
+      if(x.nodeType!==y.nodeType||(x.nodeType===1&&x.tagName!==y.tagName)){ a.replaceChild(y.cloneNode(true),x); continue; }
+      if(x.nodeType!==1){ if(x.nodeValue!==y.nodeValue) x.nodeValue=y.nodeValue; continue; }
+      for(const at of [...x.attributes]) if(!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+      for(const at of [...y.attributes]) if(x.getAttribute(at.name)!==at.value) x.setAttribute(at.name,at.value);
+      abgleich(x,y); } };
+  abgleich(ziel,neu); }
 function node(x,y,r,lab,val,col,on){ return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="${r}" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="${y-6}">${esc(lab)}</text><text class="nv" x="${x}" y="${y+12}">${esc(val)}</text></g>`; }
 function meter(x,y,lab,sub){ return `<g class="meter"><rect x="${x-30}" y="${y-15}" width="60" height="30"/><text x="${x}" y="${y-1}">${esc(lab)}</text><text x="${x}" y="${y+10}" style="font-size:8.5px">${esc(sub||'')}</text></g>`; }
-function flow(d,col,w,rev){ const on=Math.abs(w||0)>20; return `<path class="ln" d="${d}"/><path class="fl${on?' on':''}${rev?' rev':''}" d="${d}" style="stroke:${col}"/>`; }
+function flow(d,col,w,rev){ const on=aktiv(d,w); return `<path class="ln" d="${d}"/><path class="fl${on?' on':''}${rev?' rev':''}" d="${d}" style="stroke:${col}"/>`; }
 function zNode(x,y,zid,lab,ersatz,col,rolle){
   // Zähler als Knoten: Messwert des Zählers, sonst berechneter Wert (≈)
   let v=null, txt='–', unter='';
   const m=zid&&D.messstellen?D.messstellen[zid]:null; const w=m&&m.werte?m.werte[zid]:null;
   if(w&&w.v!=null&&w.frisch){ v=w.v; txt=pws(Math.abs(v)); unter=v>20?'Bezug':v<-20?'Einspeisung':''; }
   else if(ersatz!=null){ v=ersatz; txt='≈'+pws(Math.abs(ersatz)); unter='berechnet'; }
-  const on=Math.abs(v||0)>20;
+  const on=aktiv('z'+lab,v);
   return `<g class="node${on?' act':''}"><circle cx="${x}" cy="${y}" r="32" style="${on?'stroke:'+col:''}"/><text class="nl" x="${x}" y="${y-8}">${esc(lab)}</text><text class="nv" x="${x}" y="${y+9}" style="font-size:11.5px">${esc(txt)}</text></g>`+
-    `<text class="sk-v" x="${x}" y="${y+50}" text-anchor="middle" style="font-size:10px">${esc(rolle)}</text>`+(unter?`<text class="sk-v" x="${x}" y="${y+63}" text-anchor="middle" style="font-size:10px">${esc(unter)}</text>`:''); }
-function kNode(x,y,k,wert,col,unten,virt){ const on=(wert||0)>20;   // Verbraucher mit Beschriftung rechts (bzw. darunter, wenn rechts Geräte hängen); virt = berechneter Zähler
+    `<text class="sk-v" x="${x}" y="${y+50}" text-anchor="middle" style="font-size:10px">${esc(rolle)}</text>`+`<text class="sk-v" x="${x}" y="${y+63}" text-anchor="middle" style="font-size:10px">${esc(unter)}</text>`; }
+function kNode(x,y,k,wert,col,unten,virt){ const on=aktiv('k'+k,wert);   // Verbraucher mit Beschriftung rechts (bzw. darunter, wenn rechts Geräte hängen); virt = berechneter Zähler
   return `<g class="node${on?' act':''}${virt?' virt':''}">${virt?'<title>virtueller Zähler: Haushalt − Unterzähler</title>':''}<circle cx="${x}" cy="${y}" r="28" style="${on?'stroke:'+col:''}"/><text class="nv" x="${x}" y="${y+5}" style="font-size:11.5px">${esc(pws(wert))}</text></g>`+
     (unten?`<text class="sk-l" x="${x+36}" y="${y-10}" style="font-size:11.5px">${esc(sName(k))}</text>`:`<text class="sk-l" x="${x+38}" y="${y+(virt?1:5)}">${esc(sName(k))}</text>`+(virt?`<text class="sk-v" x="${x+38}" y="${y+15}" style="font-size:10px">virtuell = Haushalt − Unterzähler</text>`:'')); }
 function renderSchema(){
@@ -649,7 +668,7 @@ function renderSchema(){
   // Stromanbieter: wie viel gerade über welchen Vertrag aus dem Netz kommt (Kaskade Messkonzept 8)
   const Q=F.quellen||{};
   [['haus',78,'#60a5fa',Q.netz_haus||0],['wp',250,'#f472b6',Q.netz_wp||0]].forEach(([t,x,c,bez])=>{
-    const T=(D.tarife||{})[t]||{}, on=bez>20, nm=tName(t), kurz=nm.length>19?nm.slice(0,18)+'…':nm;
+    const T=(D.tarife||{})[t]||{}, on=aktiv('a'+t,bez), nm=tName(t), kurz=nm.length>19?nm.slice(0,18)+'…':nm;
     g+=flow(t==='haus'?`M${x},74 L70,${yWp-34}`:`M${x},74 C${x},${yWp-60} 120,${yWp-70} 96,${yWp-24}`, c, bez, false);
     g+=`<g class="anb${on?' act':''}"><title>${esc(nm)} – Vertrag ${t==='haus'?'Haushalt':'Wärmepumpe'}</title>`+
        `<rect x="${x-74}" y="16" width="148" height="58" rx="4" style="${on?'stroke:'+c:''}"/>`+
@@ -657,28 +676,28 @@ function renderSchema(){
        `<text class="an" x="${x-64}" y="48">${esc(kurz)}</text>`+
        `<text class="av" x="${x-64}" y="65" style="fill:${on?c:''}">${on?esc(pws(bez)):'0 W'}</text>`+
        `<text class="ap" x="${x+64}" y="65" text-anchor="end">${T.preis==null?'':esc(nf(T.preis,1))+' ct'}</text></g>`; });
-  g+=node(70,yWp,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',Math.abs(netz)>20);
+  g+=node(70,yWp,34,'NETZ',w.netz==null?'–':pws(Math.abs(netz)),'#60a5fa',aktiv('nNetz',netz));
   g+=zNode(190,yWp,R.z1==='netz'?'z1':R.z2==='netz'?'z2':null,zN,w.netz,'#60a5fa','Netzanschluss');
   g+=`<circle class="jn" cx="310" cy="${yWp}" r="6"/>`;
   g+=zNode(450,yWp,R.z2==='wp'?'z2':R.z1==='wp'?'z1':null,zWp,zweigWp,'#f472b6','WP-Zähler');
   g+=`<circle class="jn" cx="${xV}" cy="${yWp}" r="6"/>`;
-  g+=node(xWp,yWp,32,'WP',pws(wpSelbst),'#fb923c',wpSelbst>20)+`<text class="sk-l" x="${xWp}" y="${yWp+50}" text-anchor="middle">Wärmepumpe</text>`;
+  g+=node(xWp,yWp,32,'WP',pws(wpSelbst),'#fb923c',aktiv('nWp',wpSelbst))+`<text class="sk-l" x="${xWp}" y="${yWp+50}" text-anchor="middle">Wärmepumpe</text>`;
   wpKinder.forEach((k,i)=>{ g+=kNode(xKind,kindY[i],k,s[k],SF[k]); });
   const mitKindern=(x,y,k,xk=xKind)=>{ const kk=kidsOf(k); if(!kk.length){ g+=kNode(x,y,k,s[k],SF[k],false,hinter&&k==='haushalt'); return; }
     g+=kNode(x,y,k,gesamt(k),SF[k],true); kk.forEach((c,j)=>{ g+=kNode(xk,y+j*ZEILE,c,s[c],SF[c]); }); };
   wpPar.forEach((k,i)=>mitKindern(xWp,parY[i],k));
   g+=`<g class="meter"><rect x="250" y="${yHz-15}" width="120" height="30"/><text x="310" y="${yHz-1}">HUAWEI</text><text x="310" y="${yHz+10}" style="font-size:8.5px">Zähler Haushalt</text></g>`;
   g+=`<circle class="jn" cx="310" cy="${yH}" r="6"/><text class="sk-v" x="322" y="${yH-12}">Hausverteilung</text>`;
-  g+=node(186,yH,30,'WR',wr==null?'–':pws(wr),'#f5a524',Math.abs(wr||0)>20);
-  g+=node(70,yH-90,32,'PV',pws(w.pv),'#f5a524',(w.pv||0)>20);
-  g+=node(70,yH+90,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',Math.abs(ak)>20);
-  if(Math.abs(ak)>20) g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${ak>0?'lädt':'entlädt'} ${esc(pws(Math.abs(ak)))}</text>`;
-  if(hinter) g+=node(xHh,yH,34,'HAUSHALT',pws(w.haus),SF.haushalt,(w.haus||0)>20)+`<text class="sk-v" x="${xHh}" y="${yH+52}" text-anchor="middle">ganzer Zweig</text>`;
+  g+=node(186,yH,30,'WR',wr==null?'–':pws(wr),'#f5a524',aktiv('nWr',wr));
+  g+=node(70,yH-90,32,'PV',pws(w.pv),'#f5a524',aktiv('nPv',w.pv));
+  g+=node(70,yH+90,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',aktiv('nAk',ak));
+  g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${AKTIV.nAk?(ak>0?'lädt ':'entlädt ')+esc(pws(Math.abs(ak))):''}</text>`;   // immer vorhanden: gleiche Struktur, kein Neuaufbau
+  if(hinter) g+=node(xHh,yH,34,'HAUSHALT',pws(w.haus),SF.haushalt,aktiv('nHh',w.haus))+`<text class="sk-v" x="${xHh}" y="${yH+52}" text-anchor="middle">ganzer Zweig</text>`;
   cons.forEach((k,i)=>mitKindern(xC,consY[i],k,xK));
   // Die Linien werden bei jeder Abfrage neu gezeichnet; damit die Animation dabei nicht neu startet,
   // läuft sie für alle Linien auf einer gemeinsamen Zeitachse weiter (negative Verzögerung = aktuelle Phase)
   svg.style.setProperty('--ph',-(performance.now()%1440).toFixed(0)+'ms');
-  svg.innerHTML=g;
+  svgAbgleich(svg,g);
   $('schemaInfo').textContent='Netz: '+(F.herkunft.netz||'–');
 }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.1 – 2026-12-12
+
+- **Anlagenschema und Energiefluss flackern nicht mehr:**
+  - Beim Aktualisieren wird das Bild nicht mehr neu aufgebaut; nur geänderte Werte, Farben und Zustände werden in die bestehenden Elemente übernommen. Animationen laufen ungestört weiter, nichts blitzt auf.
+  - Leitungen und Kreise schalten mit Hysterese: an ab 25 W, aus erst unter 8 W. Shelly-Messwerte kommen nur alle 5 s; berechnete Restwerte (Haushalt/Allgemeinstrom, Bezug je Vertrag) springen dazwischen kurz um null – das ließ Leitungen bisher ständig an- und ausgehen.
+  - Das Bild behält immer denselben Aufbau (z. B. Text „lädt/entlädt“ und „Bezug/Einspeisung“ sind immer vorhanden, nur leer), damit kein Neuaufbau ausgelöst wird.
+
 ## 1.13.0 – 2026-12-12
 
 - **Eigene Messstellen frei hinzufügen:** Unter Einstellungen → Messstellen → „Eigene Messstellen“ mit „+ Messstelle hinzufügen“ bis zu 12 weitere MQTT-Messstellen anlegen (Name, Topic, JSON-Feld, Faktor, Gruppe) und mit „entfernen“ wieder freigeben. Sie erscheinen wie alle anderen Verbraucher im Anlagenschema, im Energiefluss, in den Bereichen, in Verbrauch/Kosten, in den Gruppen und per MQTT (`energie/verbraucher/freiN_w`).
