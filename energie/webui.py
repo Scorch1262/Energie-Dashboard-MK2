@@ -337,9 +337,12 @@ PAGE = r"""<!doctype html>
   <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
     <div class="form">
       <div class="f"><label class="chk"><input type="checkbox" id="hz_aktiv"> Fußbodenheizung anzeigen</label></div>
-      <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h">wie in der HmIP-MQTT-Bridge eingestellt</div></div>
+      <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h" id="hzBasisH">nur für die automatische Erkennung (wenn unten keine eigenen Topics eingetragen sind)</div></div>
     </div>
-    <div class="note"><b>So funktioniert die Einbindung:</b> Du musst je Aktor nichts eintragen. Die HmIP-MQTT-Bridge sendet jedes Homematic-Gerät unter <span class="hl">&lt;Basis-Topic&gt;/&lt;Raum&gt;/&lt;Gerät&gt;/json</span>. Das Energie-Dashboard hört auf <span class="hl">&lt;Basis-Topic&gt;/#</span> und nimmt automatisch jedes Gerät auf, das Ventilwerte (Ventilöffnung je Kanal) sendet – also die Fußbodenheizungsaktoren. Jeder Aktor wird eine eigene Karte im Reiter Heizung, mit seinen Kanälen (Zonen) darin. Thermostate, Fensterkontakte usw. werden ignoriert. Unten ordnest du jeden Aktor seiner Wohnung zu (je Wohnung ein Regler) – im Reiter Heizung erscheint dann jede Wohnung als eigener Bereich. Außerdem kannst du jedem Aktor und jeder Zone einen Namen geben und Aktoren ausblenden.</div>
+    <div class="ph" style="padding-left:0;margin-top:6px"><b>Eigene Topics je Regler</b><span class="r small">z. B. ein Regler je Wohnung</span></div>
+    <table class="vbt" id="hzRegTab"></table>
+    <div class="acts" style="margin-top:6px"><button class="btn" id="hzRegAdd">+ Regler</button><span class="small">Topic des Geräts, z. B. <span class="hl">homematic/flur-og/fussbodenheizung-og</span> (mit oder ohne „/json“). Sobald hier ein Topic steht, werden nur diese Regler abonniert und angezeigt; alle Felder leer = automatische Erkennung über das Basis-Topic.</span></div>
+    <div class="note"><b>Automatische Erkennung</b> (ohne eigene Topics): Du musst je Aktor nichts eintragen. Die HmIP-MQTT-Bridge sendet jedes Homematic-Gerät unter <span class="hl">&lt;Basis-Topic&gt;/&lt;Raum&gt;/&lt;Gerät&gt;/json</span>. Das Energie-Dashboard hört auf <span class="hl">&lt;Basis-Topic&gt;/#</span> und nimmt automatisch jedes Gerät auf, das Ventilwerte (Ventilöffnung je Kanal) sendet – also die Fußbodenheizungsaktoren. Jeder Aktor wird eine eigene Karte im Reiter Heizung, mit seinen Kanälen (Zonen) darin. Thermostate, Fensterkontakte usw. werden ignoriert. Unten ordnest du jeden Aktor seiner Wohnung zu (je Wohnung ein Regler) – im Reiter Heizung erscheint dann jede Wohnung als eigener Bereich. Außerdem kannst du jedem Aktor und jeder Zone einen Namen geben und Aktoren ausblenden.</div>
     <div id="hzNamen" style="margin-top:12px"></div>
   </div></div>
   <div class="acts"><button class="btn pri" id="msSave">Messstellen speichern</button><span class="msg" id="msMsg"></span></div>
@@ -935,7 +938,7 @@ function renderHz(){
   if(!H.length){ $('fbh').innerHTML='<div class="panel" style="grid-column:1/-1"><div class="ph"><b>Fußbodenheizung</b></div><div class="pb"><div class="empty">Noch keine Aktoren mit Ventilen empfangen. Basis-Topic der HmIP-MQTT-Bridge unter Einstellungen → Messstellen prüfen (MQTT muss verbunden sein).</div></div></div>'; return; }
   // je Wohnung ein eigener Bereich; nicht zugeordnete Regler danach
   const gruppen=[...['wohnung1','wohnung2'].map(w=>({w,G:H.filter(g=>g.wohnung===w)})).filter(x=>x.G.length),{w:'',G:H.filter(g=>!g.wohnung)}].filter(x=>x.G.length);
-  const zonenHtml=g=>`<div class="small" style="margin:4px 0 6px">${esc(g.name)}${g.raum?' · '+esc(g.raum):''} · Ø Ventil ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</div>
+  const zonenHtml=g=>g.wartet?`<div class="small" style="margin:4px 0 6px">${esc(g.name)} · wartet auf Daten vom Topic <span class="topic">${esc(g.topic)}</span></div>`:`<div class="small" style="margin:4px 0 6px">${esc(g.name)}${g.raum?' · '+esc(g.raum):''} · Ø Ventil ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</div>
     ${g.zonen.map(z=>`<div class="zone"><span>${esc(z.name)}</span><div class="vb"><i style="width:${Math.max(0,Math.min(100,z.ventil||0))}%"></i></div><b>${z.ventil==null?'–':nf(z.ventil)+' %'}</b><small>${z.temp!=null?nf(z.temp,1)+' °C':esc(z.status||'')}</small></div>`).join('')}`;
   $('fbh').innerHTML=gruppen.map(({w,G})=>{
     const alle=G.flatMap(g=>g.zonen.map(z=>z.ventil)).filter(v=>v!=null); const mittel=alle.length?alle.reduce((a,b)=>a+b,0)/alle.length:null;
@@ -1018,16 +1021,31 @@ function msBuild(){
   const grn=[...new Set(CINFO.reihenfolge.map(id=>E.messstellen[id].gruppe).filter(Boolean))].sort();
   $('msListe').innerHTML=out.join('')+`<datalist id="grListe">${grn.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`;
   for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>$('ms_'+id).classList.toggle('off',!e.target.checked);
-  $('ms_alter').value=E.max_alter_s; $('ms_netzq').value=E.netz_quelle||'huawei'; const SC=E.schema||{}; $('ms_schema').value=SC.unter_hinter_haushalt?'1':'0'; $('ms_rest').value=SC.rest_name||'Allgemeinstrom'; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic;
+  $('ms_alter').value=E.max_alter_s; $('ms_netzq').value=E.netz_quelle||'huawei'; const SC=E.schema||{}; $('ms_schema').value=SC.unter_hinter_haushalt?'1':'0'; $('ms_rest').value=SC.rest_name||'Allgemeinstrom'; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic; hzRegBuild();
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
   hzNamenBuild(); msLive();
 }
+let HZR=null;
+function hzRegBuild(){ if(!CFG) return; const R=CFG.energie.heizung.regler||[];
+  HZR=R.length?JSON.parse(JSON.stringify(R)):[{name:'',topic:'',wohnung:'wohnung1'},{name:'',topic:'',wohnung:'wohnung2'}]; hzRegZeichnen(); }
+function hzRegZeichnen(){
+  const st='width:100%;background:var(--bg2);border:1px solid var(--line2);padding:6px 8px;font-family:var(--mono);font-size:12.5px;color:var(--txt);outline:none';
+  $('hzRegTab').innerHTML='<tr><th style="width:22%">Name</th><th>Topic des Reglers</th><th style="width:22%">gehört zu</th><th style="width:40px"></th></tr>'+HZR.map((r,i)=>`<tr data-i="${i}">
+      <td><input type="text" class="hzr-n" value="${esc(r.name||'')}" placeholder="z. B. Fußbodenheizung EG" maxlength="40" style="${st}"></td>
+      <td><input type="text" class="hzr-t" data-topic="1" value="${esc(r.topic||'')}" placeholder="homematic/…/fussbodenheizung" style="${st}"></td>
+      <td><select class="sel2 hzr-w">${[['','keiner Wohnung'],['wohnung1',sName('wohnung1')],['wohnung2',sName('wohnung2')]].map(([v,l])=>`<option value="${v}" ${(r.wohnung||'')===v?'selected':''}>${esc(l)}</option>`).join('')}</select></td>
+      <td><button class="btn" data-hzrdel="${i}" title="Regler entfernen">✕</button></td></tr>`).join('');
+  $('hzRegTab').querySelectorAll('[data-hzrdel]').forEach(b=>b.onclick=()=>{ hzRegLesen(); HZR.splice(Number(b.dataset.hzrdel),1); hzRegZeichnen(); });
+  $('hzRegAdd').disabled=HZR.length>=8; }
+function hzRegLesen(){ HZR=[...$('hzRegTab').querySelectorAll('tr[data-i]')].map(tr=>({name:tr.querySelector('.hzr-n').value.trim(),topic:tr.querySelector('.hzr-t').value.trim(),wohnung:tr.querySelector('.hzr-w').value})); }
+$('hzRegAdd').onclick=()=>{ hzRegLesen(); HZR.push({name:'',topic:'',wohnung:''}); hzRegZeichnen(); };
 function hzNamenBuild(){ if(!CFG||!D) return; const N=CFG.energie.heizung.namen||{}; const WO=CFG.energie.heizung.wohnung||{}; const AUS=new Set(CFG.energie.heizung.aus||[]); const H=D.heizung||[];
-  if(!H.length){ $('hzNamen').innerHTML='<div class="empty">Noch keine Aktoren mit Ventilen empfangen. Läuft die HmIP-MQTT-Bridge und stimmt das Basis-Topic? MQTT muss verbunden sein.</div>'; return; }
+  const eigen=(CFG.energie.heizung.regler||[]).length>0;
+  if(!H.length){ $('hzNamen').innerHTML=`<div class="empty">${eigen?'Von den eingetragenen Topics kam noch keine Nachricht.':'Noch keine Aktoren mit Ventilen empfangen. Läuft die HmIP-MQTT-Bridge und stimmt das Basis-Topic?'} MQTT muss verbunden sein.</div>`; return; }
   $('hzNamen').innerHTML=H.map(g=>`<div class="ms" style="margin-top:10px"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" class="hza" data-t="${esc(g.topic)}" ${AUS.has(g.topic)?'':'checked'}> anzeigen</label>
-      <input type="text" class="hzn" data-k="${esc(g.topic)}" value="${esc(N[g.topic]||'')}" placeholder="${esc(g.name_auto)}" maxlength="40">
-      <select class="hzw" data-t="${esc(g.topic)}" style="width:auto">${[['','keiner Wohnung zugeordnet'],['wohnung1',sName('wohnung1')],['wohnung2',sName('wohnung2')]].map(([v,l])=>`<option value="${v}" ${(WO[g.topic]||'')===v?'selected':''}>${v?'gehört zu ':''}${esc(l)}</option>`).join('')}</select>
-      <span class="ds">${esc(g.modell||'Fußbodenheizungsaktor')}${g.raum?' · Raum '+esc(g.raum):''} · <span class="topic">${esc(g.topic)}</span></span><div class="live">${g.zonen.length} Zonen</div></div>
+      ${eigen?`<b style="font-weight:500">${esc(g.name)}</b><span class="small">${g.wohnung?'· '+esc(sName(g.wohnung)):''}</span>`:`<input type="text" class="hzn" data-k="${esc(g.topic)}" value="${esc(N[g.topic]||'')}" placeholder="${esc(g.name_auto)}" maxlength="40">
+      <select class="hzw" data-t="${esc(g.topic)}" style="width:auto">${[['','keiner Wohnung zugeordnet'],['wohnung1',sName('wohnung1')],['wohnung2',sName('wohnung2')]].map(([v,l])=>`<option value="${v}" ${(WO[g.topic]||'')===v?'selected':''}>${v?'gehört zu ':''}${esc(l)}</option>`).join('')}</select>`}
+      <span class="ds">${esc(g.modell||'Fußbodenheizungsaktor')}${g.raum?' · Raum '+esc(g.raum):''} · <span class="topic">${esc(g.topic)}</span></span><div class="live">${g.wartet?'wartet auf Daten':g.zonen.length+' Zonen'}</div></div>
     <table class="vbt"><tr><th style="width:30%">Zone (Bridge)</th><th>eigener Name</th><th style="width:90px">Ventil</th></tr>${g.zonen.map(x=>`<tr><td>${esc(x.auto)}</td><td><input type="text" class="hzn" data-k="${esc(x.key)}" value="${esc(N[x.key]||'')}" placeholder="${esc(x.auto)}" maxlength="40"></td><td>${x.ventil==null?'–':nf(x.ventil)+' %'}</td></tr>`).join('')}</table></div>`).join(''); }
 function msLive(){ if(!D||!CINFO) return; const S=D.messstellen||{}; const ZN={ok:['ok','ok'],aus:['aus',''],fehlt:['kein Topic','warn'],wartet:['wartet auf Werte','warn'],alt:['veraltet','err'],fehler:['Fehler','err']};
   for(const id of CINFO.reihenfolge){ const el=$('live_'+id); if(!el) continue; const s=S[id]; if(!s){ el.textContent='–'; continue; }
@@ -1045,7 +1063,8 @@ function msCollect(){ const E=CFG.energie; const out={}; for(const id of CINFO.r
   for(const k in (E.heizung.namen||{})) if(!(k in namen)&&!document.querySelector('.hzn[data-k="'+CSS.escape(k)+'"]')) namen[k]=E.heizung.namen[k];
   const aus=new Set(E.heizung.aus||[]); document.querySelectorAll('.hza').forEach(c=>{ c.checked?aus.delete(c.dataset.t):aus.add(c.dataset.t); });
   const wohnung=Object.assign({},E.heizung.wohnung||{}); document.querySelectorAll('.hzw').forEach(x=>{ if(x.value) wohnung[x.dataset.t]=x.value; else delete wohnung[x.dataset.t]; });
-  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus],wohnung},max_alter_s:Number($('ms_alter').value),netz_quelle:$('ms_netzq').value,schema:{unter_hinter_haushalt:$('ms_schema').value==='1',rest_name:$('ms_rest').value.trim()||'Allgemeinstrom'}}; }
+  hzRegLesen();
+  return {messstellen:out,heizung:{aktiv:$('hz_aktiv').checked,basis_topic:$('hz_basis').value.trim(),namen,aus:[...aus],wohnung,regler:HZR.filter(r=>r.topic)},max_alter_s:Number($('ms_alter').value),netz_quelle:$('ms_netzq').value,schema:{unter_hinter_haushalt:$('ms_schema').value==='1',rest_name:$('ms_rest').value.trim()||'Allgemeinstrom'}}; }
 $('msSave').onclick=async()=>{ if(!CFG) return; msg('msMsg','speichere …'); try{ const j=await post('api/messstellen',msCollect()); if(!j.ok){ msg('msMsg',j.fehler,'err'); return; } msg('msMsg','Gespeichert – Messstellen werden neu abonniert.','ok'); await loadCfg(); poll(); loadMonate(); }catch(e){ msg('msMsg','Fehler: '+e,'err'); } };
 $('tsGo').onclick=async()=>{ msg('tsMsg','suche … (6 s)'); $('tsGo').disabled=true;
   try{ const j=await post('api/topics_suchen',{sekunden:6,filter:$('tsFilter').value.trim()}); if(!j.ok){ msg('tsMsg',j.fehler,'err'); return; }

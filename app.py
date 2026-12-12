@@ -40,7 +40,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.11.2"
+APP_VERSION = "1.12.0"
 CONFIG_VERSION = 1
 
 
@@ -564,7 +564,7 @@ def daten():
         "messstellen": messstellen_status(),
         "automatik": app_solar.automatik_status() if app_solar.poller is not None else None,
         "wp": wp_info(),
-        "heizung": dienst.messwerte.heizung.snapshot(e["heizung"]["namen"], e["heizung"]["aus"], e["heizung"].get("wohnung")) if dienst and e["heizung"]["aktiv"] else [],
+        "heizung": _hz_snapshot(e["heizung"]) if dienst and e["heizung"]["aktiv"] else [],
         "heizung_aktiv": e["heizung"]["aktiv"],
     }
 
@@ -597,6 +597,23 @@ def bilanz_daten(art):
     mittel = {tid: (b["preis_sum"][tid] / b["dauer_s"]) if b["dauer_s"] > 0 else None for tid in TF.TARIF_IDS}
     return dict(b, grundpreis=grund, mittelpreis=mittel, zweige={s: dienst.zweig_von(s) for s in
                                                                   {k.split(">")[1] for k in b["e"]}})
+
+
+def _hz_snapshot(h):
+    namen, wohnung = MS.regler_namen_wohnung(h)
+    snap = dienst.messwerte.heizung.snapshot(namen, h["aus"], wohnung)
+    if h.get("regler"):              # eigene Topics: nur die eingetragenen Regler, in deren Reihenfolge
+        reihe = [r["topic"] for r in h["regler"]]
+        da = {g["topic"]: g for g in snap}
+        snap = []
+        for r in h["regler"]:
+            g = da.get(r["topic"]) or {   # eingetragen, aber noch keine Nachricht empfangen
+                "topic": r["topic"], "name": r["name"] or r["topic"].rsplit("/", 1)[-1],
+                "name_auto": r["topic"].rsplit("/", 1)[-1], "ausgeblendet": r["topic"] in h["aus"],
+                "wohnung": r["wohnung"], "raum": "", "modell": "", "verfuegbar": False, "zeit": 0,
+                "zonen": [], "mittel": None, "offen": 0, "wartet": True}
+            snap.append(g)
+    return snap
 
 
 def monate_daten(n=13):

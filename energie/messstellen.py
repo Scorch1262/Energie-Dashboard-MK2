@@ -93,7 +93,10 @@ for _id in GRUPPIERBAR:
     DEFAULT_MESSSTELLEN[_id]["gruppe"] = ""
 for _id in TEMPERATUREN:
     DEFAULT_MESSSTELLEN[_id] = _ms(MESSSTELLEN[_id][0], False, offset=0)
-DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": [], "wohnung": {}}
+DEFAULT_HEIZUNG = {"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": [], "wohnung": {},
+                   # eigene Topics je Fußbodenheizungsregler (z. B. einer je Wohnung); leer = automatische Erkennung
+                   "regler": []}
+MAX_REGLER = 8
 HEIZUNG_WOHNUNGEN = ("wohnung1", "wohnung2")
 
 
@@ -200,7 +203,41 @@ def heizung_pruefen(h):
     out["aus"] = sorted({str(t)[:200] for t in aus[:100] if isinstance(t, str) and t})
     wo = h.get("wohnung") if isinstance(h.get("wohnung"), dict) else {}
     out["wohnung"] = {str(k)[:200]: v for k, v in list(wo.items())[:100] if v in HEIZUNG_WOHNUNGEN}
+    reg = h.get("regler") if isinstance(h.get("regler"), list) else []
+    out["regler"], gesehen = [], set()
+    for r in reg[:MAX_REGLER]:
+        if not isinstance(r, dict):
+            continue
+        rt = regler_topic(r.get("topic"))
+        if not rt:
+            continue
+        if not _topic_ok(rt):
+            fehler.append(f"Heizung: Topic „{rt}“ darf kein # oder + enthalten")
+            continue
+        if rt in gesehen:
+            fehler.append(f"Heizung: Topic „{rt}“ ist doppelt eingetragen")
+            continue
+        gesehen.add(rt)
+        out["regler"].append({"name": " ".join(str(r.get("name") or "").split())[:40], "topic": rt,
+                              "wohnung": r.get("wohnung") if r.get("wohnung") in HEIZUNG_WOHNUNGEN else ""})
     return out, fehler
+
+
+def regler_topic(t):
+    """Topic eines Reglers vereinheitlichen: ohne führenden/abschließenden „/“ und ohne „/json“."""
+    t = str(t or "").strip().strip("/")
+    return t[:-5] if t.endswith("/json") else t
+
+
+def regler_namen_wohnung(h):
+    """Namen und Wohnungszuordnung aus der Heizungs-Konfiguration – eigene Regler-Topics haben Vorrang."""
+    namen, wohnung = dict(h.get("namen") or {}), dict(h.get("wohnung") or {})
+    for r in h.get("regler") or []:
+        if r.get("name"):
+            namen[r["topic"]] = r["name"]
+        if r.get("wohnung"):
+            wohnung[r["topic"]] = r["wohnung"]
+    return namen, wohnung
 
 
 # --------------------------------------------------------------------------
@@ -268,10 +305,11 @@ class Heizung:
                                        "verfuegbar": True, "zeit": 0, "zonen": {}}
         return g
 
-    def nachricht(self, basis, topic, payload):
-        if not topic.startswith(basis + "/"):
+    def nachricht(self, basis, topic, payload, zwingen=False):
+        """basis "" erlaubt (Regler-Topic ohne Elternebene); zwingen = eigenes Regler-Topic, auch ohne Ventilwerte anlegen."""
+        if basis and not topic.startswith(basis + "/"):
             return
-        rest = topic[len(basis) + 1:]
+        rest = topic[len(basis) + 1:] if basis else topic
         text = payload.decode("utf-8", "replace") if isinstance(payload, (bytes, bytearray)) else str(payload)
         now = time.time()
         if rest.endswith("/json"):
@@ -287,7 +325,7 @@ class Heizung:
                 if feld is None:
                     continue
                 zonen.setdefault(z, {})[feld] = v
-            if not any("ventil" in z for z in zonen.values()):
+            if not zwingen and not any("ventil" in z for z in zonen.values()):
                 return                          # kein Ventil -> keine Fußbodenheizung
             with self.lock:
                 g = self._geraet(topic[:-5])
@@ -317,11 +355,11 @@ class Heizung:
             return
         m = re.match(rf"^{feld}_(\d+)$", letzter)
         if m:
-            zone, geraet = f"kanal-{m.group(1)}", "/".join([basis] + teile[:-1])
+            zone, geraet = f"kanal-{m.group(1)}", "/".join(([basis] if basis else []) + teile[:-1])
         elif len(teile) >= 3:
-            zone, geraet = teile[-2], "/".join([basis] + teile[:-2])
+            zone, geraet = teile[-2], "/".join(([basis] if basis else []) + teile[:-2])
         else:
-            zone, geraet = "", "/".join([basis] + teile[:-1])
+            zone, geraet = "", "/".join(([basis] if basis else []) + teile[:-1])
         try:
             val = float(text) if feld != "ventil_status" else text[:40]
         except ValueError:
@@ -417,7 +455,10 @@ class Messwerte:
         c = self.cfg_getter()
         t = sorted({a[0] for a in self._abos()} | set(self.diagramme.topics() if self.diagramme else []))
         h = c["heizung"]
-        if h["aktiv"] and h["basis_topic"]:
+        if h["aktiv"] and h.get("regler"):
+            for r in h["regler"]:                       # eigene Topics je Regler
+                t += [r["topic"], r["topic"] + "/#"]
+        elif h["aktiv"] and h["basis_topic"]:
             t.append(h["basis_topic"] + "/#")
         return t
 
@@ -426,7 +467,16 @@ class Messwerte:
         self.empfangen += 1
         c = self.cfg_getter()
         h = c["heizung"]
-        if h["aktiv"] and h["basis_topic"] and topic.startswith(h["basis_topic"] + "/"):
+        if h["aktiv"] and h.get("regler"):
+            for r in h["regler"]:
+                rt = r["topic"]
+                if topic == rt or topic.startswith(rt + "/"):
+                    eltern = rt.rsplit("/", 1)[0] if "/" in rt else ""
+                    # JSON direkt auf dem Regler-Topic wie …/json behandeln
+                    t2 = rt + "/json" if topic == rt else topic
+                    self.heizung.nachricht(eltern, t2, payload, zwingen=True)
+                    break
+        elif h["aktiv"] and h["basis_topic"] and topic.startswith(h["basis_topic"] + "/"):
             self.heizung.nachricht(h["basis_topic"], topic, payload)
         if self.diagramme:
             self.diagramme.nachricht(topic, payload, now)

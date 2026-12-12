@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 – 2026-12-12
+
+- **Fußbodenheizung (Homematic IP): eigene Topics je Regler.** Unter Einstellungen → Messstellen → Fußbodenheizung gibt es die Tabelle „Eigene Topics je Regler“ (Name, Topic des Reglers, Wohnung; bis 8 Regler, vorbelegt mit je einer Zeile für Wohnung 1 und 2). Das Topic kann mit oder ohne „/json“ eingetragen werden; ausgewertet werden die JSON-Nachricht des Geräts, JSON direkt auf dem Topic sowie Einzelwerte darunter (…/ventil_3, …/bad/ventil). Sobald ein Topic eingetragen ist, werden nur diese Regler abonniert und – in dieser Reihenfolge – angezeigt; alle Felder leer = automatische Erkennung über das Basis-Topic wie bisher. Eingetragene Regler ohne Nachricht erscheinen mit „wartet auf Daten“.
+- Konfiguration: `energie.heizung.regler` = `[{"name", "topic", "wohnung"}]`.
+
 ## 1.11.2 – 2026-12-12
 
 - **Heizung → Anlage:** Die Rohrtemperaturen werden kleiner dargestellt und stehen jetzt neben der Leitung (darüber bzw. darunter) statt auf ihr – die Animation auf den Leitungen bleibt vollständig sichtbar. Die Kennzeichnung „VL“/„RL“ an den Leitungen zwischen Außen- und Inneneinheit entfällt (Vor-/Rücklauf ergibt sich aus Lage und Farbe, Name im Tooltip).

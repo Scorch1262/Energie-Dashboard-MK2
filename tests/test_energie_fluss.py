@@ -334,6 +334,27 @@ class Messstellen(unittest.TestCase):
         cfg = messstellen.heizung_pruefen({"aktiv": True, "basis_topic": "homematic", "namen": {}, "aus": ["homematic/og/fbh2", 5]})[0]
         self.assertEqual(cfg["aus"], ["homematic/og/fbh2"])
 
+    def test_heizung_eigene_topics(self):
+        cfg_h, f = messstellen.heizung_pruefen({"aktiv": True, "basis_topic": "homematic", "regler": [
+            {"name": "FBH EG", "topic": "homematic/technik/fbh-eg/json", "wohnung": "wohnung1"},
+            {"name": "FBH OG", "topic": "/eigene/fbh-og/", "wohnung": "wohnung2"},
+            {"name": "doppelt", "topic": "homematic/technik/fbh-eg"}, {"name": "leer", "topic": ""}]})
+        self.assertEqual([r["topic"] for r in cfg_h["regler"]], ["homematic/technik/fbh-eg", "eigene/fbh-og"])
+        self.assertEqual(len(f), 1)
+        cfg = {"messstellen": messstellen.pruefen({})[0], "heizung": cfg_h, "tarife": tarife.pruefen(None)[0]}
+        mw = messstellen.Messwerte(lambda: cfg)
+        self.assertIn("eigene/fbh-og/#", mw.topics())
+        self.assertNotIn("homematic/#", mw.topics())                 # keine automatische Erkennung mehr
+        mw.on_message("homematic/technik/fbh-eg/json", b'{"ventil_1": 40, "ventil_2": 20}')
+        mw.on_message("eigene/fbh-og/ventil_3", b"55")                  # Einzelwert unter eigenem Topic
+        mw.on_message("homematic/anderes/fbh/json", b'{"ventil_1": 10}')   # nicht eingetragen -> ignoriert
+        namen, wohnung = messstellen.regler_namen_wohnung(cfg_h)
+        snap = {g["topic"]: g for g in mw.heizung.snapshot(namen, [], wohnung)}
+        self.assertEqual(set(snap), {"homematic/technik/fbh-eg", "eigene/fbh-og"})
+        self.assertEqual(snap["homematic/technik/fbh-eg"]["name"], "FBH EG")
+        self.assertEqual(snap["eigene/fbh-og"]["wohnung"], "wohnung2")
+        self.assertEqual(snap["eigene/fbh-og"]["zonen"][0]["ventil"], 55)
+
     def test_heizung_je_wohnung(self):
         h = messstellen.Heizung()
         h.nachricht("homematic", "homematic/eg/fbh/json", b'{"name":"FBH EG","ventil_1":40}')

@@ -247,7 +247,19 @@
       "wohnung": {
         "homematic/technik/fussbodenheizung-eg": "wohnung1",
         "homematic/flur-og/fussbodenheizung-og": "wohnung2"
-      }
+      },
+      "regler": [
+        {
+          "name": "Fußbodenheizung EG",
+          "topic": "homematic/technik/fussbodenheizung-eg",
+          "wohnung": "wohnung1"
+        },
+        {
+          "name": "Fußbodenheizung OG",
+          "topic": "homematic/flur-og/fussbodenheizung-og",
+          "wohnung": "wohnung2"
+        }
+      ]
     },
     "tarife": {
       "haus": {
