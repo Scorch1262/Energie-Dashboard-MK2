@@ -83,7 +83,7 @@ main{padding:18px 20px 40px;max-width:1500px;margin:0 auto}
 .bv{font-family:ui-monospace,Consolas,monospace;font-size:12px;fill:#d9e1e8}
 .bs{font-family:ui-monospace,Consolas,monospace;font-size:9.5px;fill:#5d6b77}
 .pipe{stroke:#26313b;stroke-width:5;fill:none;stroke-linecap:round}
-.rt rect{fill:#0b0f13;stroke-width:1.3}.rt text{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;fill:#e6edf3;text-anchor:middle}
+.rt rect{fill:#0b0f13;fill-opacity:.82;stroke-width:1;stroke-opacity:.8}.rt text{font-family:ui-monospace,Consolas,monospace;font-size:9px;fill:#e6edf3;text-anchor:middle}
 .rt.alt text{fill:#5d6b77}.rn{font-family:ui-monospace,Consolas,monospace;font-size:9px;fill:#8796a3}
 .fl{stroke-width:2.5;fill:none;stroke-dasharray:6 9;animation:dash 1.1s linear infinite;opacity:0;stroke-linecap:round}
 .fl.on{opacity:1}.fl.rev{animation-direction:reverse}
@@ -616,14 +616,15 @@ function renderSchema(inn,aus){
   renderRohre();
 }
 // Rohrtemperaturen (MQTT-Fühler aus den Messstellen des Energie-Dashboards) direkt an den Leitungen
-const ROHR_POS={t_wp_vl:[220,120,'#f26d6d','VL '],t_wp_rl:[220,180,'#60a5fa','RL '],t_hz_vl:[448,100,'#f26d6d',''],t_hz_rl:[453,130,'#60a5fa',''],
-  t_ww:[733,180,'#f26d6d',''],t_zirk:[733,214,'#f5a524',''],t_kw:[733,244,'#60a5fa','']};
+// Werte klein NEBEN der Leitung (darüber bzw. darunter), damit die Animation auf der Leitung sichtbar bleibt
+const ROHR_POS={t_wp_vl:[220,108,'#f26d6d'],t_wp_rl:[220,192,'#60a5fa'],t_hz_vl:[448,89,'#f26d6d'],t_hz_rl:[453,141,'#60a5fa'],
+  t_ww:[733,169,'#f26d6d'],t_zirk:[733,203,'#f5a524'],t_kw:[733,256,'#60a5fa']};
 function renderRohre(){
   const R=D.rohre||{}; let g='';
-  for(const [id,[x,y,c,vor]] of Object.entries(ROHR_POS)){ const r=R[id]; if(!r) continue;
-    const t=vor+(r.v==null?'– °C':nf(r.v,1)+' °C'); const w=Math.max(46,t.length*6.6+10);
+  for(const [id,[x,y,c]] of Object.entries(ROHR_POS)){ const r=R[id]; if(!r) continue;
+    const t=r.v==null?'– °C':nf(r.v,1)+' °C'; const w=t.length*5.5+8;
     g+=`<g class="rt${r.v==null?' alt':''}"><title>${esc(r.name)}${r.v==null?' – kein aktueller Wert'+(r.fehler?' ('+esc(r.fehler)+')':''):''}${r.alter!=null?' · vor '+r.alter+' s':''}</title>`+
-       `<rect x="${x-w/2}" y="${y-9}" width="${w}" height="18" rx="9" stroke="${c}"/><text x="${x}" y="${y+3.6}">${t}</text></g>`; }
+       `<rect x="${x-w/2}" y="${y-6.5}" width="${w}" height="13" rx="6.5" stroke="${c}"/><text x="${x}" y="${y+3.1}">${t}</text></g>`; }
   $('gRohre').innerHTML=g;
   const trink=['t_ww','t_zirk','t_kw'].some(k=>R[k]);
   $('gTw').style.display=trink?'':'none'; $('svg').closest('.schema').classList.toggle('breit',trink); $('svg').setAttribute('viewBox','0 0 '+(trink?890:720)+' 300');

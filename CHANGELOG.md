@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.2 – 2026-12-12
+
+- **Heizung → Anlage:** Die Rohrtemperaturen werden kleiner dargestellt und stehen jetzt neben der Leitung (darüber bzw. darunter) statt auf ihr – die Animation auf den Leitungen bleibt vollständig sichtbar. Die Kennzeichnung „VL“/„RL“ an den Leitungen zwischen Außen- und Inneneinheit entfällt (Vor-/Rücklauf ergibt sich aus Lage und Farbe, Name im Tooltip).
+
 ## 1.11.1 – 2026-12-11
 
 - **Eigene Diagramme: Einheit je Linie.** Jede Linie kann eine eigene Einheit bekommen (leer = Standard-Einheit des Diagramms). Je Einheit zeichnet das Diagramm eine eigene Skala: die erste links, weitere rechts in der Farbe ihrer Linie. Legende und Tooltip zeigen die Werte mit der jeweiligen Einheit.
