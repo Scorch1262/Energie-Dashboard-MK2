@@ -427,7 +427,8 @@ function tName(t){ return D&&D.tarife&&D.tarife[t]?D.tarife[t].name:(t==='haus'?
 function hatUnterHaus(){ return !!D && UNTER.some(k=>D.aktiv[k]&&D.zweige[k]!=='wp'); }
 function qName(q){ return q==='pv'?'PV':q==='akku'?'Speicher':q==='netz_haus'?'Netz · '+tName('haus'):q==='netz_wp'?'Netz · '+tName('wp'):'nicht zuzuordnen'; }
 function hinterHaushalt(){ return !!(D&&D.schema&&D.schema.unter_hinter_haushalt); }
-function sName(s){ switch(s){ case 'haushalt': return !hatUnterHaus()?'Haushalt':hinterHaushalt()?(D.schema.rest_name||'Allgemeinstrom'):'Haushalt (Rest/Allgemein)';
+function imRest(){ return !!(D&&D.eltern&&Object.values(D.eltern).includes('haushalt')); }
+function sName(s){ switch(s){ case 'haushalt': return !hatUnterHaus()&&!imRest()?'Haushalt':(hinterHaushalt()||imRest())?((D.schema&&D.schema.rest_name)||'Allgemeinstrom'):'Haushalt (Rest/Allgemein)';
   case 'wp': return 'Wärmepumpe'; case 'akku': return 'Speicher laden'; case 'einspeisung': return 'Einspeisung';
   case 'verluste': return 'Wandlungsverluste'; case 'differenz': return 'Messabweichung';
   default: return (D&&D.namen&&D.namen[s])||s; } }
@@ -684,7 +685,7 @@ function renderSchema(){
   g+=node(xWp,yWp,32,'WP',pws(wpSelbst),'#fb923c',aktiv('nWp',wpSelbst))+`<text class="sk-l" x="${xWp}" y="${yWp+50}" text-anchor="middle">Wärmepumpe</text>`;
   wpKinder.forEach((k,i)=>{ g+=kNode(xKind,kindY[i],k,s[k],SF[k]); });
   const mitKindern=(x,y,k,xk=xKind)=>{ const kk=kidsOf(k); if(!kk.length){ g+=kNode(x,y,k,s[k],SF[k],false,hinter&&k==='haushalt'); return; }
-    g+=kNode(x,y,k,gesamt(k),SF[k],true); kk.forEach((c,j)=>{ g+=kNode(xk,y+j*ZEILE,c,s[c],SF[c]); }); };
+    g+=kNode(x,y,k,gesamt(k),SF[k],true,k==='haushalt'); kk.forEach((c,j)=>{ g+=kNode(xk,y+j*ZEILE,c,s[c],SF[c]); }); };
   wpPar.forEach((k,i)=>mitKindern(xWp,parY[i],k));
   g+=`<g class="meter"><rect x="250" y="${yHz-15}" width="120" height="30"/><text x="310" y="${yHz-1}">HUAWEI</text><text x="310" y="${yHz+10}" style="font-size:8.5px">Zähler Haushalt</text></g>`;
   g+=`<circle class="jn" cx="310" cy="${yH}" r="6"/><text class="sk-v" x="322" y="${yH-12}">Hausverteilung</text>`;
@@ -1033,7 +1034,8 @@ function msBuild(){
       <div class="f"><label>JSON-Feld Einspeisung</label>${inp('m_'+id+'_einsp_pfad',m.einsp_pfad,'')}</div>
       <div class="f"><label>Faktor Zählerstände</label>${inp('m_'+id+'_zaehler_faktor',m.zaehler_faktor,'1',0,'number')}<div class="h">Wh → 0.001</div></div>`; }
     if(art==='unter'&&'teil_von' in m){ const st=m.teil_von||m.zweig||'haus';
-      f+=`<div class="f span2"><label>Strang im Anlagenschema</label><select class="sel2" id="m_${id}_strang" data-id="${id}">${[['haus','an der Hausverteilung (Vertrag Haushalt)'],['wp','am WP-Zähler, parallel zur Wärmepumpe (Vertrag Wärmepumpe)'],['wohnung1','in '+E.messstellen.wohnung1.name+' (hinter deren Zähler)'],['wohnung2','in '+E.messstellen.wohnung2.name+' (hinter deren Zähler)']].map(([k,v])=>`<option value="${k}" ${st===k?'selected':''}>${esc(v)}</option>`).join('')}</select><div class="h">in einer Wohnung: wird vom Wohnungszähler abgezogen, Vertrag wie die Wohnung</div>
+      f+=`<div class="f span2"><label>Strang im Anlagenschema</label><select class="sel2" id="m_${id}_strang" data-id="${id}">${[['haus','an der Hausverteilung (Vertrag Haushalt)'],['wp','am WP-Zähler, parallel zur Wärmepumpe (Vertrag Wärmepumpe)'],['wohnung1','in '+E.messstellen.wohnung1.name+' (hinter deren Zähler)'],['wohnung2','in '+E.messstellen.wohnung2.name+' (hinter deren Zähler)'],
+        ['haushalt','im '+((E.schema||{}).rest_name||'Allgemeinstrom')+' (Teil des Rests, Vertrag Haushalt)']].map(([k,v])=>`<option value="${k}" ${st===k?'selected':''}>${esc(v)}</option>`).join('')}</select><div class="h">in einer Wohnung: wird vom Wohnungszähler abgezogen, Vertrag wie die Wohnung · im ${esc((E.schema||{}).rest_name||'Allgemeinstrom')}: steht im Schema hinter dem Rest-Knoten</div>
         <input type="hidden" id="m_${id}_zweig" value="${esc(m.zweig||'haus')}"><input type="hidden" id="m_${id}_teil_von" value="${esc(m.teil_von||'')}"></div>`; }
     else if(art==='unter'){ f+=`<div class="f span2"><label>Zweig / Vertrag</label><select id="m_${id}_zweig">${Object.entries(CINFO.zweige).map(([k,v])=>`<option value="${k}" ${m.zweig===k?'selected':''}>${esc(v)}</option>`).join('')}</select>${'teil_von' in m?'<div class="h">gilt nur, wenn das Gerät nicht in einer Wohnung hängt</div>':''}</div>`;
       if(false) f+=`<div class="f"><label>Hängt in</label><select id="m_${id}_teil_von">${[['','direkt (eigener Abgang)'],['wohnung1',E.messstellen.wohnung1.name],['wohnung2',E.messstellen.wohnung2.name]].map(([k,v])=>`<option value="${k}" ${(m.teil_von||'')===k?'selected':''}>${k?'Wohnung: ':''}${esc(v)}</option>`).join('')}</select><div class="h">hinter dem Unterzähler der Wohnung → wird dort abgezogen</div></div>`; }
@@ -1050,7 +1052,7 @@ function msBuild(){
   for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>$('ms_'+id).classList.toggle('off',!e.target.checked);
   // Strang-Auswahl -> Zweig + „hängt in“
   document.querySelectorAll('select[id$="_strang"]').forEach(sel=>sel.onchange=()=>{ const id=sel.dataset.id, v=sel.value;
-    $('m_'+id+'_teil_von').value=v.startsWith('wohnung')?v:''; $('m_'+id+'_zweig').value=v==='wp'?'wp':'haus'; });
+    $('m_'+id+'_teil_von').value=(v.startsWith('wohnung')||v==='haushalt')?v:''; $('m_'+id+'_zweig').value=v==='wp'?'wp':'haus'; });
   const fa=$('msFreiAdd'); if(fa){ const frei=()=>FREI.find(id=>$('ms_'+id).style.display==='none');
     fa.disabled=!frei(); fa.onclick=()=>{ const id=frei(); if(!id) return; const k=$('ms_'+id); k.style.display=''; $('m_'+id+'_aktiv').checked=true; k.classList.remove('off');
       $('m_'+id+'_name').select(); k.scrollIntoView({behavior:'smooth',block:'center'}); fa.disabled=!frei(); }; }

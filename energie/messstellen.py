@@ -154,7 +154,7 @@ def pruefen(lst):
             ziel["zweig"] = z if z in ZWEIGE else "haus"
         if "teil_von" in ziel:
             t = d.get("teil_von", "")
-            ziel["teil_von"] = t if t in WOHNUNGEN else ""
+            ziel["teil_von"] = t if t in WOHNUNGEN + ("haushalt",) else ""
         if "gruppe" in ziel:
             ziel["gruppe"] = " ".join(str(d.get("gruppe", "") or "").split())[:30]
         if "offset" in ziel:
@@ -174,14 +174,19 @@ def pruefen(lst):
 
 
 def effektiver_zweig(ms, mid):
-    """Zweig (Tarif) einer Unter-Messstelle: hängt sie in einer aktiven Wohnung, gilt deren Zweig."""
+    """Zweig (Tarif) einer Unter-Messstelle: hängt sie in einer aktiven Wohnung, gilt deren Zweig;
+    im Allgemeinstrom (Rest des Haushalts) immer der Haushaltsvertrag."""
     p = eltern(ms, mid)
+    if p == "haushalt":
+        return "haus"
     return ms[p].get("zweig", "haus") if p else (ms.get(mid) or {}).get("zweig", "haus")
 
 
 def eltern(ms, mid):
-    """Wohnung, in der die Messstelle hängt (nur wenn diese aktiv ist), sonst ""."""
+    """Wohnung (nur wenn aktiv) bzw. „haushalt“ (Allgemeinstrom), in der die Messstelle hängt, sonst ""."""
     p = (ms.get(mid) or {}).get("teil_von") or ""
+    if p == "haushalt":
+        return p
     return p if p and (ms.get(p) or {}).get("aktiv") else ""
 
 

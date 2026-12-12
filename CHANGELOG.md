@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0 – 2026-12-12
+
+- **Messstellen im Allgemeinstrom:** Neue Auswahl beim Strang einer Geräte-Messstelle: „im Allgemeinstrom (Teil des Rests, Vertrag Haushalt)“. Solche Messstellen (z. B. Treppenhausbeleuchtung, Heizungspumpe, Außenlicht) stehen im Anlagenschema rechts hinter dem Knoten Allgemeinstrom. Der Allgemeinstrom-Knoten zeigt dann den gesamten Allgemeinstrom (Haushalt − Wohnungen und andere Unterzähler); der erfasste Teil wird darin aufgeschlüsselt, im Energiefluss bleibt der ungemessene Rest als „Allgemeinstrom“ stehen. Name des Rests wie eingestellt.
+
 ## 1.13.1 – 2026-12-12
 
 - **Anlagenschema und Energiefluss flackern nicht mehr:**

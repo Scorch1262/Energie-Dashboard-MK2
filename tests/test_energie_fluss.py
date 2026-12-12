@@ -217,6 +217,15 @@ class Messstellen(unittest.TestCase):
         self.assertEqual(m["frei1"]["name"], "Sauna")
         self.assertEqual(messstellen.eltern(m, "frei1"), "wohnung1")
         self.assertEqual(messstellen.effektiver_zweig(m, "frei2"), "wp")
+        # im Allgemeinstrom: Teil des Haushalt-Rests, Vertrag Haushalt, wird vom Rest abgezogen
+        m2, f2 = messstellen.pruefen({"frei4": {"aktiv": True, "name": "Treppenhaus", "topic": "th/p", "teil_von": "haushalt", "zweig": "wp"}})
+        self.assertEqual(f2, [])
+        self.assertEqual(messstellen.eltern(m2, "frei4"), "haushalt")
+        self.assertEqual(messstellen.effektiver_zweig(m2, "frei4"), "haus")
+        r = fluss.berechnen(dict(pv=0, akku=0, wr=0, huawei_netz=-1000, wp_innen=0, wp_aussen=0,
+                                 unter=[{"id": "frei4", "zweig": "haus", "in": "haushalt", "w": 300}]))
+        self.assertAlmostEqual(r["senken"]["frei4"], 300, delta=1)
+        self.assertAlmostEqual(r["senken"]["haushalt"], 700, delta=1)
         self.assertEqual(m["frei3"]["name"], "Eigene Messstelle 3")
         self.assertFalse(m["frei3"]["aktiv"])
 
