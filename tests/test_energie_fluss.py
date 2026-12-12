@@ -264,7 +264,7 @@ class Messstellen(unittest.TestCase):
     def test_eigene_diagramme(self):
         from energie import diagramme
         lst, f = diagramme.pruefen([{"titel": "Puffer", "bereich": "heizung", "einheit": "°C",
-                                      "serien": [{"name": "oben", "topic": "puffer/oben", "json_pfad": "tC"},
+                                      "serien": [{"name": "oben", "topic": "puffer/oben", "json_pfad": "tC", "einheit": "K"},
                                                  {"name": "x", "topic": "a/#"}, {"name": "leer", "topic": ""}]},
                                      {"titel": "Solar", "bereich": "garten", "serien": []}])
         self.assertEqual(len(f), 1)                       # Wildcard abgelehnt
@@ -283,6 +283,7 @@ class Messstellen(unittest.TestCase):
             d = sp.daten("heizung", 1)[0]
             self.assertEqual(d["serien"][0]["punkte"][0], [t0, 51.0])
             self.assertEqual(d["serien"][0]["aktuell"], 60)
+            self.assertEqual(d["serien"][0]["einheit"], "K")         # eigene Einheit der Linie
             sp.speichern()
             sp2 = diagramme.DiagrammSpeicher(os.path.join(tmp, "d.json"), lambda: cfg)
             self.assertEqual(sp2.daten("heizung", 1)[0]["serien"][0]["punkte"][0], [t0, 51.0])

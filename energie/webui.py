@@ -369,7 +369,7 @@ PAGE = r"""<!doctype html>
   </div>
   <div class="sset" data-s="dia">
   <div class="panel"><div class="ph"><b>Eigene Diagramme aus MQTT</b><span class="r">Anzeige in Solar bzw. Heizung unter dem Verlauf</span></div><div class="pb">
-    <div class="note">Je Diagramm wählst du den Reiter (Solar oder Heizung), einen Titel und die Einheit; darin bis zu 6 Linien, jede aus einem MQTT-Topic (JSON-Feld leer, wenn die Nachricht nur eine Zahl ist; Faktor z. B. 0,001 für W → kW). Aufgezeichnet wird ein Mittelwert pro Minute für die letzten 72 Stunden. Topics findest du mit der Topic-Suche unter <a href="#set/mess">Messstellen</a>.</div>
+    <div class="note">Je Diagramm wählst du den Reiter (Solar oder Heizung), einen Titel und die Standard-Einheit; darin bis zu 6 Linien, jede aus einem MQTT-Topic und auf Wunsch mit eigener Einheit (je Einheit eine eigene Achse, erste links, weitere rechts) (JSON-Feld leer, wenn die Nachricht nur eine Zahl ist; Faktor z. B. 0,001 für W → kW). Aufgezeichnet wird ein Mittelwert pro Minute für die letzten 72 Stunden. Topics findest du mit der Topic-Suche unter <a href="#set/mess">Messstellen</a>.</div>
     <div id="dgListe"></div>
     <div class="acts"><button class="btn" id="dgAdd">+ Diagramm</button><button class="btn pri" id="dgSave">Diagramme speichern</button><span class="msg" id="dgMsg"></span></div>
   </div></div>
@@ -1062,11 +1062,11 @@ function dgZeichnen(){
   $('dgListe').innerHTML=DG.length?DG.map((d,i)=>`<div class="ms" data-i="${i}" style="margin-top:12px"><div class="form" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end">
       <div class="f"><label>Titel</label>${inp('dg-titel',d.titel,'z. B. Pufferspeicher')}</div>
       <div class="f"><label>Reiter</label><select class="sel2 dg-ber"><option value="solar" ${d.bereich==='solar'?'selected':''}>Solar</option><option value="heizung" ${d.bereich==='heizung'?'selected':''}>Heizung</option></select></div>
-      <div class="f"><label>Einheit</label>${inp('dg-einh',d.einheit,'°C, W, %')}</div>
+      <div class="f"><label>Einheit (Standard)</label>${inp('dg-einh',d.einheit,'°C, W, %')}</div>
       <div class="f"><button class="btn" data-dgdel="${i}">Diagramm entfernen</button></div></div>
-    <table class="vbt" style="margin-top:8px"><tr><th style="width:18%">Name</th><th>Topic</th><th style="width:16%">JSON-Feld</th><th style="width:90px">Faktor</th><th style="width:60px">Farbe</th><th style="width:40px"></th></tr>
+    <table class="vbt" style="margin-top:8px"><tr><th style="width:18%">Name</th><th>Topic</th><th style="width:14%">JSON-Feld</th><th style="width:90px">Faktor</th><th style="width:80px">Einheit</th><th style="width:60px">Farbe</th><th style="width:40px"></th></tr>
       ${(d.serien||[]).map((x,j)=>`<tr data-j="${j}"><td>${inp('dg-sn',x.name,'Name')}</td><td>${inp('dg-st',x.topic,'shelly…/temperature')}</td><td>${inp('dg-sp',x.json_pfad,'leer = Zahl')}</td>
-        <td><input type="number" step="any" class="dg-sf" value="${x.faktor??1}" style="width:80px"></td><td><input type="color" class="dg-sc" value="${x.farbe||DGF[j%6]}" style="width:44px;height:28px;background:none;border:1px solid var(--line2)"></td>
+        <td><input type="number" step="any" class="dg-sf" value="${x.faktor??1}" style="width:80px"></td><td>${inp('dg-se',x.einheit,d.einheit||'wie Diagramm','70px')}</td><td><input type="color" class="dg-sc" value="${x.farbe||DGF[j%6]}" style="width:44px;height:28px;background:none;border:1px solid var(--line2)"></td>
         <td><button class="btn" data-dgsdel="${i}:${j}" title="Linie entfernen">✕</button></td></tr>`).join('')}</table>
     <div class="acts" style="margin-top:8px"><button class="btn" data-dgsadd="${i}" ${(d.serien||[]).length>=6?'disabled':''}>+ Linie</button></div></div>`).join('')
     :'<div class="empty" style="margin-top:10px">Noch keine eigenen Diagramme.</div>';
@@ -1077,7 +1077,7 @@ function dgZeichnen(){
 function dgLesen(){ DG=[...$('dgListe').querySelectorAll('.ms[data-i]')].map(el=>{ const alt=DG[Number(el.dataset.i)]||{};
     return {id:alt.id||'',titel:el.querySelector('.dg-titel').value.trim(),bereich:el.querySelector('.dg-ber').value,einheit:el.querySelector('.dg-einh').value.trim(),
       serien:[...el.querySelectorAll('tr[data-j]')].map(tr=>({name:tr.querySelector('.dg-sn').value.trim(),topic:tr.querySelector('.dg-st').value.trim(),json_pfad:tr.querySelector('.dg-sp').value.trim(),
-        faktor:Number(tr.querySelector('.dg-sf').value||1),farbe:tr.querySelector('.dg-sc').value}))}; }); }
+        faktor:Number(tr.querySelector('.dg-sf').value||1),einheit:tr.querySelector('.dg-se').value.trim(),farbe:tr.querySelector('.dg-sc').value}))}; }); }
 $('dgAdd').onclick=()=>{ dgLesen(); DG.push({id:'',titel:'',bereich:'heizung',einheit:'°C',serien:[{name:'',topic:'',json_pfad:'',faktor:1,farbe:DGF[0]}]}); dgZeichnen(); };
 $('dgSave').onclick=async()=>{ if(!CFG) return; dgLesen(); const leer=DG.some(d=>!(d.serien||[]).some(x=>x.topic));
   msg('dgMsg','speichere …'); try{ const j=await post('api/diagramme',{diagramme:DG}); if(!j.ok){ msg('dgMsg',j.fehler,'err'); return; }

@@ -2,7 +2,8 @@
 
 Konfiguration (energie.diagramme), je Diagramm:
     {"id": "d1", "bereich": "solar"|"heizung", "titel": "...", "einheit": "°C",
-     "serien": [{"name": "...", "topic": "...", "json_pfad": "", "faktor": 1, "farbe": "#facc15"}]}
+     "serien": [{"name": "...", "topic": "...", "json_pfad": "", "faktor": 1, "farbe": "#facc15", "einheit": ""}]}
+Jede Linie kann eine eigene Einheit haben (leer = Einheit des Diagramms); je Einheit gibt es eine eigene Achse.
 
 Aufzeichnung: je Serie ein Punkt pro Minute (Mittelwert der Nachrichten dieser Minute),
 die letzten 72 Stunden; gespeichert in daten/energie/diagramme.json.
@@ -65,7 +66,8 @@ def pruefen(lst):
                 farbe = FARBEN[j % len(FARBEN)]
             serien.append({"name": " ".join(str(s.get("name") or "").split())[:30] or topic.split("/")[-1][:30],
                            "topic": topic[:200], "json_pfad": str(s.get("json_pfad") or "").strip()[:100],
-                           "faktor": int(f) if f == int(f) else f, "farbe": farbe.lower()})
+                           "faktor": int(f) if f == int(f) else f, "farbe": farbe.lower(),
+                           "einheit": str(s.get("einheit") or "").strip()[:10]})
         out.append({"id": did, "bereich": bereich, "titel": titel,
                      "einheit": str(d.get("einheit") or "").strip()[:10], "serien": serien})
     return out, fehler
@@ -149,6 +151,7 @@ class DiagrammSpeicher:
                         pk = pk + [[o[0], round(o[1] / o[2], 4)]]
                     lt = self.letzt.get(key)
                     serien.append({"name": s["name"], "farbe": s["farbe"], "topic": s["topic"], "punkte": pk,
+                                   "einheit": s.get("einheit") or d["einheit"],
                                    "aktuell": lt[1] if lt else None, "zeit": lt[0] if lt else None,
                                    "fehler": lt[2] if lt else ""})
                 out.append({"id": d["id"], "titel": d["titel"], "einheit": d["einheit"], "serien": serien})

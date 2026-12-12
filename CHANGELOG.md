@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1 – 2026-12-11
+
+- **Eigene Diagramme: Einheit je Linie.** Jede Linie kann eine eigene Einheit bekommen (leer = Standard-Einheit des Diagramms). Je Einheit zeichnet das Diagramm eine eigene Skala: die erste links, weitere rechts in der Farbe ihrer Linie. Legende und Tooltip zeigen die Werte mit der jeweiligen Einheit.
+
 ## 1.11.0 – 2026-12-11
 
 - **Eigene Diagramme aus MQTT** (Einstellungen → Diagramme): je Diagramm Reiter (Solar oder Heizung), Titel, Einheit und bis zu 6 Linien aus MQTT-Topics (JSON-Feld, Faktor, Farbe). Aufzeichnung als Minutenmittel für 72 h (`daten/energie/diagramme.json`); Anzeige in Solar bzw. Heizung direkt unter dem bisherigen Verlauf mit 6/24/48/72 h, aktuellen Werten in der Legende (ein-/ausblendbar) und Tooltip. API: `GET /api/diagramme?bereich=…&stunden=…`, `POST /api/diagramme`.
