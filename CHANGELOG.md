@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.1 – 2026-12-13
+
+- **Anlagenschema:** Der unterste Kreis wurde abgeschnitten, wenn der letzte Unterzähler versetzte Messstellen hatte (z. B. eine Messstelle + virtueller Rest eine halbe Zeile tiefer). Die Höhe richtet sich jetzt nach dem tiefsten Kreis einschließlich versetzter Messstellen und Beschriftung – im Haushalts- und im WP-Zweig.
+
 ## 1.15.0 – 2026-12-13
 
 - **Anlagenschema, Haushaltszweig – Messstellen versetzt:** Die Messstellen hinter einem Unterzähler (Wohnung, Allgemeinstrom, Verbraucher am WP-Zähler) stehen jetzt in zwei Spalten im halben Zeilenabstand versetzt. Ihre Leitungen laufen über eine senkrechte Sammelschiene; die der rechten Spalte zwischen den Kreisen der linken hindurch. Das Schema wird dadurch deutlich niedriger.

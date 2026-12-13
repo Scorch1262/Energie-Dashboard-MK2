@@ -649,12 +649,14 @@ function renderSchema(){
   const yWp=150, xV=560, xWp=660, xKind=845;   // oben Platz für die beiden Stromanbieter
   const kindY=wpKinder.map((k,i)=>wpKinder.length===1?yWp:yWp-ZEILE/2+i*ZEILE);
   const parY=stapeln(wpPar,Math.max(yWp+ZEILE+24,(kindY.length?kindY[kindY.length-1]:yWp)+ZEILE));   // +24: Platz für die Beschriftung „Wärmepumpe“
-  const wpUnten=Math.max(yWp, ...kindY, ...wpPar.map((k,i)=>parY[i]+(zeilen(k)-1)*ZEILE));
+  const wpUnten=Math.max(yWp, ...kindY, ...wpPar.map((k,i)=>parY[i]+Math.max((zeilen(k)-1)*ZEILE,(kinder(k).length-1)*HALB)));
   // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
   const yH=Math.max(355, wpUnten+105), yHz=yH-100;
   const consY=stapeln(cons,yH);
   const xC=hinter?720:660, xK=hinter?920:xKind, xHh=545;      // Spalten Verbraucher / Geräte / Haushalt
-  const H=Math.max(yH+146, consY[consY.length-1]+(zeilen(cons[cons.length-1])-1)*ZEILE+52);
+  // Unterkante: tiefster Kreis (auch versetzte Messstellen und virtueller Rest) + Radius + Beschriftung
+  const tiefst=Math.max(...cons.map((k,i)=>consY[i]+Math.max(0,kinder(k).length-1)*HALB));
+  const H=Math.max(yH+146, tiefst+58);
   const mitGeraeten=[...cons,...wpPar].some(k=>kidsOf(k).length);
   svg.setAttribute('viewBox','0 0 '+(mitGeraeten?(hinter?920:845)+XS+180:1000)+' '+H);
   let g='';
