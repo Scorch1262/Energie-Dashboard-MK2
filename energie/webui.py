@@ -664,10 +664,16 @@ function renderSchema(){
   g+=flow('M310,'+yWp+' H'+xV, '#f472b6', zweigWp, false);
   g+=flow('M'+xV+','+yWp+' H'+(xWp-32), '#fb923c', wpSelbst, false);
   wpKinder.forEach((k,i)=>{ const y=kindY[i]; g+=flow(`M${xWp+32},${yWp} C${xWp+90},${yWp} ${xKind-90},${y} ${xKind-28},${y}`, SF[k], s[k], false); });
-  wpPar.forEach((k,i)=>{ const y=parY[i]; g+=flow(`M${xV},${yWp} V${y} H${xWp-28}`, SF[k], gesamt(k), false); });
+  wpPar.forEach((k,i)=>{ const y=parY[i]; g+=flow(`M${xV},${yWp} V${y-16} Q${xV},${y} ${xV+16},${y} H${xWp-28}`, SF[k], gesamt(k), false); });
   // Leitungen zu den Messstellen über eine senkrechte Sammelschiene; die der rechten Spalte laufen zwischen den Kreisen der linken
-  const kinderFluss=(x,y,k,xk=xKind)=>{ const bx=xk-62; kinder(k).forEach((c,j)=>{ const [kx,ky]=kPos(xk,y,j);
-    g+=flow(j===0?`M${x+28},${y} H${kx-28}`:`M${x+28},${y} H${bx} V${ky} H${kx-28}`, farbeK(c), wertK(c), false); }); };
+  // abgerundete Ecken (Radius 14) statt rechter Winkel
+  // Sammelschiene in der Farbe des Unterzählers (Gesamtwert), davon je Messstelle ein eigener Abzweig –
+  // keine gemeinsam genutzten Teilstücke, jede Animation bleibt sichtbar
+  const kinderFluss=(x,y,k,xk=xKind)=>{ const kk=kinder(k); if(!kk.length) return; const bx=xk-62, r=14;
+    const tief=kPos(xk,y,kk.length-1)[1];
+    g+=flow(`M${x+28},${y} H${bx-r} Q${bx},${y} ${bx},${y+r} V${tief-r}`, SF[k]||'#8796a3', gesamt(k), false);
+    kk.forEach((c,j)=>{ const [kx,ky]=kPos(xk,y,j);
+      g+=flow(j===0?`M${bx-r},${y} H${kx-28}`:`M${bx},${ky-r} Q${bx},${ky} ${bx+r},${ky} H${kx-28}`, farbeK(c), wertK(c), false); }); };
   wpPar.forEach((k,i)=>kinderFluss(xWp,parY[i],k));
   g+=flow('M310,'+yWp+' V'+yH, '#2dd4bf', hz, hz!=null&&hz<0);
   g+=flow('M216,'+yH+' H310', '#f5a524', wr, wr!=null&&wr<0);
@@ -711,7 +717,10 @@ function renderSchema(){
   // Die Linien werden bei jeder Abfrage neu gezeichnet; damit die Animation dabei nicht neu startet,
   // läuft sie für alle Linien auf einer gemeinsamen Zeitachse weiter (negative Verzögerung = aktuelle Phase)
   svg.style.setProperty('--ph',-(performance.now()%1440).toFixed(0)+'ms');
-  svgAbgleich(svg,g);
+  // alle grauen Grundlinien zuerst, darüber alle animierten Linien: Leitungen, die sich ein Stück teilen
+  // (Sammelschiene), verdecken sonst die Animation der zuvor gezeichneten
+  const grund=[]; g=g.replace(/<path class="ln"[^>]*\/>/g,m=>{ grund.push(m); return ''; });
+  svgAbgleich(svg,grund.join('')+g);
   $('schemaInfo').textContent='Netz: '+(F.herkunft.netz||'–');
 }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.2 – 2026-12-13
+
+- **Anlagenschema – Animation der Messstellen-Leitungen:** Die Leitungen hinter einem Unterzähler teilten sich Teilstücke; die graue Grundlinie einer später gezeichneten Leitung verdeckte dort die Animation der anderen. Jetzt gibt es je Unterzähler eine eigene Sammelschiene in seiner Farbe (mit seinem Gesamtwert) und davon je Messstelle einen eigenen Abzweig – keine überlappenden Teilstücke mehr. Zusätzlich werden alle Grundlinien zuerst und alle animierten Linien darüber gezeichnet.
+- **Weniger eckig:** Abzweige und Sammelschienen (auch die Verbraucher am WP-Zähler) haben abgerundete Ecken.
+
 ## 1.15.1 – 2026-12-13
 
 - **Anlagenschema:** Der unterste Kreis wurde abgeschnitten, wenn der letzte Unterzähler versetzte Messstellen hatte (z. B. eine Messstelle + virtueller Rest eine halbe Zeile tiefer). Die Höhe richtet sich jetzt nach dem tiefsten Kreis einschließlich versetzter Messstellen und Beschriftung – im Haushalts- und im WP-Zweig.
