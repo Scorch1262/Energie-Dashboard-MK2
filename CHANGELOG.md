@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.0 – 2026-12-13
+
+- **Anlagenschema, Haushaltszweig – Messstellen versetzt:** Die Messstellen hinter einem Unterzähler (Wohnung, Allgemeinstrom, Verbraucher am WP-Zähler) stehen jetzt in zwei Spalten im halben Zeilenabstand versetzt. Ihre Leitungen laufen über eine senkrechte Sammelschiene; die der rechten Spalte zwischen den Kreisen der linken hindurch. Das Schema wird dadurch deutlich niedriger.
+- **Virtueller Rest hinter jedem Unterzähler:** Hat ein Unterzähler eigene Messstellen – auch der virtuelle Allgemeinstrom –, steht dahinter zusätzlich ein gestrichelter Kreis „Rest (virtuell)“: Wert des Zweigs minus seine Messstellen, also der nicht einzeln erfasste Verbrauch dort.
+
 ## 1.14.0 – 2026-12-12
 
 - **Messstellen im Allgemeinstrom:** Neue Auswahl beim Strang einer Geräte-Messstelle: „im Allgemeinstrom (Teil des Rests, Vertrag Haushalt)“. Solche Messstellen (z. B. Treppenhausbeleuchtung, Heizungspumpe, Außenlicht) stehen im Anlagenschema rechts hinter dem Knoten Allgemeinstrom. Der Allgemeinstrom-Knoten zeigt dann den gesamten Allgemeinstrom (Haushalt − Wohnungen und andere Unterzähler); der erfasste Teil wird darin aufgeschlüsselt, im Energiefluss bleibt der ungemessene Rest als „Allgemeinstrom“ stehen. Name des Rests wie eingestellt.

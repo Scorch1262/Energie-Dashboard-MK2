@@ -428,7 +428,7 @@ function hatUnterHaus(){ return !!D && UNTER.some(k=>D.aktiv[k]&&D.zweige[k]!=='
 function qName(q){ return q==='pv'?'PV':q==='akku'?'Speicher':q==='netz_haus'?'Netz · '+tName('haus'):q==='netz_wp'?'Netz · '+tName('wp'):'nicht zuzuordnen'; }
 function hinterHaushalt(){ return !!(D&&D.schema&&D.schema.unter_hinter_haushalt); }
 function imRest(){ return !!(D&&D.eltern&&Object.values(D.eltern).includes('haushalt')); }
-function sName(s){ switch(s){ case 'haushalt': return !hatUnterHaus()&&!imRest()?'Haushalt':(hinterHaushalt()||imRest())?((D.schema&&D.schema.rest_name)||'Allgemeinstrom'):'Haushalt (Rest/Allgemein)';
+function sName(s){ if(typeof s==='string'&&s.startsWith('rest:')) return 'Rest'; switch(s){ case 'haushalt': return !hatUnterHaus()&&!imRest()?'Haushalt':(hinterHaushalt()||imRest())?((D.schema&&D.schema.rest_name)||'Allgemeinstrom'):'Haushalt (Rest/Allgemein)';
   case 'wp': return 'Wärmepumpe'; case 'akku': return 'Speicher laden'; case 'einspeisung': return 'Einspeisung';
   case 'verluste': return 'Wandlungsverluste'; case 'differenz': return 'Messabweichung';
   default: return (D&&D.namen&&D.namen[s])||s; } }
@@ -619,7 +619,7 @@ function zNode(x,y,zid,lab,ersatz,col,rolle){
     `<text class="sk-v" x="${x}" y="${y+50}" text-anchor="middle" style="font-size:10px">${esc(rolle)}</text>`+`<text class="sk-v" x="${x}" y="${y+63}" text-anchor="middle" style="font-size:10px">${esc(unter)}</text>`; }
 function kNode(x,y,k,wert,col,unten,virt){ const on=aktiv('k'+k,wert);   // Verbraucher mit Beschriftung rechts (bzw. darunter, wenn rechts Geräte hängen); virt = berechneter Zähler
   return `<g class="node${on?' act':''}${virt?' virt':''}">${virt?'<title>virtueller Zähler: Haushalt − Unterzähler</title>':''}<circle cx="${x}" cy="${y}" r="28" style="${on?'stroke:'+col:''}"/><text class="nv" x="${x}" y="${y+5}" style="font-size:11.5px">${esc(pws(wert))}</text></g>`+
-    (unten?`<text class="sk-l" x="${x+36}" y="${y-10}" style="font-size:11.5px">${esc(sName(k))}</text>`:`<text class="sk-l" x="${x+38}" y="${y+(virt?1:5)}">${esc(sName(k))}</text>`+(virt?`<text class="sk-v" x="${x+38}" y="${y+15}" style="font-size:10px">virtuell = Haushalt − Unterzähler</text>`:'')); }
+    (unten?`<text class="sk-l" x="${x+36}" y="${y-10}" style="font-size:11.5px">${esc(sName(k))}</text>`:`<text class="sk-l" x="${x+38}" y="${y+(virt?1:5)}">${esc(sName(k))}</text>`+(virt?`<text class="sk-v" x="${x+38}" y="${y+15}" style="font-size:10px">${esc(virt===true?'virtuell = Haushalt − Unterzähler':virt)}</text>`:'')); }
 function renderSchema(){
   const F=D.fluss; const svg=$('schema'); if(!F){ svg.innerHTML=''; return; }
   const w=F.werte, s=F.senken, R=D.rollen||{};
@@ -630,7 +630,14 @@ function renderSchema(){
   const kidsOf=p=>UNTER.filter(k=>D.aktiv[k]&&D.eltern&&D.eltern[k]===p);
   const oben=k=>!(D.eltern&&D.eltern[k]);
   const gesamt=k=>(s[k]||0)+kidsOf(k).reduce((a,c)=>a+(s[c]||0),0);   // Wohnung: gemessener Gesamtwert
-  const zeilen=k=>Math.max(1,kidsOf(k).length);
+  // Hinter jedem Unterzähler mit Messstellen: die Messstellen + ein virtueller Rest (Zweig − Messstellen),
+  // versetzt in zwei Spalten im halben Zeilenabstand angeordnet (spart Höhe)
+  const kinder=k=>{ const kk=kidsOf(k); return kk.length?[...kk,'rest:'+k]:[]; };
+  const wertK=c=>c.startsWith('rest:')?(s[c.slice(5)]||0):s[c];
+  const farbeK=c=>c.startsWith('rest:')?'#8796a3':SF[c];
+  const XS=180, HALB=33;   // halber Zeilenabstand (Zeile = 66)
+  const kPos=(xk,y,j)=>[xk+(j%2)*XS, y+j*HALB];
+  const zeilen=k=>{ const n=kinder(k).length; return n?Math.floor((n-1)/2)+1:1; };
   const wpPar=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]==='wp'&&oben(k));  // parallel zur WP am WP-Zähler
   const unterHaus=UNTER.filter(k=>D.aktiv[k]&&D.zweige[k]!=='wp'&&oben(k));
   // Variante „hinter dem Haushalt“: Haushalt = ganzer Haushaltszweig, dahinter Unterzähler + virtueller Rest-Zähler
@@ -646,16 +653,19 @@ function renderSchema(){
   // ---- Haushaltszweig beginnt unterhalb des WP-Zweigs
   const yH=Math.max(355, wpUnten+105), yHz=yH-100;
   const consY=stapeln(cons,yH);
-  const xC=hinter?720:660, xK=hinter?880:xKind, xHh=545;      // Spalten Verbraucher / Geräte / Haushalt
+  const xC=hinter?720:660, xK=hinter?920:xKind, xHh=545;      // Spalten Verbraucher / Geräte / Haushalt
   const H=Math.max(yH+146, consY[consY.length-1]+(zeilen(cons[cons.length-1])-1)*ZEILE+52);
-  svg.setAttribute('viewBox','0 0 '+(hinter&&cons.some(k=>kidsOf(k).length)?1060:1000)+' '+H);
+  const mitGeraeten=[...cons,...wpPar].some(k=>kidsOf(k).length);
+  svg.setAttribute('viewBox','0 0 '+(mitGeraeten?(hinter?920:845)+XS+180:1000)+' '+H);
   let g='';
   g+=flow('M104,'+yWp+' H310', '#60a5fa', netz, netz<0);
   g+=flow('M310,'+yWp+' H'+xV, '#f472b6', zweigWp, false);
   g+=flow('M'+xV+','+yWp+' H'+(xWp-32), '#fb923c', wpSelbst, false);
   wpKinder.forEach((k,i)=>{ const y=kindY[i]; g+=flow(`M${xWp+32},${yWp} C${xWp+90},${yWp} ${xKind-90},${y} ${xKind-28},${y}`, SF[k], s[k], false); });
   wpPar.forEach((k,i)=>{ const y=parY[i]; g+=flow(`M${xV},${yWp} V${y} H${xWp-28}`, SF[k], gesamt(k), false); });
-  const kinderFluss=(x,y,k,xk=xKind)=>kidsOf(k).forEach((c,j)=>{ const ky=y+j*ZEILE; g+=flow(j===0?`M${x+28},${y} H${xk-28}`:`M${x+28},${y} C${x+70},${y} ${xk-70},${ky} ${xk-28},${ky}`, SF[c], s[c], false); });
+  // Leitungen zu den Messstellen über eine senkrechte Sammelschiene; die der rechten Spalte laufen zwischen den Kreisen der linken
+  const kinderFluss=(x,y,k,xk=xKind)=>{ const bx=xk-62; kinder(k).forEach((c,j)=>{ const [kx,ky]=kPos(xk,y,j);
+    g+=flow(j===0?`M${x+28},${y} H${kx-28}`:`M${x+28},${y} H${bx} V${ky} H${kx-28}`, farbeK(c), wertK(c), false); }); };
   wpPar.forEach((k,i)=>kinderFluss(xWp,parY[i],k));
   g+=flow('M310,'+yWp+' V'+yH, '#2dd4bf', hz, hz!=null&&hz<0);
   g+=flow('M216,'+yH+' H310', '#f5a524', wr, wr!=null&&wr<0);
@@ -685,7 +695,8 @@ function renderSchema(){
   g+=node(xWp,yWp,32,'WP',pws(wpSelbst),'#fb923c',aktiv('nWp',wpSelbst))+`<text class="sk-l" x="${xWp}" y="${yWp+50}" text-anchor="middle">Wärmepumpe</text>`;
   wpKinder.forEach((k,i)=>{ g+=kNode(xKind,kindY[i],k,s[k],SF[k]); });
   const mitKindern=(x,y,k,xk=xKind)=>{ const kk=kidsOf(k); if(!kk.length){ g+=kNode(x,y,k,s[k],SF[k],false,hinter&&k==='haushalt'); return; }
-    g+=kNode(x,y,k,gesamt(k),SF[k],true,k==='haushalt'); kk.forEach((c,j)=>{ g+=kNode(xk,y+j*ZEILE,c,s[c],SF[c]); }); };
+    g+=kNode(x,y,k,gesamt(k),SF[k],true,k==='haushalt');
+    kinder(k).forEach((c,j)=>{ const [kx,ky]=kPos(xk,y,j); g+=c.startsWith('rest:')?kNode(kx,ky,c,wertK(c),farbeK(c),false,'virtuell'):kNode(kx,ky,c,s[c],SF[c]); }); };
   wpPar.forEach((k,i)=>mitKindern(xWp,parY[i],k));
   g+=`<g class="meter"><rect x="250" y="${yHz-15}" width="120" height="30"/><text x="310" y="${yHz-1}">HUAWEI</text><text x="310" y="${yHz+10}" style="font-size:8.5px">Zähler Haushalt</text></g>`;
   g+=`<circle class="jn" cx="310" cy="${yH}" r="6"/><text class="sk-v" x="322" y="${yH-12}">Hausverteilung</text>`;
