@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.3 – 2026-12-14
+
+- **Anlagenschema – auch kleine Verbraucher animiert:** Leitungen und Kreise werden jetzt ab 3 W aktiv (vorher erst ab 25 W, z. B. ein Gerät mit 16 W blieb grau). Gegen Flackern schaltet eine Leitung erst ab, wenn ihr Wert 15 Sekunden lang unter 2 W bleibt – kurze Sprünge auf null (Shelly-Werte nur alle 5 s, berechnete Restwerte) lassen also weiterhin nichts blinken.
+
 ## 1.15.2 – 2026-12-13
 
 - **Anlagenschema – Animation der Messstellen-Leitungen:** Die Leitungen hinter einem Unterzähler teilten sich Teilstücke; die graue Grundlinie einer später gezeichneten Leitung verdeckte dort die Animation der anderen. Jetzt gibt es je Unterzähler eine eigene Sammelschiene in seiner Farbe (mit seinem Gesamtwert) und davon je Messstelle einen eigenen Abzweig – keine überlappenden Teilstücke mehr. Zusätzlich werden alle Grundlinien zuerst und alle animierten Linien darüber gezeichnet.

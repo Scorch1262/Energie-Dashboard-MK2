@@ -591,7 +591,14 @@ function sankey(el,M,fmt){
 // Ein-/Aus-Zustand mit Hysterese: Shelly & Co. senden nur alle paar Sekunden, berechnete Restwerte springen
 // dadurch kurz um null – ohne Hysterese würden Leitungen und Kreise ständig an- und ausgehen (Flackern)
 const AKTIV={};
-function aktiv(key,w){ const a=Math.abs(w||0), war=AKTIV[key]; const on=war?a>8:a>25; AKTIV[key]=on; return on; }
+// an ab 3 W (auch kleine Verbraucher wie ein 16-W-Gerät werden animiert); aus erst, wenn der Wert 15 s lang
+// unter 2 W bleibt – kurze Sprünge auf null (Shelly nur alle 5 s, berechnete Restwerte) lassen nichts flackern
+const AN_W=3, AUS_W=2, AUS_NACH_MS=15000;
+function aktiv(key,w){ const a=Math.abs(w||0), jetzt=Date.now(); const st=AKTIV[key]||(AKTIV[key]={on:false,unter:0});
+  if(a>=AN_W){ st.on=true; st.unter=0; }
+  else if(st.on&&a<AUS_W){ if(!st.unter) st.unter=jetzt; else if(jetzt-st.unter>=AUS_NACH_MS) st.on=false; }
+  else if(st.on) st.unter=0;
+  return st.on; }
 // Neues SVG nicht einfach einsetzen, sondern nur geänderte Attribute/Texte übernehmen: Elemente bleiben bestehen,
 // Animationen laufen ohne Neustart weiter, nichts blitzt beim Neuzeichnen
 function svgAbgleich(ziel,html){
@@ -711,7 +718,7 @@ function renderSchema(){
   g+=node(186,yH,30,'WR',wr==null?'–':pws(wr),'#f5a524',aktiv('nWr',wr));
   g+=node(70,yH-90,32,'PV',pws(w.pv),'#f5a524',aktiv('nPv',w.pv));
   g+=node(70,yH+90,32,'SPEICHER',F.soc==null?pws(ak):nf(F.soc)+' %','#a78bfa',aktiv('nAk',ak));
-  g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${AKTIV.nAk?(ak>0?'lädt ':'entlädt ')+esc(pws(Math.abs(ak))):''}</text>`;   // immer vorhanden: gleiche Struktur, kein Neuaufbau
+  g+=`<text class="sk-v" x="70" y="${yH+138}" text-anchor="middle">${AKTIV.nAk&&AKTIV.nAk.on?(ak>0?'lädt ':'entlädt ')+esc(pws(Math.abs(ak))):''}</text>`;   // immer vorhanden: gleiche Struktur, kein Neuaufbau
   if(hinter) g+=node(xHh,yH,34,'HAUSHALT',pws(w.haus),SF.haushalt,aktiv('nHh',w.haus))+`<text class="sk-v" x="${xHh}" y="${yH+52}" text-anchor="middle">ganzer Zweig</text>`;
   cons.forEach((k,i)=>mitKindern(xC,consY[i],k,xK));
   // Die Linien werden bei jeder Abfrage neu gezeichnet; damit die Animation dabei nicht neu startet,
