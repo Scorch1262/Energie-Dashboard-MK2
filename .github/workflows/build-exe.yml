@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Einheitentests (Energiefluss, Tarife, Wärmepumpe, Solar-Sicherheit, Lastspitzen)
-        run: python -m unittest tests.test_energie_fluss tests.test_wp_werte tests.test_wp_konfig tests.test_solar_sicherheit tests.test_solar_lastspitze -v
+        run: python -m unittest tests.test_energie_fluss tests.test_reiter tests.test_wp_werte tests.test_wp_konfig tests.test_solar_sicherheit tests.test_solar_lastspitze -v
       - name: Wärmepumpe Ende-zu-Ende (Programm + K40-Simulator + MQTT)
         run: python -m unittest tests.test_wp_ende_zu_ende -v
       - name: Solar Integration (Programm + Wechselrichter-Simulator, Steuerung und Sperrfälle)

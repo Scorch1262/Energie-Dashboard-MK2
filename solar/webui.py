@@ -313,7 +313,7 @@ __BEREICHE__
 
   <div class="panel" style="margin-top:14px">
     <div class="ph"><b>Verlauf</b>
-      <div class="rng" id="rng"><button data-h="1">1 h</button><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button></div>
+      <div class="rng" id="rng"><button data-h="1">1 h</button><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button><button data-h="72">72 h</button></div>
     </div>
     <div class="legend lgsw" id="lgVerlauf" title="Anklicken zum Aus- und Einblenden">
       <span data-k="pv"><i style="background:var(--amber)"></i>PV</span><span data-k="haus"><i style="background:var(--teal)"></i>Haus</span>
@@ -405,7 +405,7 @@ __DIAGRAMME__
     </div>
     <div style="display:flex;align-items:center;gap:10px;padding:10px 14px 0;flex-wrap:wrap">
       <span style="font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Verlauf Verbraucher &amp; Akku</span>
-      <div class="rng" id="pkRng"><button data-h="1">1 h</button><button data-h="3">3 h</button><button data-h="6" class="on">6 h</button><button data-h="12">12 h</button><button data-h="24">24 h</button></div>
+      <div class="rng" id="pkRng"><button data-h="1">1 h</button><button data-h="6" class="on">6 h</button><button data-h="12">12 h</button><button data-h="24">24 h</button><button data-h="48">48 h</button><button data-h="72">72 h</button></div>
     </div>
     <div class="legend lgsw" id="lgPk" title="Anklicken zum Aus- und Einblenden" style="padding-top:8px">
       <span data-k="w"><i style="background:#f87171"></i>Verbraucher</span>

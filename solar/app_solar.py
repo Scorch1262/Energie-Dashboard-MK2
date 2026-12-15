@@ -697,7 +697,7 @@ class Handler(BaseHTTPRequestHandler):
                 h = float(parse_qs(u.query).get("h", ["24"])[0])
             except ValueError:
                 h = 24
-            h = max(0.5, min(48, h))
+            h = max(0.5, min(72, h))
             pts = history.get(h)
             # fehlende Preise aus den abgerufenen Preisdaten ergänzen
             out = []
@@ -725,7 +725,7 @@ class Handler(BaseHTTPRequestHandler):
                                                 for t, v in LAST_EXTRA]})
         if p == "/api/lastspitze/verlauf":
             try:
-                h = min(24.0, max(0.5, float(parse_qs(u.query).get("h", ["6"])[0])))
+                h = min(72.0, max(0.5, float(parse_qs(u.query).get("h", ["6"])[0])))
             except ValueError:
                 h = 6.0
             lp = get_config()["lastspitze"]

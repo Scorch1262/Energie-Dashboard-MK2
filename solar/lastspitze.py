@@ -34,7 +34,7 @@ START_MIN_W = 500        # Entladen erst ab diesem Bedarf starten …
 STOP_MIN_W = 200         # … und erst beenden, wenn der Bedarf länger darunter liegt (kein Flattern)
 SENSOR_MAX_W = 100000
 VERLAUF_RASTER_S = 15     # Auflösung der Aufzeichnung
-VERLAUF_DAUER_S = 24 * 3600
+VERLAUF_DAUER_S = 72 * 3600
 
 
 # --------------------------------------------------------------------------
@@ -171,7 +171,7 @@ def peak_checks(cfg, sensor_w, sensor_ts, mqtt_ok, vals, static, st, now, fault,
 
 # --------------------------------------------------------------------------
 class PeakHistory:
-    """Verlauf für das Diagramm: je 15 s ein Punkt, 24 h, wird regelmäßig gespeichert.
+    """Verlauf für das Diagramm: je 15 s ein Punkt, 72 h, wird regelmäßig gespeichert.
     Punkt = [t, Verbraucher W (Höchstwert), Entladung Lastspitze W, Probebetrieb-Ziel W,
              Restbezug Verbraucher W (berechnet), SOC %]"""
 

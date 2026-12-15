@@ -13,9 +13,10 @@ Technische Notizen für die Weiterentwicklung. Nutzerdoku siehe `README.md`.
 | `energie/messstellen.py` | Messstellen-Definition, Prüfung, `Messwerte` (MQTT-Empfang, Alter), `Heizung` (HmIP-Bridge) |
 | `energie/fluss.py` | Energiefluss – reine Funktion `berechnen(eingaenge)` |
 | `energie/tarife.py` | Verträge, Prüfung, Preis je Zeitpunkt, Preiskurve |
-| `energie/bilanz.py` | Tagesbilanzen (`tage.json`), `summieren`, Verlauf 48 h |
+| `energie/bilanz.py` | Tagesbilanzen (`tage.json`), `summieren`, Verlauf 72 h |
 | `energie/dienst.py` | Thread „Energie“ (Takt 2 s): Eingänge sammeln → Fluss → buchen → Verlauf → MQTT |
 | `energie/suche.py` | Topic-Suche (eigene kurze Verbindung, `#`) |
+| `energie/reiter.py` | Reiter Diagramme: Prüfung, Import/Export MK4 (`aus_mk4`, `nach_mk4`, `zusammenfuehren`), sichere Formeln, `ReiterSpeicher` |
 | `energie/webui.py` | Hauptseite; CSS wird aus `solar/webui.py` übernommen, damit alles gleich aussieht |
 
 ## Bereiche im Hauptprogramm
@@ -63,3 +64,5 @@ Technische Notizen für die Weiterentwicklung. Nutzerdoku siehe `README.md`.
 - Tarife: `bestandteile` + `perioden` [{ab, arbeit{…}, anbieter_eur_monat, netz_eur_jahr, mess_eur_jahr}]; `tarife.periode(t, ts)`, `endpreis_dynamisch(eur_mwh, t, ts)`, `grundpreis_tag(t, ts)`, `grundpreis_tage(t, keys)`; Zeiträume liefern `tag_keys`.
 - Fußbodenheizung: `heizung.regler` (eigene Topics) hat Vorrang vor `basis_topic`; `MS.regler_topic()`, `MS.regler_namen_wohnung()`; `Heizung.nachricht(basis, topic, payload, zwingen)` mit leerer Basis möglich; `app._hz_snapshot()` liefert bei eigenen Topics nur diese Regler (Platzhalter `wartet`).
 - Eigene Messstellen: feste Plätze `MS.FREI` (frei1…frei12, Art `unter`, Teil von UNTER/GRUPPIERBAR); in der Oberfläche nur sichtbar, wenn belegt (aktiv, Topic oder eigener Name). „Strang“-Auswahl setzt die versteckten Felder `zweig`/`teil_von`.
+- Reiter Diagramme (ab 2.0.0): Konfiguration `energie.reiter` {spalten, standard_h, gruppen[{id,name,farbe}], diagramme[{id,name,gruppe,hoehe s/m/l,einheit,y_min,y_max,y2_min,y2_max,stufen,fuellen,zeitraum_h,serien[{topic,name,farbe,einheit,achse auto/links/rechts,json_pfad,faktor}]}], virtuell[{id,name,quellen,formel,einheit}]}. Feldnamen deutsch; `reiter.aus_mk4()` übersetzt aus MK4 (`charts/groups/virtual_topics`, auch v1 `items`), `nach_mk4()` zurück. `ReiterSpeicher` hängt an `Messwerte.reiter` (Topics über `Messwerte.topics()`), Schlüssel je Topic (+`|pfad|faktor`, +`|stufe` bei Stufen-Diagrammen: letzter Wert je Minute). Virtuelle Topics werden bei jeder Nachricht eines Quell-Topics neu gerechnet (Tiefe ≤ 4) und wie eine Nachricht unter ihrem Namen behandelt. APIs: `GET /api/reiter?stunden=` (Konfiguration + Daten, je Serie höchstens 900 Punkte), `GET /api/reiter/export`, `POST /api/reiter` {reiter}, `POST /api/reiter/import` {datei, modus ersetzen|anhaengen}. Oberfläche: `rd…`-Funktionen in energie/webui.py, Zeichnen nach dem Vorbild von MK4 `drawChart` (Achsen L/R, Stufen, Füllung).
+- Zeiträume: alle Verläufe 1/6/12/24/48/72 h. Aufbewahrung: Solar `History.MAX_POINTS` 72 h, `lastspitze.VERLAUF_DAUER_S` 72 h, `wp.abfrage.Verlauf` 72 h, Energie `VERLAUF_STUNDEN` 72.

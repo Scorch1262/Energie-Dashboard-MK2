@@ -72,6 +72,10 @@ main{padding:18px 20px 40px;max-width:1500px;margin:0 auto}
 .kpi .s{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:4px;min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .main2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);margin-top:14px}
 .cols3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:14px;align-items:start}
+/* v2.0.0: Felder unter den Diagrammen gleichmäßig in Spalten (ohne Lücken) */
+#panels{display:block;column-count:3;column-gap:14px;margin-top:14px}
+@media (max-width:1150px){#panels{column-count:2}}@media (max-width:700px){#panels{column-count:1}}
+#panels>.panel{break-inside:avoid;-webkit-column-break-inside:avoid;display:inline-block;width:100%;margin:0 0 14px}
 @media (max-width:1000px){.main2{grid-template-columns:1fr}}
 .schema{display:flex;flex-direction:column}.schema .pb{flex:1;display:flex;align-items:center}
 .schema svg{width:100%;height:auto;display:block}
@@ -338,7 +342,7 @@ __BEREICHE__
 
   <div class="panel" style="margin-top:14px">
     <div class="ph"><b>Verlauf</b>
-      <div class="rng" id="rng"><button data-h="1">1 h</button><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button></div>
+      <div class="rng" id="rng"><button data-h="1">1 h</button><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button><button data-h="72">72 h</button></div>
     </div>
     <div class="legend" id="legend"></div>
     <div class="chartwrap" id="cw"><canvas id="chart"></canvas><div class="tip" id="tip"></div></div>
@@ -791,7 +795,7 @@ function drawChart(){
   c.textAlign='left'; c.fillStyle='#4ade80';
   for(let i=0;i<=4;i++){ const v=pmax*i/4; c.fillText(v>=1000?nf(v/1000,1)+' kW':nf(v)+' W',L+pw_+6,Yp(v)); }
   c.fillStyle='#5d6b77'; c.textAlign='center'; c.textBaseline='top';
-  const tStep=[600,1800,3600,7200,10800][[1,6,12,24,48].indexOf(hours)]||3600;
+  const tStep=[600,1800,3600,7200,10800,21600][[1,6,12,24,48,72].indexOf(hours)]||3600;
   for(let t=Math.ceil(t0/tStep)*tStep; t<=now; t+=tStep){const x=X(t);
     c.fillText(new Date(t*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),x,T+ph+7);
     c.strokeStyle='rgba(38,49,59,.5)'; c.beginPath(); c.moveTo(x+.5,T); c.lineTo(x+.5,T+ph); c.stroke();}

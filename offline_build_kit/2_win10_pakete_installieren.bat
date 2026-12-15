@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  Energie-Dashboard-MK2 Offline-Build-Kit v1.0.0
+REM  Energie-Dashboard-MK2 Offline-Build-Kit v1.0.1
 REM  Schritt 2 von 3 - auf dem Windows-10-PC ausfuehren.
 REM  Python 3.11 (64-Bit) muss auf diesem PC bereits installiert sein.
 REM
@@ -13,7 +13,7 @@ setlocal
 cd /d "%~dp0"
 
 echo.
-echo === Energie-Dashboard-MK2 Offline-Build-Kit v1.0.0 ===
+echo === Energie-Dashboard-MK2 Offline-Build-Kit v1.0.1 ===
 echo === Schritt 2: Pakete offline installieren ===
 echo.
 

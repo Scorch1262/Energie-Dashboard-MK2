@@ -6,7 +6,7 @@ import os
 import threading
 import time
 
-from energie import diagramme, fluss, messstellen, tarife
+from energie import diagramme, fluss, messstellen, reiter, tarife
 from energie.bilanz import Bilanz, Verlauf, summieren, tag_key
 from energie.messstellen import Messwerte
 from solar.mqtt import MqttPublisher
@@ -29,6 +29,8 @@ class EnergieDienst(threading.Thread):
         self.quellen = quellen
         self.messwerte = Messwerte(cfg_getter)
         self.messwerte.diagramme = diagramme.DiagrammSpeicher(os.path.join(daten_dir, "diagramme.json"), cfg_getter)
+        self.messwerte.reiter = reiter.ReiterSpeicher(os.path.join(daten_dir, "reiter_diagramme.json"),
+                                                      lambda: cfg_getter().get("reiter"))
         self.bilanz = Bilanz(os.path.join(daten_dir, "tage.json"))
         self.verlauf = Verlauf(os.path.join(daten_dir, "verlauf.json"))
         self.mqtt = MqttPublisher(self._mqtt_cfg, lambda m: log("Energie: " + m), subscriptions=self.messwerte.topics,
@@ -73,6 +75,7 @@ class EnergieDienst(threading.Thread):
         self.bilanz.speichern()
         self.verlauf.speichern()
         self.messwerte.diagramme.speichern()
+        self.messwerte.reiter.speichern()
 
     # ------------------------------------------------------------------ Eingänge
     def eingaenge(self, jetzt=None):

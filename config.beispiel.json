@@ -292,7 +292,55 @@
       },
       "einspeisung_ct": 7.94
     },
-    "diagramme": []
+    "diagramme": [],
+    "reiter": {
+      "spalten": 2,
+      "standard_h": 24,
+      "gruppen": [
+        {
+          "id": "grp1",
+          "name": "Wohnzimmer",
+          "farbe": "#ff9142"
+        }
+      ],
+      "diagramme": [
+        {
+          "id": "chart1",
+          "name": "Wohnzimmer Klima",
+          "gruppe": "grp1",
+          "hoehe": "m",
+          "einheit": "°C",
+          "y_min": null,
+          "y_max": null,
+          "y2_min": 0,
+          "y2_max": 100,
+          "stufen": false,
+          "fuellen": false,
+          "zeitraum_h": null,
+          "serien": [
+            {
+              "topic": "wohnzimmer/temperatur",
+              "name": "Temperatur",
+              "farbe": "#ff9142",
+              "einheit": "",
+              "achse": "auto",
+              "json_pfad": "",
+              "faktor": 1
+            },
+            {
+              "topic": "wohnzimmer/feuchte",
+              "name": "Luftfeuchte",
+              "farbe": "#4aa3ff",
+              "einheit": "%",
+              "achse": "auto",
+              "json_pfad": "",
+              "faktor": 1
+            }
+          ]
+        }
+      ],
+      "virtuell": []
+    }
   },
   "solar": {
     "titel": "Solaranlage",

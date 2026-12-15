@@ -138,11 +138,11 @@ class Verlauf:
     def __init__(self, pfad):
         self.pfad = pfad
         self.lock = threading.Lock()
-        self.punkte = deque(maxlen=48 * 60 + 30)
+        self.punkte = deque(maxlen=72 * 60 + 30)
         try:
             with open(pfad, "r", encoding="utf-8") as f:
                 d = json.load(f)
-            grenze = time.time() - 48 * 3600
+            grenze = time.time() - 72 * 3600
             for p in d.get("punkte", []):
                 if isinstance(p, list) and len(p) == len(self.FELDER) + 1 and p[0] >= grenze:
                     self.punkte.append(p)

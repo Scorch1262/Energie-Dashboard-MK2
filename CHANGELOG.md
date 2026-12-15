@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 – 2026-12-15
+
+- **Neuer Reiter „Diagramme“:** bis zu 60 Liniendiagramme aus MQTT-Topics, nach Gruppen geordnet, 1–4 Spalten, Filter nach Gruppe, Zeitraum 1–72 h. Diagrammhöhen wie im MQTT-Dashboard-MK4 (Klein 160 px, Mittel 240 px, Groß 360 px), Optik wie der Rest des Programms. Je Diagramm bis zu 12 Topics mit eigener Bezeichnung, Farbe, Einheit und Achse (auto/links/rechts, zweite Y-Achse rechts), feste Y-Grenzen je Achse, Linie oder Stufen (Schaltzustände), Fläche füllen, eigener fester Zeitraum. Legende mit aktuellem Wert (anklicken blendet die Linie aus), Tooltip mit Zeitpunkt und Werten. Diagramme direkt im Reiter anlegen, bearbeiten, verschieben und löschen.
+- **Konfiguration aus dem MQTT-Dashboard-MK4 hochladen:** die `config.json` des MK4 (Einstellungen → Konfiguration sichern) im Reiter Diagramme oder unter Einstellungen → Diagramme hochladen – Diagramme, Gruppen und virtuelle Topics werden übernommen (auch Dateien aus v1.x), wahlweise **ersetzen** oder **anhängen**. Export im MK4-Format, der sich dort wieder hochladen lässt.
+- **Virtuelle Topics** wie im MK4: Wert aus bis zu 8 Quell-Topics per Formel (`a`, `b`, … mit + − × ÷, Vergleichen und Funktionen wie `max`, `min`, `abs`, `round`); die Formel wird vor dem Rechnen auf erlaubte Ausdrücke geprüft.
+- Aufzeichnung je Topic als Minutenmittel über 72 h (`daten/energie/reiter_diagramme.json`); Stufen-Diagramme speichern den letzten Wert der Minute. Zahlen mit Dezimalkomma („21,5“) werden wie im MK4 gelesen.
+- **Alle Verlaufsdiagramme mit 1 h · 6 h · 12 h · 24 h · 48 h · 72 h:** Übersicht, Solar, Lastspitzen, Wärmepumpe, eigene Diagramme in Solar/Heizung und Reiter Diagramme. Die Verläufe von Solar, Lastspitzen und Wärmepumpe werden dafür jetzt 72 h statt 24/48 h aufbewahrt; die Zeitachse beschriftet passend zum Zeitraum (10 min … 12 h, ausgerichtet auf die Ortszeit).
+- **Reiter Solar:** „Abgleich Reiter Solar ↔ Übersicht“ steht jetzt unter der Solaranlage statt ganz oben.
+- **Reiter Heizung:** Die Felder unter den Diagrammen sind gleichmäßig verteilt – Kacheln der Wärmepumpe lückenlos in drei Spalten, „Wärmepumpe kurz“ und „Elektrische Leistung“ sowie die Fußbodenheizungen je Wohnung gleich breit und gleich hoch.
+- **Einstellungen → Messstellen klar gegliedert:** eigene, nummerierte und farbig abgesetzte Bereiche für Grundeinstellungen, Zähler & Hauptmessstellen, Wohnungen, Verbraucher & Geräte, Eigene Messstellen, Rohrtemperaturen und Fußbodenheizung – je Bereich mit kurzer Erklärung und Anzeige „x von y aktiv“.
+- **README** komplett überarbeitet.
+- Offline-Build-Kit v1.0.1 (führt die neuen Tests mit aus).
+
 ## 1.15.3 – 2026-12-14
 
 - **Anlagenschema – auch kleine Verbraucher animiert:** Leitungen und Kreise werden jetzt ab 3 W aktiv (vorher erst ab 25 W, z. B. ein Gerät mit 16 W blieb grau). Gegen Flackern schaltet eine Leitung erst ab, wenn ihr Wert 15 Sekunden lang unter 2 W bleibt – kurze Sprünge auf null (Shelly-Werte nur alle 5 s, berechnete Restwerte) lassen also weiterhin nichts blinken.

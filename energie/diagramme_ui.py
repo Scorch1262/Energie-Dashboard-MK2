@@ -29,7 +29,7 @@ SNIPPET = r"""
   function bauen(){
     if(!DATA.length){ box.innerHTML=''; return; }
     box.innerHTML=DATA.map((d,i)=>`<div class="panel edd-pan"><div class="ph"><b>${esc(d.titel)}</b>
-        <span class="r edd-rng">${[6,24,48,72].map(h=>`<button data-h="${h}" class="${h===H?'on':''}">${h} h</button>`).join('')}</span></div>
+        <span class="r edd-rng">${[1,6,12,24,48,72].map(h=>`<button data-h="${h}" class="${h===H?'on':''}">${h} h</button>`).join('')}</span></div>
       <div class="edd-lg">${d.serien.map((s,j)=>`<span data-k="${d.id}:${j}" class="${AUS[d.id+':'+j]?'off':''}" title="${esc(s.topic)}${s.fehler?' – '+esc(s.fehler):''}"><i style="background:${s.farbe}"></i>${esc(s.name)}<b>${s.aktuell==null?'–':nf(s.aktuell,dez(s.aktuell))+(s.einheit?' '+esc(s.einheit):'')}</b></span>`).join('')}</div>
       <div class="edd-cw"><canvas id="edd_c${i}"></canvas><div class="edd-tip" id="edd_t${i}"></div></div></div>`).join('');
     box.querySelectorAll('.edd-rng button').forEach(b=>b.onclick=()=>{ H=Number(b.dataset.h); try{ localStorage.setItem('edd_h_'+BER,H); }catch(e){} laden(); });
@@ -57,8 +57,8 @@ SNIPPET = r"""
       c.fillStyle=farbe; c.textAlign=ai===0?'right':'left'; const xa=ai===0?L-6:W-R+6+(ai-1)*AX;
       for(let k=0;k<=4;k++){ const v=sk.lo+(sk.hi-sk.lo)*k/4; c.fillText(nf(v,dez(sk.hi-sk.lo))+(e?' '+e:''),xa,Y(v)+3); } });
     c.fillStyle='#5d6b77';
-    c.textAlign='center'; const schritt=H<=6?3600:H<=24?4*3600:H<=48?8*3600:12*3600;
-    for(let t=Math.ceil(x0/schritt)*schritt;t<x1;t+=schritt){ const x=X(t); c.fillText(new Date(t*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),x,Hh-6); }
+    c.textAlign='center'; const schritt=[600,900,1800,3600,7200,10800,21600,43200].find(v=>(x1-x0)/v<=(W-L-R)/70)||43200, tzo=new Date().getTimezoneOffset()*60;
+    for(let t=Math.ceil((x0-tzo)/schritt)*schritt+tzo;t<x1;t+=schritt){ const x=X(t); c.fillText(new Date(t*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),x,Hh-6); }
     ser.forEach(({s})=>{ if(!SK[s.einheit||'']) return; const Y=YE(s.einheit||''); c.strokeStyle=s.farbe; c.lineWidth=1.8; c.beginPath(); let zuvor=null;
       s.punkte.forEach(p=>{ const x=X(p[0]), y=Y(p[1]); if(zuvor!==null&&p[0]-zuvor<=300) c.lineTo(x,y); else c.moveTo(x,y); zuvor=p[0]; }); c.stroke(); });
     cv.onmousemove=e=>{ const b=cv.getBoundingClientRect(); const t=x0+(e.clientX-b.left-L)/(W-L-R)*(x1-x0); if(t<x0||t>x1){ tip.style.display='none'; return; }

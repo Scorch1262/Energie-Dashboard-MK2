@@ -486,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
                 h = float(parse_qs(u.query).get("h", ["24"])[0])
             except ValueError:
                 h = 24
-            h = max(0.5, min(48, h))
+            h = max(0.5, min(72, h))
             return self._send(200, {"felder": abfrage.verlauf.FELDER, "punkte": abfrage.verlauf.get(h)})
         if p == "/api/energie":
             return self._send(200, abfrage.energie_daten)

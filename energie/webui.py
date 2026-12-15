@@ -71,6 +71,42 @@ PAGE = r"""<!doctype html>
 <style>
 /*__CSS__*/
 /* ---- Energie-Seite ---- */
+.f input[type=file]{width:100%;font-family:var(--mono);font-size:12px;color:var(--dim);background:var(--bg2);border:1px solid var(--line2);padding:4px}
+.f input[type=file]::file-selector-button{background:var(--panel);border:1px solid var(--line2);color:var(--txt);padding:5px 10px;margin-right:10px;font-family:var(--mono);font-size:11.5px;cursor:pointer}
+/* Reiter Diagramme: Größen wie MQTT-Dashboard-MK4 (Klein 160 / Mittel 240 / Groß 360 px) */
+.dgtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dgtools .rng{margin-left:0}.dgtools .seg button{flex:none;padding:5px 9px}.dgtools .sel2{width:auto;min-width:150px;padding:5px 8px}
+#dgBox .dggrp{margin-top:18px}
+.dggh{display:flex;align-items:center;gap:10px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:0 0 2px 2px}
+.dggh i{width:10px;height:10px;display:inline-block}.dggh span{color:var(--mute);letter-spacing:.04em;text-transform:none;font-family:var(--mono)}
+.dgcharts{display:flex;flex-wrap:wrap;margin:0 -7px}
+.dgc{width:calc(100% - 14px);margin:7px}
+.cols-2 .dgc{width:calc(50% - 14px)}.cols-3 .dgc{width:calc(33.333% - 14px)}.cols-4 .dgc{width:calc(25% - 14px)}
+@media(max-width:1500px){.cols-4 .dgc{width:calc(33.333% - 14px)}}
+@media(max-width:1150px){.cols-3 .dgc,.cols-4 .dgc{width:calc(50% - 14px)}}
+@media(max-width:760px){.cols-2 .dgc,.cols-3 .dgc,.cols-4 .dgc{width:calc(100% - 14px)}}
+.dgc .ph b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dgc .bdg{font-family:var(--mono);font-size:10px;padding:1px 7px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+.dgc .ph .r{display:flex;gap:4px;flex:none}.dgc .ph .r button{background:transparent;border:1px solid transparent;color:var(--mute);cursor:pointer;padding:1px 6px;font-size:12px}
+.dgc .ph .r button:hover{color:var(--amber);border-color:var(--line2)}
+.dglg{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}
+.dglg span{display:inline-flex;align-items:center;max-width:100%;background:var(--bg2);border:1px solid var(--line);padding:4px 8px;font-family:var(--mono);font-size:11px;color:var(--dim);cursor:pointer;user-select:none}
+.dglg span.off{opacity:.35;text-decoration:line-through}.dglg span.err{border-color:rgba(242,109,109,.5)}
+.dglg i{width:10px;height:3px;margin-right:7px;flex:none}.dglg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
+.dglg b{color:var(--txt);font-weight:500;white-space:nowrap}
+.dgbx{position:relative;margin:4px 10px 10px;height:240px}.dgbx.h-s{height:160px}.dgbx.h-l{height:360px}
+.dgbx canvas{position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair}
+.dgbx .leer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--mute);pointer-events:none;text-align:center;padding:0 20px}
+.dgmod{position:fixed;inset:0;background:rgba(5,7,9,.72);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 14px}
+.dgmod.on{display:flex}.dgdlg{width:100%;max-width:1100px}
+#deSer td{padding-right:6px}#deSer select{width:100%;background:var(--bg2);border:1px solid var(--line2);padding:6px;font-family:var(--mono);font-size:12px}
+#deSer input[type=color],#rdGr input[type=color]{width:42px;height:30px;padding:1px;background:var(--bg2);border:1px solid var(--line2)}
+.dgleer{padding:30px 20px;text-align:center;color:var(--dim);font-size:13px;line-height:1.7}
+.hz2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:14px;align-items:stretch}
+.hz2>.panel{display:flex;flex-direction:column}
+.hz2>.panel>.pb{flex:1}
+.hz2>.panel:only-child,.hz2>.panel.voll{grid-column:1/-1}
+@media (max-width:1000px){.hz2{grid-template-columns:1fr}}
 .sankey svg{width:100%;height:auto;display:block}
 .sksol{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:0 16px 12px}
 .sksol .it{border:1px solid var(--line);border-left:3px solid #f5a524;padding:8px 12px;background:rgba(245,165,36,.04)}
@@ -100,6 +136,14 @@ PAGE = r"""<!doctype html>
 .zone small{font-family:var(--mono);color:var(--dim);text-align:right}
 .ms{border:1px solid var(--line);background:var(--bg2);padding:12px 14px;margin-bottom:10px;position:relative}
 .ms.off{opacity:.62}
+/* v2.0.0: Messstellen in klar getrennten Bereichen */
+.msp{margin-top:18px;border-left:3px solid var(--msc,#f5a524)}
+.msp>.ph{background:linear-gradient(90deg,color-mix(in srgb,var(--msc,#f5a524) 14%,transparent),transparent 70%)}
+.msp>.ph b{color:var(--msc,#f5a524)}
+.msp>.ph .nr{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border:1px solid var(--msc,#f5a524);color:var(--msc,#f5a524);font-family:var(--mono);font-size:11px;margin-right:10px}
+.msp .msd{font-size:12px;color:var(--mute);margin:0 0 12px;line-height:1.5}
+.msp .ms{border-left:2px solid color-mix(in srgb,var(--msc,#f5a524) 55%,transparent)}
+.msp .leer{font-size:12px;color:var(--mute);padding:6px 0 4px}
 .ms .hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .ms .hd input[type=text]{background:var(--panel);border:1px solid var(--line2);padding:6px 9px;font-family:var(--mono);font-size:13px;outline:none;color:var(--txt);width:230px}
 .ms .hd .ds{font-size:11.5px;color:var(--mute);flex:1;min-width:180px}
@@ -165,6 +209,7 @@ PAGE = r"""<!doctype html>
     <button class="tab" data-v="ko">Kosten</button>
     <button class="tab" data-v="so">Solar</button>
     <button class="tab" data-v="hz">Heizung</button>
+    <button class="tab" data-v="dg">Diagramme</button>
     <button class="tab" data-v="set">Einstellungen</button>
   </nav>
 </header>
@@ -196,7 +241,7 @@ PAGE = r"""<!doctype html>
     <div class="pb" style="overflow-x:auto"><table class="tbl" id="bereiche"></table></div>
   </div>
 
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Verlauf</b><div class="rng" id="rngV"><button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button><button data-h="72">72 h</button></div></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Verlauf</b><div class="rng" id="rngV"><button data-h="1">1 h</button><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24" class="on">24 h</button><button data-h="48">48 h</button><button data-h="72">72 h</button></div></div>
     <div class="legend lgsw" id="lgV" style="padding-top:10px"></div>
     <div class="pb" style="padding-top:0"><div class="chartwrap"><canvas id="cvV"></canvas><div class="tip" id="tipV"></div></div></div>
   </div>
@@ -248,11 +293,11 @@ PAGE = r"""<!doctype html>
 
 <!-- ================= Solar ================= -->
 <section class="view" id="v-so">
-  <div class="panel" style="margin-bottom:14px"><div class="ph"><b>Abgleich Reiter Solar ↔ Übersicht</b><span class="r" id="abgQ"></span></div><div class="pb">
+  <iframe class="ebf" id="fSolar" data-src="/solar/?eingebettet=1&amp;teil=anzeige&amp;id=fSolar" title="Solaranlage"></iframe>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Abgleich Reiter Solar ↔ Übersicht</b><span class="r" id="abgQ"></span></div><div class="pb">
     <table class="vbt" id="abgTbl"></table>
     <div class="note">Der Reiter Solar zeigt die Sicht des Wechselrichters: Sein „Netz“ ist der Huawei-Zähler am Haushaltszweig. Strom, der von dort zur Wärmepumpe fließt, zählt er deshalb als <b>Einspeisung</b>, und Eigenverbrauch/Autarkie beziehen sich nur auf den Haushaltszweig. Die Übersicht rechnet für das ganze Haus inkl. Wärmepumpe (Netzanschluss).</div>
   </div></div>
-  <iframe class="ebf" id="fSolar" data-src="/solar/?eingebettet=1&amp;teil=anzeige&amp;id=fSolar" title="Solaranlage"></iframe>
 </section>
 
 <!-- ================= Heizung ================= -->
@@ -260,12 +305,48 @@ PAGE = r"""<!doctype html>
   <div class="panel"><div class="ph"><b>Wärmepumpe · alle Daten</b><span class="r">Übersicht · Energie · Werte</span></div>
     <div class="pb" style="padding-top:0"><iframe class="ebf" id="fWp" data-src="/wp/?eingebettet=1&amp;teil=anzeige&amp;id=fWp" title="Wärmepumpe"></iframe></div></div>
 
-  <div class="grid main2">
+  <div class="grid hz2">
     <div class="panel"><div class="ph"><b>Wärmepumpe kurz</b><span class="r">Daten oben</span></div><div class="pb"><dl class="kv" id="wpKv"></dl></div></div>
     <div class="panel"><div class="ph"><b>Elektrische Leistung Wärmepumpe</b></div><div class="pb"><dl class="kv" id="wpEl"></dl><div class="note" id="wpElNote"></div></div></div>
   </div>
-  <div class="grid main2" id="fbh"></div>
+  <div class="grid hz2" id="fbh"></div>
 </section>
+
+<!-- ================= Diagramme ================= -->
+<section class="view" id="v-dg">
+  <div class="panel"><div class="ph"><b>Diagramme</b><span class="small" id="dgInfo"></span>
+    <span class="r dgtools">
+      <span class="rng" id="dgRng"></span>
+      <span class="seg" id="dgSp" title="Spalten"></span>
+      <select class="sel2" id="dgFilter" title="Gruppe"></select>
+      <button class="btn" id="dgNeu">+ Diagramm</button>
+      <button class="btn" id="dgUp" title="config.json des MQTT-Dashboard-MK4 hochladen">⇪ Konfiguration hochladen</button>
+    </span></div></div>
+  <input type="file" id="dgFile" accept=".json,application/json" style="display:none">
+  <div id="dgBox"></div>
+</section>
+<div class="dgmod" id="dgImp"><div class="panel dgdlg" style="max-width:560px"><div class="ph"><b>Konfiguration hochladen</b></div><div class="pb">
+  <div id="dgImpTxt" class="small" style="line-height:1.6"></div>
+  <div class="acts"><button class="btn pri" data-m="ersetzen">Ersetzen</button><button class="btn" data-m="anhaengen">Anhängen</button><button class="btn" data-m="">Abbrechen</button><span class="msg" id="dgImpMsg"></span></div>
+</div></div></div>
+<div class="dgmod" id="dgMod"><div class="panel dgdlg"><div class="ph"><b id="dgEdTitel">Diagramm</b><span class="r"><button class="btn" id="dgEdX">✕</button></span></div><div class="pb">
+  <div class="form">
+    <div class="f span2"><label>Name</label><input type="text" id="de_name" maxlength="80"></div>
+    <div class="f"><label>Gruppe</label><select class="sel2" id="de_gruppe"></select></div>
+    <div class="f"><label>Standard-Einheit</label><input type="text" id="de_einheit" maxlength="16" placeholder="z. B. °C"></div>
+    <div class="f"><label>Höhe</label><select class="sel2" id="de_hoehe"><option value="s">Klein</option><option value="m">Mittel</option><option value="l">Groß</option></select></div>
+    <div class="f"><label>Linienart</label><select class="sel2" id="de_stufen"><option value="0">Linie</option><option value="1">Stufen (Schaltzustände)</option></select></div>
+    <div class="f"><label>Zeitraum</label><select class="sel2" id="de_zeitraum"></select></div>
+    <div class="f"><label class="chk"><input type="checkbox" id="de_fuellen"> Fläche füllen</label></div>
+    <div class="f"><label>Y-Min / Y-Max links</label><div style="display:flex;gap:6px"><input type="text" id="de_y_min" placeholder="auto"><input type="text" id="de_y_max" placeholder="auto"></div></div>
+    <div class="f"><label>Y-Min / Y-Max rechts</label><div style="display:flex;gap:6px"><input type="text" id="de_y2_min" placeholder="auto"><input type="text" id="de_y2_max" placeholder="auto"></div></div>
+  </div>
+  <div class="ph" style="padding-left:0;margin-top:10px"><b>Topics</b><span class="r small">bis zu 12 · Achse „auto“: gleiche Einheit wie das erste Topic links, andere rechts</span></div>
+  <div style="overflow-x:auto"><table class="vbt" id="deSer"></table></div>
+  <datalist id="deTopics"></datalist>
+  <div class="acts"><button class="btn" id="deAdd">+ Topic</button></div>
+  <div class="acts" style="border-top:1px solid var(--line);padding-top:12px"><button class="btn pri" id="deSave">Speichern</button><button class="btn warn" id="deDel">Diagramm löschen</button><span class="msg" id="deMsg"></span></div>
+</div></div></div>
 
 <!-- ================= Einstellungen ================= -->
 <section class="view" id="v-set">
@@ -322,11 +403,10 @@ PAGE = r"""<!doctype html>
   </div>
   <div class="sset" data-s="mess">
 
-  <div class="panel"><div class="ph"><b>Messstellen per MQTT</b><span class="r" id="msBroker"></span></div><div class="pb">
+  <div class="panel"><div class="ph"><b>Messstellen per MQTT · Grundeinstellungen</b><span class="r" id="msBroker"></span></div><div class="pb">
     <div class="note" style="margin:0 0 12px">Leistung in Watt, <b>+ = Verbrauch bzw. Bezug</b>. Ausnahme „Solaranlage“: + = Erzeugung. Zeigt ein Wert das falsche Vorzeichen, Faktor <b>-1</b> eintragen; kW → Faktor 1000.
       <b>JSON-Feld</b>: leer, wenn die Nachricht nur eine Zahl ist, sonst der Pfad, z. B. <code>apower</code>, <code>total_act_power</code> oder <code>E320.Power</code>.
       Zählerstände in kWh (Wh → Faktor 0,001). Ein Klick in ein Topic-Feld und danach auf ein Topic in der Suche unten übernimmt es.</div>
-    <div id="msListe"></div>
     <div class="form" style="margin-top:6px">
       <div class="f"><label>Max. Alter der Messwerte (s)</label><input type="number" id="ms_alter" min="5" step="1"><div class="h">ältere Werte gelten als veraltet; Zähler, die nur alle 5 min senden, werden dann durch die Huawei-/Shelly-Werte ersetzt</div></div>
       <div class="f"><label>Netzleistung im Energiefluss</label><select id="ms_netzq" class="sel2"><option value="huawei">Huawei-Zähler + WP-Zweig</option><option value="z1">Zähler am Netzanschluss</option></select><div class="h">Huawei-Zähler + WP-Zweig passt genau zum Reiter Solar: PV, Speicher, Wechselrichter und Haushaltszweig stammen aus demselben Modbus-Abruf. Zähler: amtlicher Zähler, aber anderer Messzeitpunkt als der Wechselrichter → kurzzeitige Abweichungen.</div></div>
@@ -334,7 +414,8 @@ PAGE = r"""<!doctype html>
       <div class="f"><label>Name virtueller Zähler</label><input type="text" id="ms_rest" maxlength="30" placeholder="Allgemeinstrom"><div class="h">z. B. Allgemeinstrom (Treppenhaus, Keller, Außenlicht …)</div></div>
     </div>
   </div></div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
+  <div id="msListe"></div>
+  <div class="panel msp" style="--msc:#f87171"><div class="ph"><b><span class="nr">6</span>Fußbodenheizung (Homematic IP)</b><span class="r">über die HmIP-MQTT-Bridge</span></div><div class="pb">
     <div class="form">
       <div class="f"><label class="chk"><input type="checkbox" id="hz_aktiv"> Fußbodenheizung anzeigen</label></div>
       <div class="f"><label>Basis-Topic der Bridge</label><input type="text" id="hz_basis" data-topic="1" placeholder="homematic"><div class="h" id="hzBasisH">nur für die automatische Erkennung (wenn unten keine eigenen Topics eingetragen sind)</div></div>
@@ -346,7 +427,7 @@ PAGE = r"""<!doctype html>
     <div id="hzNamen" style="margin-top:12px"></div>
   </div></div>
   <div class="acts"><button class="btn pri" id="msSave">Messstellen speichern</button><span class="msg" id="msMsg"></span></div>
-  <div class="panel" style="margin-top:14px"><div class="ph"><b>Topics im Broker suchen</b></div><div class="pb">
+  <div class="panel" style="margin-top:18px"><div class="ph"><b>Topics im Broker suchen</b></div><div class="pb">
     <div class="acts" style="margin-top:0"><input class="search" id="tsFilter" placeholder="Filter, z. B. shelly oder Z1"><button class="btn" id="tsGo">Suchen (6 s)</button><span class="msg" id="tsMsg"></span></div>
     <div class="topics"><table class="tbl" id="tsTab"></table></div>
   </div></div>
@@ -371,10 +452,30 @@ PAGE = r"""<!doctype html>
   <iframe class="ebf" id="fWpSet" data-src="/wp/?eingebettet=1&amp;teil=einstellungen&amp;id=fWpSet" title="Einstellungen Wärmepumpe"></iframe>
   </div>
   <div class="sset" data-s="dia">
-  <div class="panel"><div class="ph"><b>Eigene Diagramme aus MQTT</b><span class="r">Anzeige in Solar bzw. Heizung unter dem Verlauf</span></div><div class="pb">
+  <div class="panel"><div class="ph"><b>Eigene Diagramme in Solar und Heizung</b><span class="r">Anzeige unter dem jeweiligen Verlauf</span></div><div class="pb">
     <div class="note">Je Diagramm wählst du den Reiter (Solar oder Heizung), einen Titel und die Standard-Einheit; darin bis zu 6 Linien, jede aus einem MQTT-Topic und auf Wunsch mit eigener Einheit (je Einheit eine eigene Achse, erste links, weitere rechts) (JSON-Feld leer, wenn die Nachricht nur eine Zahl ist; Faktor z. B. 0,001 für W → kW). Aufgezeichnet wird ein Mittelwert pro Minute für die letzten 72 Stunden. Topics findest du mit der Topic-Suche unter <a href="#set/mess">Messstellen</a>.</div>
     <div id="dgListe"></div>
     <div class="acts"><button class="btn" id="dgAdd">+ Diagramm</button><button class="btn pri" id="dgSave">Diagramme speichern</button><span class="msg" id="dgMsg"></span></div>
+  </div></div>
+  <div class="panel" style="margin-top:14px"><div class="ph"><b>Reiter Diagramme</b><span class="r">Format des MQTT-Dashboard-MK4</span></div><div class="pb">
+    <div class="note" style="margin:0 0 14px">Die Diagramme im Reiter <a href="#dg">Diagramme</a> lassen sich aus dem <b>MQTT-Dashboard-MK4</b> übernehmen: dort unter Einstellungen → Konfiguration sichern die Datei herunterladen und hier hochladen (auch v1.x-Dateien). Übernommen werden Diagramme, Gruppen und virtuelle Topics – Schalter, Slider und Anzeigen nicht. Höhen wie im MK4: Klein 160 px, Mittel 240 px, Groß 360 px. Der Export (MK4-Format) lässt sich im MK4 wieder hochladen.</div>
+    <div class="form">
+      <div class="f"><label>Datei (config.json des MK4)</label><input type="file" id="rdFile" accept=".json,application/json"></div>
+      <div class="f"><label>Beim Hochladen</label><select class="sel2" id="rdModus"><option value="ersetzen">bisherige Diagramme ersetzen</option><option value="anhaengen">an bisherige anhängen</option></select></div>
+      <div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="btn pri" id="rdUp">Hochladen</button><a class="btn" href="api/reiter/export" download style="white-space:nowrap">⇩ Export</a></div></div>
+    </div>
+    <div class="msg" id="rdMsg" style="margin-top:8px"></div>
+    <div class="form" style="margin-top:14px">
+      <div class="f"><label>Standard-Zeitraum</label><select class="sel2" id="rd_standard_h"></select></div>
+      <div class="f"><label>Spalten (Standard)</label><select class="sel2" id="rd_spalten"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><div class="h">im Reiter umschaltbar, je Browser gemerkt</div></div>
+    </div>
+    <div class="ph" style="padding-left:0;margin-top:12px"><b>Gruppen</b></div>
+    <table class="vbt" id="rdGr"></table>
+    <div class="acts" style="margin-top:6px"><button class="btn" id="rdGrAdd">+ Gruppe</button></div>
+    <div class="ph" style="padding-left:0;margin-top:12px"><b>Virtuelle Topics</b><span class="r small">Formel mit a, b, c … für die Quell-Topics, z. B. <span class="hl">max(0, b - a)</span></span></div>
+    <table class="vbt" id="rdVt"></table>
+    <div class="acts" style="margin-top:6px"><button class="btn" id="rdVtAdd">+ virtuelles Topic</button><span class="small">Funktionen: abs, min, max, round, pow, sqrt, log, log10, exp, floor, ceil, sin, cos, tan, pi</span></div>
+    <div class="acts"><button class="btn pri" id="rdSave">Reiter Diagramme speichern</button><span class="msg" id="rdSaveMsg"></span></div>
   </div></div>
   </div>
   <div class="sset" data-s="imp">
@@ -450,7 +551,7 @@ function fromHash(){ const h=location.hash.slice(1).split('/'); const map={vb:'k
   if(!document.querySelector('.tab[data-v="'+v+'"]')) return; if(v==='set'&&h[1]) ssetZeigen(h[1]); if(v!==VIEW) tabZeigen(v); }
 window.addEventListener('hashchange',fromHash);
 function onView(){ if(VIEW==='ov'){ loadVerlauf(); poll(); } if(VIEW==='ko'){ loadBilanz(); loadTage(); loadPreise(); loadKosten(); }
-  if(VIEW==='set'){ loadCfg(); ssetZeigen(SSEC); } if(VIEW==='hz') renderHz(); frames(); render(); }
+  if(VIEW==='set'){ loadCfg(); ssetZeigen(SSEC); } if(VIEW==='hz') renderHz(); if(VIEW==='dg') loadRd(); frames(); render(); }
 // Bereichsseiten (Solar, Wärmepumpe) eingebettet: nur laden, solange sichtbar; Höhe kommt von der Seite selbst
 function sichtbar(el){ const v=el.closest('.view'); const st=el.closest('.sset'); return !!v&&v.classList.contains('on')&&(!st||st.classList.contains('on')); }
 function frames(){ document.querySelectorAll('.ebf').forEach(f=>{ const soll=sichtbar(f);
@@ -780,8 +881,8 @@ function lineChart(cv,tip,o){
   c.textAlign='left'; if(hatR){ for(let i=0;i<=4;i++){ const v=rMin+(rMax-rMin)*i/4; c.fillText(o.fmtR(v),W-R+6,YR(v)+3); } }
   if(hatP){ const xp=W-R+6+(hatR?40:0); const pc=(o.series.find(s=>s.p&&!s.aus)||{}).c||'#5d6b77'; c.fillStyle=pc;
     for(let i=0;i<=4;i++){ const v=pLo+(pHi-pLo)*i/4; c.fillText((o.fmtP||String)(v),xp,YP(v)+3); } c.fillStyle='#5d6b77'; }
-  c.textAlign='center'; const span=x1-x0; const stepH=[1,2,3,6,12,24].find(h=>span/3600/h<=(W-L-R)/58)||24; let t=Math.ceil(x0/3600)*3600;
-  for(; t<=x1; t+=3600){ const d=new Date(t*1000); if(d.getHours()%stepH) continue; const x=X(t); c.strokeStyle='#1c252e'; c.beginPath(); c.moveTo(x,T); c.lineTo(x,H-B); c.stroke(); c.fillText(d.getHours()===0?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):String(d.getHours()).padStart(2,'0')+':00',x,H-8); }
+  c.textAlign='center'; const span=x1-x0; const tst=[600,900,1800,3600,7200,10800,21600,43200,86400].find(v=>span/v<=(W-L-R)/62)||86400; const tzo=new Date().getTimezoneOffset()*60;
+  for(let t=Math.ceil((x0-tzo)/tst)*tst+tzo; t<=x1; t+=tst){ const d=new Date(t*1000); const x=X(t); c.strokeStyle='#1c252e'; c.beginPath(); c.moveTo(x,T); c.lineTo(x,H-B); c.stroke(); c.fillText(d.getHours()===0&&d.getMinutes()===0?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),x,H-8); }
   if(o.now&&o.now>x0&&o.now<x1){ c.strokeStyle='rgba(245,165,36,.6)'; c.setLineDash([3,4]); c.beginPath(); c.moveTo(X(o.now),T); c.lineTo(X(o.now),H-B); c.stroke(); c.setLineDash([]); }
   if(lo<0){ c.strokeStyle='#33414d'; c.beginPath(); c.moveTo(L,Y(0)); c.lineTo(W-R,Y(0)); c.stroke(); }
   for(const s of o.series){ if(s.aus) continue; const yf=s.p?YP:s.r?YR:Y; c.strokeStyle=s.c; c.lineWidth=s.w||1.6; c.setLineDash(s.dash||[]); c.beginPath(); let pen=false, px=null;
@@ -991,13 +1092,202 @@ function renderHz(){
   const gruppen=[...['wohnung1','wohnung2'].map(w=>({w,G:H.filter(g=>g.wohnung===w)})).filter(x=>x.G.length),{w:'',G:H.filter(g=>!g.wohnung)}].filter(x=>x.G.length);
   const zonenHtml=g=>g.wartet?`<div class="small" style="margin:4px 0 6px">${esc(g.name)} · wartet auf Daten vom Topic <span class="topic">${esc(g.topic)}</span></div>`:`<div class="small" style="margin:4px 0 6px">${esc(g.name)}${g.raum?' · '+esc(g.raum):''} · Ø Ventil ${g.mittel==null?'–':nf(g.mittel)+' %'} · ${g.offen}/${g.zonen.length} offen${g.zeit?' · '+uhr(g.zeit):''} ${g.verfuegbar?'':'<span class="badge err">nicht erreichbar</span>'}</div>
     ${g.zonen.map(z=>`<div class="zone"><span>${esc(z.name)}</span><div class="vb"><i style="width:${Math.max(0,Math.min(100,z.ventil||0))}%"></i></div><b>${z.ventil==null?'–':nf(z.ventil)+' %'}</b><small>${z.temp!=null?nf(z.temp,1)+' °C':esc(z.status||'')}</small></div>`).join('')}`;
-  $('fbh').innerHTML=gruppen.map(({w,G})=>{
+  $('fbh').innerHTML=gruppen.map(({w,G},gi)=>{
     const alle=G.flatMap(g=>g.zonen.map(z=>z.ventil)).filter(v=>v!=null); const mittel=alle.length?alle.reduce((a,b)=>a+b,0)/alle.length:null;
     const strom=w&&D.aktiv[w]&&F&&F.senken[w]!=null?' · Strom '+pws(F.senken[w]):'';
     const titel=w?esc(sName(w))+' · Fußbodenheizung':'Fußbodenheizung · keiner Wohnung zugeordnet';
-    return `<div class="panel"><div class="ph"><b>${titel}</b><span class="r">Ø ${mittel==null?'–':nf(mittel)+' %'}${strom}</span></div><div class="pb">${G.map(zonenHtml).join('<div style="height:12px"></div>')}
+    return `<div class="panel${gruppen.length%2&&gi===gruppen.length-1?' voll':''}"><div class="ph"><b>${titel}</b><span class="r">Ø ${mittel==null?'–':nf(mittel)+' %'}${strom}</span></div><div class="pb">${G.map(zonenHtml).join('<div style="height:12px"></div>')}
       ${w?'':'<div class="note">Zuordnung zur Wohnung unter Einstellungen → Messstellen → Fußbodenheizung.</div>'}</div></div>`; }).join('');
 }
+
+// ---------- Reiter Diagramme (Format MQTT-Dashboard-MK4) ----------
+let RD=null, RDDAT={}, RDH=Number(lsGet('ed_rd_h'))||0, RDCOLS=Number(lsGet('ed_rd_cols'))||0, RDGRP=lsGet('ed_rd_grp')||'', RDAUS={}, RDHOV=null, RDED=null;
+try{ RDAUS=JSON.parse(lsGet('ed_rd_aus')||'{}')||{}; }catch(e){}
+const RDZ=[1,6,12,24,48,72], RDFARB=['#ff9142','#3ddc97','#4aa3ff','#ff5d5d','#e8b23d','#b38cff','#2ed3d3','#ff7ac6','#9aa5b1','#7bd88f','#c49a6c','#5b8cff'];
+const rdZahl=(v)=>{ if(v==null||!isFinite(v)) return '–'; const a=Math.abs(v); return Number(v).toLocaleString('de-DE',{maximumFractionDigits:a>=100?0:a>=10?1:a>=1?2:3}); };
+async function loadRd(){
+  try{ const r=await fetch('api/reiter?stunden='+(RDH||0),{cache:'no-store'}); const j=await r.json();
+    RD=j.reiter; RDDAT={}; (j.daten||[]).forEach(d=>RDDAT[d.id]=d); if(!RDH) RDH=RD.standard_h; rdBauen(); }catch(e){}
+}
+function rdSerAchsen(c,ser){ const first=ser.length?(ser[0].einheit||''):''; let anyL=false;
+  const out=ser.map(s=>{ const a=s.achse==='rechts'?'R':s.achse==='links'?'L':((s.einheit||'')===first?'L':'R'); if(a==='L') anyL=true; return a; });
+  return anyL?out:out.map(()=>'L'); }
+function rdBauen(){
+  if(!RD) return; const cols=RDCOLS||RD.spalten||2;
+  $('dgRng').innerHTML=RDZ.map(h=>`<button data-h="${h}" class="${h===RDH?'on':''}">${h} h</button>`).join('');
+  $('dgSp').innerHTML=[1,2,3,4].map(c=>`<button data-c="${c}" class="${c===cols?'on':''}" title="${c} Spalte${c>1?'n':''}">${'▮'.repeat(c)}</button>`).join('');
+  const gr=RD.gruppen; if(RDGRP&&RDGRP!=='-'&&!gr.some(g=>g.id===RDGRP)) RDGRP='';
+  $('dgFilter').innerHTML='<option value="">Alle Gruppen</option>'+gr.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')+(RD.diagramme.some(d=>!d.gruppe)&&gr.length?'<option value="-">ohne Gruppe</option>':'');
+  $('dgFilter').value=RDGRP; $('dgFilter').style.display=gr.length?'':'none';
+  $('dgInfo').textContent=RD.diagramme.length?RD.diagramme.length+' Diagramm'+(RD.diagramme.length>1?'e':'')+(gr.length?' · '+gr.length+' Gruppe'+(gr.length>1?'n':''):''):'';
+  if(!RD.diagramme.length){ $('dgBox').innerHTML=`<div class="panel" style="margin-top:14px"><div class="dgleer">Noch keine Diagramme.<br>
+    <b>⇪ Konfiguration hochladen</b> übernimmt Diagramme, Gruppen und virtuelle Topics aus der config.json des <b>MQTT-Dashboard-MK4</b><br>(dort Einstellungen → Konfiguration sichern → herunterladen) – oder mit <b>+ Diagramm</b> selbst anlegen.</div></div>`; return; }
+  const teile=[]; const gruppen=[...gr.map(g=>({g,D:RD.diagramme.filter(d=>d.gruppe===g.id)})),{g:null,D:RD.diagramme.filter(d=>!d.gruppe)}].filter(x=>x.D.length);
+  for(const {g,D} of gruppen){
+    if(RDGRP&&(RDGRP==='-'?g:(!g||g.id!==RDGRP))) continue;
+    const kopf=gr.length?`<div class="dggh"><i style="background:${g?g.farbe:'#5d6b77'}"></i>${esc(g?g.name:'ohne Gruppe')}<span>${D.length}</span></div>`:'';
+    teile.push(`<div class="dggrp">${kopf}<div class="dgcharts cols-${cols}">${D.map(rdKarte).join('')}</div></div>`); }
+  $('dgBox').innerHTML=teile.join('');
+  $('dgBox').querySelectorAll('.dglg span').forEach(sp=>sp.onclick=()=>{ RDAUS[sp.dataset.k]=!RDAUS[sp.dataset.k]; lsSet('ed_rd_aus',JSON.stringify(RDAUS)); sp.classList.toggle('off',!!RDAUS[sp.dataset.k]); rdZeichnen(sp.dataset.k.split('|')[0]); });
+  $('dgBox').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>rdEdit(b.dataset.ed));
+  $('dgBox').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>rdSchieben(b.dataset.id,Number(b.dataset.mv)));
+  $('dgBox').querySelectorAll('canvas').forEach(cv=>{ const id=cv.dataset.id;
+    cv.onmousemove=e=>{ const r=cv.getBoundingClientRect(); RDHOV={id,x:e.clientX-r.left}; rdZeichnen(id); };
+    cv.onmouseleave=()=>{ RDHOV=null; rdZeichnen(id); }; });
+  rdZeichnenAlle();
+}
+function rdKarte(c){
+  const d=RDDAT[c.id]||{serien:[]}; const eh=[...new Set(d.serien.map(s=>s.einheit).filter(Boolean))];
+  return `<div class="panel dgc" id="dgc_${esc(c.id)}"><div class="ph"><b title="${esc(c.name)}">${esc(c.name)}</b>${eh.length?`<span class="bdg">${esc(eh.join(' · '))}</span>`:''}${c.zeitraum_h?`<span class="bdg">${c.zeitraum_h} h</span>`:''}${c.stufen?'<span class="bdg">Stufen</span>':''}
+    <span class="r"><button data-mv="-1" data-id="${esc(c.id)}" title="nach vorn">▲</button><button data-mv="1" data-id="${esc(c.id)}" title="nach hinten">▼</button><button data-ed="${esc(c.id)}" title="bearbeiten">✎</button></span></div>
+    <div class="dglg">${d.serien.map((s,j)=>{ const k=c.id+'|'+j; return `<span data-k="${esc(k)}" class="${RDAUS[k]?'off':''}${s.fehler?' err':''}" title="${esc(s.topic)}${s.virtuell?' (virtuell)':''}${s.fehler?' – '+esc(s.fehler):''}"><i style="background:${s.farbe}"></i><em>${esc(s.name)}</em><b>${s.aktuell==null?'–':rdZahl(s.aktuell)+(s.einheit?' '+esc(s.einheit):'')}</b></span>`; }).join('')}</div>
+    <div class="dgbx h-${c.hoehe}"><canvas data-id="${esc(c.id)}"></canvas><div class="leer" id="dgl_${esc(c.id)}"></div></div></div>`;
+}
+function rdZeichnenAlle(){ if(!RD||VIEW!=='dg') return; RD.diagramme.forEach(c=>rdZeichnen(c.id)); }
+function rdNice(x){ const p=Math.pow(10,Math.floor(Math.log10(x))), f=x/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
+function rdAchse(mn,mx,any,fMin,fMax,h){ const fa=fMin!=null, fb=fMax!=null; if(!any){ mn=0; mx=1; }
+  if(mx-mn<1e-9){ mn-=1; mx+=1; } else { const pad=(mx-mn)*.08; if(!fa) mn-=pad; if(!fb) mx+=pad; }
+  if(fa) mn=fMin; if(fb) mx=fMax; if(mx<=mn) mx=mn+1;
+  const st=rdNice((mx-mn)/(h<200?3:5)), ticks=[]; for(let v=Math.ceil(mn/st-1e-9)*st; v<=mx+1e-9&&ticks.length<20; v+=st) ticks.push(Math.abs(v)<st*1e-9?0:v);
+  return {min:mn,max:mx,ticks}; }
+function rdZeichnen(id){
+  const c=(RD&&RD.diagramme||[]).find(x=>x.id===id), d=RDDAT[id]; const cv=document.querySelector('#dgBox canvas[data-id="'+CSS.escape(id)+'"]');
+  if(!c||!d||!cv) return; const box=cv.parentNode, W=box.clientWidth, H=box.clientHeight; if(!W||!H) return;
+  const dpr=window.devicePixelRatio||1; if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  const t1=Date.now()/1000, span=(c.zeitraum_h||RDH)*3600, t0=t1-span;
+  const achsen=rdSerAchsen(c,d.serien); const S=d.serien.map((s,j)=>({s,j,ax:achsen[j],aus:!!RDAUS[c.id+'|'+j]}));
+  const rng={L:{mn:Infinity,mx:-Infinity,any:false,n:0},R:{mn:Infinity,mx:-Infinity,any:false,n:0}};
+  S.forEach(o=>{ rng[o.ax].n++; if(o.aus) return; const r=rng[o.ax]; o.pk=o.s.punkte.filter((p,i,a)=>p[0]>=t0||(c.stufen&&a[i+1]&&a[i+1][0]>=t0)||(c.stufen&&i===a.length-1));
+    o.pk.forEach(p=>{ if(p[1]<r.mn) r.mn=p[1]; if(p[1]>r.mx) r.mx=p[1]; r.any=true; }); });
+  const any=rng.L.any||rng.R.any; $('dgl_'+id).textContent=any?'':(d.serien.some(s=>s.fehler)?'Keine Daten – '+(d.serien.find(s=>s.fehler).fehler):'Keine Daten im Zeitraum – ein Punkt pro Minute, sobald MQTT-Nachrichten eintreffen');
+  const hasR=rng.R.n>0; const A={L:rdAchse(rng.L.mn,rng.L.mx,rng.L.any,c.y_min,c.y_max,H)}; if(hasR) A.R=rdAchse(rng.R.mn,rng.R.mx,rng.R.any,c.y2_min,c.y2_max,H);
+  const einh=ax=>[...new Set(S.filter(o=>o.ax===ax).map(o=>o.s.einheit||''))].filter(Boolean).join(' / ');
+  const uL=einh('L'), uR=hasR?einh('R'):'';
+  ctx.font='10.5px '+getComputedStyle(document.body).getPropertyValue('--mono'); const lw=ax=>Math.max(0,...ax.ticks.map(v=>ctx.measureText(rdZahl(v)).width));
+  const L=Math.ceil(Math.max(lw(A.L),uL?ctx.measureText(uL).width-4:0))+12, R=hasR?Math.ceil(Math.max(lw(A.R),uR?ctx.measureText(uR).width-4:0))+12:10, T=(uL||uR)?18:8, B=20;
+  const pw=Math.max(10,W-L-R), ph=Math.max(10,H-T-B); const X=t=>L+(t-t0)/span*pw; const mkY=a=>v=>T+(a.max-v)/(a.max-a.min)*ph; const Y={L:mkY(A.L)}; if(hasR) Y.R=mkY(A.R);
+  ctx.strokeStyle='#1c252e'; ctx.lineWidth=1; ctx.fillStyle='#5d6b77'; ctx.textBaseline='middle'; ctx.textAlign='right';
+  A.L.ticks.forEach(v=>{ const y=Math.round(Y.L(v))+.5; ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(L+pw,y); ctx.stroke(); ctx.fillText(rdZahl(v),L-6,y); });
+  if(hasR){ ctx.textAlign='left'; A.R.ticks.forEach(v=>{ const y=Math.round(Y.R(v))+.5; ctx.beginPath(); ctx.moveTo(L+pw,y); ctx.lineTo(L+pw+4,y); ctx.stroke(); ctx.fillText(rdZahl(v),L+pw+6,y); }); }
+  if(uL||uR){ ctx.textBaseline='top'; const fL=hasR?((S.find(o=>o.ax==='L')||{}).s||{}).farbe:null, fR=hasR?((S.find(o=>o.ax==='R')||{}).s||{}).farbe:null;
+    if(uL){ ctx.textAlign='left'; ctx.fillStyle=fL||'#5d6b77'; ctx.fillText(uL,2,1); } if(uR){ ctx.textAlign='right'; ctx.fillStyle=fR||'#5d6b77'; ctx.fillText(uR,W-2,1); } ctx.fillStyle='#5d6b77'; }
+  const st=[300,600,900,1800,3600,7200,10800,21600,43200,86400].find(v=>span/v<=Math.max(2,Math.floor(pw/72)))||86400, tzo=new Date().getTimezoneOffset()*60;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let t=Math.ceil((t0-tzo)/st)*st+tzo; t<=t1; t+=st){ const x=Math.round(X(t))+.5; ctx.beginPath(); ctx.moveTo(x,T); ctx.lineTo(x,T+ph); ctx.stroke(); const dt=new Date(t*1000);
+    ctx.fillText(dt.getHours()===0&&dt.getMinutes()===0&&span>6*3600?dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0'),Math.min(Math.max(x,L+14),L+pw-14),T+ph+5); }
+  ctx.save(); ctx.beginPath(); ctx.rect(L,T-1,pw+1,ph+2); ctx.clip(); ctx.lineJoin='round'; ctx.lineCap='round';
+  const luecke=Math.max(1800,span*.05);
+  S.forEach(o=>{ if(o.aus||!o.pk||!o.pk.length) return; const YY=Y[o.ax], a=A[o.ax]; let seg=[], segs=[];
+    o.pk.forEach((p,i)=>{ if(i&&!c.stufen&&p[0]-o.pk[i-1][0]>luecke){ segs.push(seg); seg=[]; } seg.push(p); }); segs.push(seg);
+    segs.forEach(sg=>{ ctx.beginPath(); let fx=null, lx=null, ly=null;
+      sg.forEach(p=>{ const x=X(Math.max(p[0],t0)), y=YY(p[1]); if(fx===null){ ctx.moveTo(x,y); fx=x; } else if(c.stufen){ ctx.lineTo(x,ly); ctx.lineTo(x,y); } else ctx.lineTo(x,y); lx=x; ly=y; });
+      if(c.stufen){ ctx.lineTo(L+pw,ly); lx=L+pw; } if(sg.length===1&&!c.stufen) ctx.arc(lx,ly,1.6,0,Math.PI*2);
+      ctx.strokeStyle=o.s.farbe; ctx.lineWidth=1.8; ctx.stroke();
+      if(c.fuellen){ const base=YY(Math.max(a.min,Math.min(a.max,0>=a.min&&0<=a.max?0:a.min))); ctx.lineTo(lx,base); ctx.lineTo(fx,base); ctx.closePath(); ctx.globalAlpha=.12; ctx.fillStyle=o.s.farbe; ctx.fill(); ctx.globalAlpha=1; } }); });
+  ctx.restore();
+  // Tooltip
+  if(RDHOV&&RDHOV.id===id&&RDHOV.x>=L&&RDHOV.x<=L+pw){ const hx=RDHOV.x, t=t0+(hx-L)/pw*span; ctx.strokeStyle='rgba(217,225,232,.35)'; ctx.beginPath(); ctx.moveTo(Math.round(hx)+.5,T); ctx.lineTo(Math.round(hx)+.5,T+ph); ctx.stroke();
+    const zeilen=[]; S.forEach(o=>{ if(o.aus||!o.pk||!o.pk.length) return; let best=null;
+      if(c.stufen){ for(const p of o.pk){ if(p[0]<=t) best=p; else break; } } else { let bd=Infinity; for(const p of o.pk){ const dd=Math.abs(p[0]-t); if(dd<bd){ bd=dd; best=p; } } if(bd>Math.max(600,span/60)) best=null; }
+      if(!best) return; const y=Y[o.ax](best[1]); ctx.fillStyle=o.s.farbe; ctx.beginPath(); ctx.arc(c.stufen?hx:X(best[0]),y,3,0,Math.PI*2); ctx.fill();
+      zeilen.push([o.s.farbe,o.s.name+': '+rdZahl(best[1])+(o.s.einheit?' '+o.s.einheit:'')]); });
+    ctx.font='11px '+getComputedStyle(document.body).getPropertyValue('--mono'); ctx.textBaseline='top';
+    const kopf=new Date(t*1000).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const bw=Math.max(ctx.measureText(kopf).width,...zeilen.map(z=>ctx.measureText(z[1]).width+14))+16, bh=10+15*(zeilen.length+1);
+    let bx=hx+12; if(bx+bw>W-2) bx=hx-12-bw; bx=Math.max(2,bx); const by=T+2;
+    ctx.fillStyle='rgba(11,14,17,.95)'; ctx.strokeStyle='#33414d'; ctx.fillRect(bx,by,bw,bh); ctx.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+    ctx.textAlign='left'; ctx.fillStyle='#8796a3'; ctx.fillText(kopf,bx+8,by+6);
+    zeilen.forEach((z,i)=>{ ctx.fillStyle=z[0]; ctx.fillRect(bx+8,by+6+15*(i+1)+4,8,3); ctx.fillStyle='#d9e1e8'; ctx.fillText(z[1],bx+22,by+6+15*(i+1)); }); }
+}
+async function rdSpeichern(neu){ const j=await post('api/reiter',{reiter:neu}); if(j.ok){ await loadRd(); } return j; }
+async function rdSchieben(id,dir){ if(!RD) return; const n=JSON.parse(JSON.stringify(RD)), L=n.diagramme, i=L.findIndex(d=>d.id===id); if(i<0) return;
+  // innerhalb derselben Gruppe verschieben
+  let k=i+dir; while(k>=0&&k<L.length&&(L[k].gruppe||null)!==(L[i].gruppe||null)) k+=dir; if(k<0||k>=L.length) return;
+  [L[i],L[k]]=[L[k],L[i]]; await rdSpeichern(n); }
+// --- Bearbeiten ---
+function rdEdit(id){
+  if(!RD) return; const c=id?RD.diagramme.find(d=>d.id===id):null;
+  RDED={id:c?c.id:null, serien:c?JSON.parse(JSON.stringify(c.serien)):[{topic:'',name:'',farbe:RDFARB[0],einheit:'',achse:'auto',json_pfad:'',faktor:1}]};
+  $('dgEdTitel').textContent=c?'Diagramm bearbeiten':'Neues Diagramm'; $('deDel').style.display=c?'':'none'; msg('deMsg','');
+  $('de_name').value=c?c.name:''; $('de_einheit').value=c?c.einheit:''; $('de_hoehe').value=c?c.hoehe:'m'; $('de_stufen').value=c&&c.stufen?'1':'0'; $('de_fuellen').checked=!!(c&&c.fuellen);
+  $('de_gruppe').innerHTML='<option value="">ohne Gruppe</option>'+RD.gruppen.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+  $('de_gruppe').value=c?(c.gruppe||''):(RDGRP&&RDGRP!=='-'?RDGRP:'');
+  $('de_zeitraum').innerHTML='<option value="">wie Ansicht</option>'+RDZ.map(h=>`<option value="${h}">fest ${h} h</option>`).join(''); $('de_zeitraum').value=c&&c.zeitraum_h?String(c.zeitraum_h):'';
+  for(const k of ['y_min','y_max','y2_min','y2_max']) $('de_'+k).value=c&&c[k]!=null?String(c[k]).replace('.',','):'';
+  const tp=new Set(); RD.diagramme.forEach(d=>d.serien.forEach(s=>tp.add(s.topic))); RD.virtuell.forEach(v=>{ tp.add(v.name); v.quellen.forEach(q=>tp.add(q)); });
+  $('deTopics').innerHTML=[...tp].sort().map(t=>`<option value="${esc(t)}">`).join('');
+  rdSerZeichnen(); $('dgMod').classList.add('on'); setTimeout(()=>$('de_name').focus(),50);
+}
+function rdSerLesen(){ RDED.serien=[...$('deSer').querySelectorAll('tr[data-i]')].map(tr=>{ const q=c=>tr.querySelector(c);
+  return {topic:q('.se-t').value.trim(),name:q('.se-n').value.trim(),einheit:q('.se-e').value.trim(),achse:q('.se-a').value,farbe:q('.se-f').value,json_pfad:q('.se-j').value.trim(),faktor:q('.se-k').value.replace(',','.')||1}; }); }
+function rdSerZeichnen(){
+  $('deSer').innerHTML='<tr><th>Topic</th><th style="width:15%">Bezeichnung</th><th style="width:8%">Einheit</th><th style="width:10%">Achse</th><th style="width:12%">JSON-Feld</th><th style="width:7%">Faktor</th><th style="width:52px">Farbe</th><th style="width:34px"></th></tr>'+
+    RDED.serien.map((s,i)=>`<tr data-i="${i}"><td><input class="se-t" list="deTopics" value="${esc(s.topic)}" placeholder="z. B. wohnzimmer/temperatur"></td><td><input class="se-n" value="${esc(s.name)}" maxlength="60" placeholder="wie Topic"></td>
+      <td><input class="se-e" value="${esc(s.einheit)}" maxlength="16" placeholder="Standard"></td><td><select class="se-a"><option value="auto">auto</option><option value="links">links</option><option value="rechts">rechts</option></select></td>
+      <td><input class="se-j" value="${esc(s.json_pfad||'')}" placeholder="leer = Zahl"></td><td><input class="se-k" value="${esc(String(s.faktor??1).replace('.',','))}"></td>
+      <td><input type="color" class="se-f" value="${esc(s.farbe)}"></td><td><button class="btn" data-sdel="${i}" title="entfernen">✕</button></td></tr>`).join('');
+  $('deSer').querySelectorAll('tr[data-i]').forEach((tr,i)=>tr.querySelector('.se-a').value=RDED.serien[i].achse||'auto');
+  $('deSer').querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{ rdSerLesen(); RDED.serien.splice(Number(b.dataset.sdel),1); rdSerZeichnen(); });
+  $('deAdd').disabled=RDED.serien.length>=12;
+}
+$('deAdd').onclick=()=>{ rdSerLesen(); if(RDED.serien.length>=12) return; const used=RDED.serien.map(s=>s.farbe);
+  RDED.serien.push({topic:'',name:'',farbe:RDFARB.find(f=>!used.includes(f))||RDFARB[RDED.serien.length%12],einheit:'',achse:'auto',json_pfad:'',faktor:1}); rdSerZeichnen(); };
+$('dgEdX').onclick=()=>$('dgMod').classList.remove('on');
+$('dgMod').onclick=e=>{ if(e.target===$('dgMod')) $('dgMod').classList.remove('on'); };
+$('deSave').onclick=async()=>{ rdSerLesen(); const zahl=v=>{ v=v.trim().replace(',','.'); return v===''?null:Number(v); };
+  const neu={id:RDED.id,name:$('de_name').value.trim()||'Diagramm',gruppe:$('de_gruppe').value||null,einheit:$('de_einheit').value.trim(),hoehe:$('de_hoehe').value,
+    stufen:$('de_stufen').value==='1',fuellen:$('de_fuellen').checked,zeitraum_h:$('de_zeitraum').value?Number($('de_zeitraum').value):null,
+    y_min:zahl($('de_y_min').value),y_max:zahl($('de_y_max').value),y2_min:zahl($('de_y2_min').value),y2_max:zahl($('de_y2_max').value),serien:RDED.serien.filter(s=>s.topic)};
+  if(!neu.serien.length){ msg('deMsg','Bitte mindestens ein Topic eintragen.','err'); return; }
+  const n=JSON.parse(JSON.stringify(RD)); const i=n.diagramme.findIndex(d=>d.id===RDED.id); if(i>=0) n.diagramme[i]=neu; else n.diagramme.push(neu);
+  msg('deMsg','speichere …'); const j=await rdSpeichern(n); if(j.ok){ $('dgMod').classList.remove('on'); } else msg('deMsg',j.fehler||'Fehler','err'); };
+$('deDel').onclick=async()=>{ if(!RDED.id||!confirm('Diagramm wirklich löschen?')) return; const n=JSON.parse(JSON.stringify(RD)); n.diagramme=n.diagramme.filter(d=>d.id!==RDED.id);
+  const j=await rdSpeichern(n); if(j.ok) $('dgMod').classList.remove('on'); else msg('deMsg',j.fehler||'Fehler','err'); };
+$('dgNeu').onclick=()=>rdEdit(null);
+$('dgRng').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; RDH=Number(b.dataset.h); lsSet('ed_rd_h',RDH); loadRd(); };
+$('dgSp').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; RDCOLS=Number(b.dataset.c); lsSet('ed_rd_cols',RDCOLS); rdBauen(); };
+$('dgFilter').onchange=()=>{ RDGRP=$('dgFilter').value; lsSet('ed_rd_grp',RDGRP); rdBauen(); };
+window.addEventListener('resize',()=>{ if(VIEW==='dg') rdZeichnenAlle(); });
+// --- Hochladen (MK4-Konfiguration) ---
+let RDDATEI=null;
+async function rdDateiLesen(file){ const txt=(await file.text()).replace(/^﻿/,''); return JSON.parse(txt); }
+function rdZaehlen(j){ if(j&&j.reiter) j=j.reiter; if(Array.isArray(j&&j.diagramme)) return {d:j.diagramme.length,g:(j.gruppen||[]).length,v:(j.virtuell||[]).length,w:0};
+  if(Array.isArray(j&&j.charts)) return {d:j.charts.length,g:(j.groups||[]).length,v:(j.virtual_topics||[]).length,w:(j.widgets||[]).length};
+  const it=(j&&(j.items||j.widgets))||[]; return {d:it.filter(x=>x&&x.type==='chart').length,g:it.filter(x=>x&&x.type==='group').length,v:it.filter(x=>x&&x.type==='virtual').length,w:it.filter(x=>x&&['button','slider','display'].includes(x.type)).length}; }
+$('dgUp').onclick=()=>$('dgFile').click();
+$('dgFile').onchange=async()=>{ const f=$('dgFile').files[0]; $('dgFile').value=''; if(!f) return;
+  try{ RDDATEI=await rdDateiLesen(f); }catch(e){ RDDATEI=null; alert(f.name+': keine gültige JSON-Datei'); return; }
+  const z=rdZaehlen(RDDATEI); msg('dgImpMsg','');
+  $('dgImpTxt').innerHTML=`Datei <b>${esc(f.name)}</b>: ${z.d} Diagramm${z.d===1?'':'e'}, ${z.g} Gruppe${z.g===1?'':'n'}, ${z.v} virtuelle${z.v===1?'s':''} Topic${z.v===1?'':'s'}${z.w?` · ${z.w} Schalter/Slider/Anzeigen werden nicht übernommen`:''}.<br>
+    Bisher: ${RD?RD.diagramme.length:0} Diagramme. <b>Ersetzen</b> tauscht alle Diagramme, Gruppen und virtuellen Topics aus, <b>Anhängen</b> fügt sie hinzu.`;
+  $('dgImp').classList.add('on'); };
+$('dgImp').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const m=b.dataset.m; if(!m){ $('dgImp').classList.remove('on'); return; }
+  msg('dgImpMsg','übernehme …'); const j=await post('api/reiter/import',{datei:RDDATEI,modus:m});
+  if(!j.ok){ msg('dgImpMsg',j.fehler||'Fehler','err'); return; } $('dgImp').classList.remove('on'); RDGRP=''; lsSet('ed_rd_grp','');
+  await loadRd(); loadCfg(); toastRd(j.text+(j.hinweise&&j.hinweise.length?' · Hinweise: '+j.hinweise.join(' · '):'')); });
+function toastRd(t){ $('dgInfo').textContent=t; setTimeout(()=>{ if(RD) $('dgInfo').textContent=RD.diagramme.length+' Diagramme'; },9000); }
+// --- Einstellungen → Diagramme → Reiter Diagramme ---
+let RDCFG=null;
+function rdSetBuild(){ if(!CFG||!CFG.energie.reiter) return; RDCFG=JSON.parse(JSON.stringify(CFG.energie.reiter));
+  $('rd_standard_h').innerHTML=RDZ.map(h=>`<option value="${h}">${h} h</option>`).join(''); $('rd_standard_h').value=String(RDCFG.standard_h); $('rd_spalten').value=String(RDCFG.spalten);
+  rdGrZeichnen(); rdVtZeichnen(); }
+function rdGrLesen(){ RDCFG.gruppen=[...$('rdGr').querySelectorAll('tr[data-i]')].map((tr,i)=>({id:RDCFG.gruppen[i].id,name:tr.querySelector('.g-n').value.trim(),farbe:tr.querySelector('.g-f').value})); }
+function rdGrZeichnen(){ const anz=id=>RDCFG.diagramme.filter(d=>d.gruppe===id).length;
+  $('rdGr').innerHTML=RDCFG.gruppen.length?'<tr><th>Name</th><th style="width:60px">Farbe</th><th style="width:120px">Diagramme</th><th style="width:40px"></th></tr>'+RDCFG.gruppen.map((g,i)=>`<tr data-i="${i}"><td><input class="g-n" value="${esc(g.name)}" maxlength="60"></td><td><input type="color" class="g-f" value="${esc(g.farbe)}"></td><td class="small">${anz(g.id)}</td><td><button class="btn" data-gdel="${i}">✕</button></td></tr>`).join(''):'<tr><td class="small">keine Gruppen</td></tr>';
+  $('rdGr').querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{ rdGrLesen(); const g=RDCFG.gruppen.splice(Number(b.dataset.gdel),1)[0]; RDCFG.diagramme.forEach(d=>{ if(d.gruppe===g.id) d.gruppe=null; }); rdGrZeichnen(); }); }
+$('rdGrAdd').onclick=()=>{ rdGrLesen(); let n=1; while(RDCFG.gruppen.some(g=>g.id==='grp'+n)) n++; RDCFG.gruppen.push({id:'grp'+n,name:'Gruppe '+n,farbe:RDFARB[RDCFG.gruppen.length%12]}); rdGrZeichnen(); };
+function rdVtLesen(){ RDCFG.virtuell=[...$('rdVt').querySelectorAll('tr[data-i]')].map((tr,i)=>({id:RDCFG.virtuell[i].id,name:tr.querySelector('.v-n').value.trim(),quellen:tr.querySelector('.v-q').value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),formel:tr.querySelector('.v-f').value.trim(),einheit:tr.querySelector('.v-e').value.trim()})); }
+function rdVtZeichnen(){
+  $('rdVt').innerHTML=RDCFG.virtuell.length?'<tr><th style="width:24%">Name (Topic)</th><th>Quell-Topics (a, b, c … durch Komma getrennt)</th><th style="width:18%">Formel</th><th style="width:8%">Einheit</th><th style="width:40px"></th></tr>'+RDCFG.virtuell.map((v,i)=>`<tr data-i="${i}"><td><input class="v-n" value="${esc(v.name)}"></td><td><input class="v-q" value="${esc(v.quellen.join(', '))}"></td><td><input class="v-f" value="${esc(v.formel)}"></td><td><input class="v-e" value="${esc(v.einheit)}"></td><td><button class="btn" data-vdel="${i}">✕</button></td></tr>`).join(''):'<tr><td class="small">keine virtuellen Topics</td></tr>';
+  $('rdVt').querySelectorAll('[data-vdel]').forEach(b=>b.onclick=()=>{ rdVtLesen(); RDCFG.virtuell.splice(Number(b.dataset.vdel),1); rdVtZeichnen(); }); }
+$('rdVtAdd').onclick=()=>{ rdVtLesen(); let n=1; while(RDCFG.virtuell.some(v=>v.id==='vt'+n)) n++; RDCFG.virtuell.push({id:'vt'+n,name:'virtual/topic'+n,quellen:[],formel:'a',einheit:''}); rdVtZeichnen(); };
+$('rdSave').onclick=async()=>{ rdGrLesen(); rdVtLesen(); RDCFG.standard_h=Number($('rd_standard_h').value); RDCFG.spalten=Number($('rd_spalten').value);
+  msg('rdSaveMsg','speichere …'); const j=await post('api/reiter',{reiter:RDCFG}); if(j.ok){ msg('rdSaveMsg','gespeichert','ok'); RDH=0; lsSet('ed_rd_h',''); RDCOLS=0; lsSet('ed_rd_cols',''); loadCfg(); loadRd(); } else msg('rdSaveMsg',j.fehler||'Fehler','err'); };
+$('rdUp').onclick=async()=>{ const f=$('rdFile').files[0]; if(!f){ msg('rdMsg','Bitte zuerst eine Datei auswählen.','err'); return; }
+  let d; try{ d=await rdDateiLesen(f); }catch(e){ msg('rdMsg',f.name+': keine gültige JSON-Datei','err'); return; }
+  msg('rdMsg','übernehme …'); const j=await post('api/reiter/import',{datei:d,modus:$('rdModus').value});
+  if(!j.ok){ msg('rdMsg',j.fehler||'Fehler','err'); return; } msg('rdMsg',j.text+(j.hinweise&&j.hinweise.length?' · Hinweise: '+j.hinweise.join(' · '):''),'ok'); $('rdFile').value=''; loadCfg(); loadRd(); };
 
 // ---------- Einstellungen ----------
 async function post(url,body){ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); return r.json(); }
@@ -1012,7 +1302,7 @@ async function loadCfg(){
   for(const k of EMF){ const el=$('c_em_'+k), v=CFG.energie.mqtt[k]; if(el.type==='checkbox') el.checked=!!v; else el.value=v??''; }
   $('pwHint').textContent=CFG.mqtt.passwort_gesetzt?'Passwort gesetzt · leer lassen = unverändert':'kein Passwort';
   $('cfgPath').textContent=CINFO.datei; $('impPinBox').style.display=CINFO.solar_pin?'block':'none';
-  msBuild(); tBuild(); dgBuild();
+  msBuild(); tBuild(); dgBuild(); rdSetBuild();
 }
 function cfgOffen(){ const a=document.activeElement; return !!a&&a.closest&&!!a.closest('#v-set')&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName); }
 function collect(){ const out={}; for(const p in FIELDS){ out[SEC[p]]={}; for(const k of FIELDS[p]){ const el=$('c_'+p+'_'+k);
@@ -1050,8 +1340,12 @@ let lastTopic=null;
 document.addEventListener('focusin',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.topic) lastTopic=e.target; });
 function inp(id,v,ph,topic,typ){ return `<input type="${typ||'text'}" id="${id}" value="${esc(v??'')}" placeholder="${esc(ph||'')}"${topic?' data-topic="1"':''}${typ==='number'?' step="any"':''}>`; }
 function freiBelegt(m,info){ return !!(m.aktiv||m.topic||(m.name&&m.name!==info[0])); }
+function msZahl(){
+  document.querySelectorAll('.msp').forEach(p=>{ const k=[...p.querySelectorAll('.ms')].filter(x=>x.style.display!=='none');
+    const z=p.querySelector('[data-mszahl]'); if(z) z.textContent=k.filter(x=>!x.classList.contains('off')).length+' von '+k.length+' aktiv'; });
+  const l=$('msFreiLeer'); if(l) l.style.display=FREI.some(id=>$('ms_'+id)&&$('ms_'+id).style.display!=='none')?'none':''; }
 function msBuild(){
-  if(!CFG) return; const E=CFG.energie, I=CINFO.messstellen_info; const out=[];
+  if(!CFG) return; const E=CFG.energie, I=CINFO.messstellen_info; const BER={};
   for(const id of CINFO.reihenfolge){ const m=E.messstellen[id], info=I[id], art=info[1];
     let f=`<div class="f span2"><label>${art==='temp'?'Topic Temperatur (°C)':'Topic Leistung (W)'}</label>${inp('m_'+id+'_topic',m.topic,art==='zaehler'?'/Keller/Schaltschrank/Z1/power':art==='temp'?'shellyplus1-heizraum/temperature:100':'shellypro3em-…/Power',1)}</div>
       <div class="f"><label>JSON-Feld</label>${inp('m_'+id+'_json_pfad',m.json_pfad,'leer = reine Zahl')}</div>
@@ -1070,25 +1364,32 @@ function msBuild(){
       if(false) f+=`<div class="f"><label>Hängt in</label><select id="m_${id}_teil_von">${[['','direkt (eigener Abgang)'],['wohnung1',E.messstellen.wohnung1.name],['wohnung2',E.messstellen.wohnung2.name]].map(([k,v])=>`<option value="${k}" ${(m.teil_von||'')===k?'selected':''}>${k?'Wohnung: ':''}${esc(v)}</option>`).join('')}</select><div class="h">hinter dem Unterzähler der Wohnung → wird dort abgezogen</div></div>`; }
     if(art==='temp') f+=`<div class="f"><label>Korrektur (K)</label>${inp('m_'+id+'_offset',m.offset,'0',0,'number')}<div class="h">Anlegefühler messen oft etwas zu niedrig</div></div>`;
     if('gruppe' in m) f+=`<div class="f"><label>Gruppe</label><input type="text" id="m_${id}_gruppe" value="${esc(m.gruppe||'')}" maxlength="30" list="grListe" placeholder="z. B. Wohnung EG"><div class="h">für die Monatsauswertung je Gruppe (Reiter Kosten)</div></div>`;
-    if(art==='temp'&&!out.some(x=>x.indexOf('msTempKopf')>=0)) out.push('<div class="note" id="msTempKopf" style="margin:16px 0 6px"><b>Rohrtemperaturen</b> – Anlegefühler an den Leitungen der Wärmepumpe. Die Werte erscheinen im Reiter Heizung → Anlage direkt an den Rohren (Vor-/Rücklauf, Zirkulation, Kalt- und Warmwasser), mit Spreizung Δ.</div>');
     const frei=FREI.includes(id), belegt=!frei||freiBelegt(m,info);
-    if(id==='frei1') out.push('<div class="note" id="msFreiKopf" style="margin:16px 0 6px"><b>Eigene Messstellen</b> – frei hinzufügen, benennen und einem Strang im Anlagenschema zuweisen (Hausverteilung, WP-Zähler oder in einer Wohnung). <button class="btn" id="msFreiAdd" style="margin-left:8px">+ Messstelle hinzufügen</button></div>');
-    out.push(`<div class="ms ${m.aktiv?'':'off'}" id="ms_${id}" style="${belegt?'':'display:none'}"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" id="m_${id}_aktiv" ${m.aktiv?'checked':''}> aktiv</label>
+    const ber=art==='temp'?'temp':frei?'frei':(id==='wohnung1'||id==='wohnung2')?'wohn':art==='unter'?'geraet':'grund';
+    (BER[ber]=BER[ber]||[]).push(`<div class="ms ${m.aktiv?'':'off'}" id="ms_${id}" style="${belegt?'':'display:none'}"><div class="hd"><label class="chk" style="margin:0"><input type="checkbox" id="m_${id}_aktiv" ${m.aktiv?'checked':''}> aktiv</label>
       <input type="text" id="m_${id}_name" value="${esc(m.name)}" maxlength="40"><span class="ds">${esc(info[2])}</span>${frei?`<button class="btn" data-freidel="${id}" style="margin-left:6px">entfernen</button>`:''}<div class="live" id="live_${id}">–</div></div>
       <div class="form">${f}</div></div>`); }
   const grn=[...new Set(CINFO.reihenfolge.map(id=>E.messstellen[id].gruppe).filter(Boolean))].sort();
+  const BTXT=[
+    ['grund','#f5a524','Zähler &amp; Hauptmessstellen','Amtliche Zähler Z1/Z2 (Messkonzept 8) und Shellys an Wärmepumpe und Wechselrichter – Grundlage des Energieflusses.'],
+    ['wohn','#60a5fa','Wohnungen','Unterzähler der Wohnungen. Geräte und eigene Messstellen können einer Wohnung zugeordnet werden und werden dann von deren Zähler abgezogen.'],
+    ['geraet','#34d399','Verbraucher &amp; Geräte','Ladepunkte, Klimaanlagen, Waschmaschinen, Trockner und E-Fahrräder. Strang im Anlagenschema und Gruppe je Gerät wählbar.'],
+    ['frei','#a78bfa','Eigene Messstellen','Frei hinzufügen, benennen und einem Strang im Anlagenschema zuweisen (Hausverteilung, WP-Zähler, Wohnung oder Allgemeinstrom).'],
+    ['temp','#22d3ee','Rohrtemperaturen','Anlegefühler an den Leitungen der Wärmepumpe. Die Werte erscheinen im Reiter Heizung → Anlage direkt an den Rohren.']];
+  const out=BTXT.map(([k,c,t,d],i)=>`<div class="panel msp" style="--msc:${c}"><div class="ph"><b><span class="nr">${i+1}</span>${t}</b><span class="r">${k==='frei'?'<button class="btn" id="msFreiAdd">+ Messstelle hinzufügen</button>':`<span class="small" data-mszahl="${k}"></span>`}</span></div><div class="pb"><div class="msd">${d}</div>${(BER[k]||[]).join('')||'<div class="leer">keine</div>'}${k==='frei'?'<div class="leer" id="msFreiLeer">Noch keine eigenen Messstellen – oben rechts hinzufügen.</div>':''}</div></div>`);
   $('msListe').innerHTML=out.join('')+`<datalist id="grListe">${grn.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`;
-  for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>$('ms_'+id).classList.toggle('off',!e.target.checked);
+  for(const id of CINFO.reihenfolge) $('m_'+id+'_aktiv').onchange=e=>{ $('ms_'+id).classList.toggle('off',!e.target.checked); msZahl(); };
+  msZahl();
   // Strang-Auswahl -> Zweig + „hängt in“
   document.querySelectorAll('select[id$="_strang"]').forEach(sel=>sel.onchange=()=>{ const id=sel.dataset.id, v=sel.value;
     $('m_'+id+'_teil_von').value=(v.startsWith('wohnung')||v==='haushalt')?v:''; $('m_'+id+'_zweig').value=v==='wp'?'wp':'haus'; });
   const fa=$('msFreiAdd'); if(fa){ const frei=()=>FREI.find(id=>$('ms_'+id).style.display==='none');
     fa.disabled=!frei(); fa.onclick=()=>{ const id=frei(); if(!id) return; const k=$('ms_'+id); k.style.display=''; $('m_'+id+'_aktiv').checked=true; k.classList.remove('off');
-      $('m_'+id+'_name').select(); k.scrollIntoView({behavior:'smooth',block:'center'}); fa.disabled=!frei(); }; }
+      $('m_'+id+'_name').select(); k.scrollIntoView({behavior:'smooth',block:'center'}); fa.disabled=!frei(); msZahl(); }; }
   document.querySelectorAll('[data-freidel]').forEach(b=>b.onclick=()=>{ const id=b.dataset.freidel; const I=CINFO.messstellen_info[id];
     $('m_'+id+'_aktiv').checked=false; $('m_'+id+'_name').value=I[0]; $('m_'+id+'_topic').value=''; $('m_'+id+'_json_pfad').value=''; $('m_'+id+'_faktor').value=1;
     if($('m_'+id+'_gruppe')) $('m_'+id+'_gruppe').value=''; $('m_'+id+'_strang').value='haus'; $('m_'+id+'_strang').onchange();
-    $('ms_'+id).style.display='none'; if($('msFreiAdd')) $('msFreiAdd').disabled=false; msg('msMsg','Messstelle entfernt – zum Übernehmen speichern.'); });
+    $('ms_'+id).style.display='none'; if($('msFreiAdd')) $('msFreiAdd').disabled=false; msZahl(); msg('msMsg','Messstelle entfernt – zum Übernehmen speichern.'); });
   $('ms_alter').value=E.max_alter_s; $('ms_netzq').value=E.netz_quelle||'huawei'; const SC=E.schema||{}; $('ms_schema').value=SC.unter_hinter_haushalt?'1':'0'; $('ms_rest').value=SC.rest_name||'Allgemeinstrom'; $('hz_aktiv').checked=E.heizung.aktiv; $('hz_basis').value=E.heizung.basis_topic; hzRegBuild();
   $('msBroker').textContent='Broker: '+(CFG.mqtt.host?CFG.mqtt.host+':'+CFG.mqtt.port:'keiner eingetragen');
   hzNamenBuild(); msLive();
@@ -1223,6 +1524,7 @@ fromHash(); poll(); loadVerlauf();
 setInterval(poll,3000);
 setInterval(()=>{ if(VIEW==='ov') loadVerlauf(); if(VIEW==='ko'){ loadBilanz(); loadTage(); loadKosten(); } },60000);
 setInterval(()=>{ if(VIEW==='ko') loadPreise(); },300000);
+setInterval(()=>{ if(VIEW==='dg'&&!$('dgMod').classList.contains('on')) loadRd(); },30000);
 setInterval(()=>{ if(VIEW==='set'&&SSEC==='log') loadLog(); },5000);
 window.addEventListener('resize',()=>{ if(VIEW==='ov') drawVerlauf(); if(VIEW==='ko'){ drawTage(); drawPreise(); drawMonate(); drawGruppen(); } });
 </script>

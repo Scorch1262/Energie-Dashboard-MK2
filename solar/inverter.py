@@ -15,10 +15,10 @@ from .registers import (REGISTERS, STATIC_GROUPS, SLOW_GROUPS, WR_STATUS, AKKU_S
 
 
 class History:
-    """Minutenwerte (Mittelwerte) der wichtigsten Leistungen, max. 48 h."""
+    """Minutenwerte (Mittelwerte) der wichtigsten Leistungen, max. 72 h."""
 
     KEYS = ("pv", "haus", "akku", "netz", "soc", "preis")
-    MAX_POINTS = 48 * 60
+    MAX_POINTS = 72 * 60
 
     def __init__(self, path):
         self.path = path

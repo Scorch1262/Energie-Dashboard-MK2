@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  Energie-Dashboard-MK2 Offline-Build-Kit v1.0.0
+REM  Energie-Dashboard-MK2 Offline-Build-Kit v1.0.1
 REM  Schritt 3 von 3 - auf dem Windows-10-PC ausfuehren.
 REM
 REM  Baut aus dem Quellcode die exe - genauso wie der
@@ -20,7 +20,7 @@ set "KITDIR=%~dp0"
 set "APPNAME=Energie-Dashboard-MK2"
 
 echo.
-echo === %APPNAME% Offline-Build-Kit v1.0.0 ===
+echo === %APPNAME% Offline-Build-Kit v1.0.1 ===
 echo === Schritt 3: exe bauen ===
 echo.
 
@@ -99,7 +99,7 @@ if exist "!APPDIR!tests\test_energie_fluss.py" (
     echo.
     echo Pruefe den Quellcode ^(Einheitentests^) ...
     pushd "!APPDIR!"
-    "!KITDIR!venv\Scripts\python.exe" -m unittest tests.test_energie_fluss tests.test_wp_werte tests.test_wp_konfig tests.test_solar_sicherheit tests.test_solar_lastspitze
+    "!KITDIR!venv\Scripts\python.exe" -m unittest tests.test_energie_fluss tests.test_reiter tests.test_wp_werte tests.test_wp_konfig tests.test_solar_sicherheit tests.test_solar_lastspitze
     set "TESTERR=!errorlevel!"
     popd
     if not "!TESTERR!"=="0" (

@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, urlparse
 
 from energie import messstellen as MS
 from energie import diagramme as DG
+from energie import reiter as RD
 from energie import tarife as TF
 from energie.bilanz import summieren
 from energie.dienst import EnergieDienst
@@ -40,7 +41,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "1.15.3"
+APP_VERSION = "2.0.0"
 CONFIG_VERSION = 1
 
 
@@ -63,6 +64,7 @@ DEFAULT_ENERGIE = {
     # Anlagenschema: Unterzähler hinter dem Haushalt + virtueller Zähler für den Rest (Allgemeinstrom)
     "schema": {"unter_hinter_haushalt": False, "rest_name": "Allgemeinstrom"},
     "diagramme": [],                # eigene MQTT-Diagramme für die Reiter Solar und Heizung
+    "reiter": copy.deepcopy(RD.DEFAULT_REITER),   # Reiter „Diagramme“ (Format MQTT-Dashboard-MK4)
     "messstellen": copy.deepcopy(MS.DEFAULT_MESSSTELLEN),
     "heizung": copy.deepcopy(MS.DEFAULT_HEIZUNG),
     "tarife": copy.deepcopy(TF.DEFAULT_TARIFE),
@@ -236,6 +238,8 @@ def validate(cfg):
     en["netz_quelle"] = e.get("netz_quelle") if e.get("netz_quelle") in ("huawei", "z1") else "huawei"
     en["diagramme"], f_d = DG.pruefen(e.get("diagramme"))
     errors += f_d
+    en["reiter"], f_r = RD.pruefen(e.get("reiter"))
+    errors += f_r
     sc = e.get("schema") if isinstance(e.get("schema"), dict) else {}
     rest = " ".join(str(sc.get("rest_name") or "").split())[:30] or "Allgemeinstrom"
     en["schema"] = {"unter_hinter_haushalt": bool(sc.get("unter_hinter_haushalt", False)), "rest_name": rest}
@@ -825,6 +829,19 @@ class Handler(BaseHTTPRequestHandler):
             if bereich not in DG.BEREICHE:
                 return self._send(400, {"ok": False, "fehler": "Bereich unbekannt"})
             return self._send(200, {"diagramme": dienst.messwerte.diagramme.daten(bereich, std) if dienst else []})
+        if p == "/api/reiter":
+            try:
+                std = float(q.get("stunden", ["0"])[0])
+            except ValueError:
+                std = 0
+            r = get_energie()["reiter"]
+            std = std or r["standard_h"]
+            return self._send(200, {"reiter": r, "hoehen": RD.HOEHEN, "zeiten": RD.ZEITEN_H, "stunden": std,
+                                    "daten": dienst.messwerte.reiter.daten(std) if dienst else []})
+        if p == "/api/reiter/export":
+            fn = "diagramme-mk4-" + time.strftime("%Y%m%d") + ".json"
+            return self._send(200, json.dumps(RD.nach_mk4(get_energie()["reiter"]), ensure_ascii=False, indent=2),
+                              extra={"Content-Disposition": f'attachment; filename="{fn}"'})
         if p == "/api/config":
             cfg = copy.deepcopy(get_config())
             out = {"web": cfg["web"], "mqtt": cfg["mqtt"], "system": cfg["system"], "energie": cfg["energie"]}
@@ -864,6 +881,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, _tarife_speichern(self, data))
         if p == "/api/diagramme":
             return self._send(200, _diagramme_speichern(self, data))
+        if p == "/api/reiter":
+            return self._send(200, _reiter_speichern(self, data))
+        if p == "/api/reiter/import":
+            return self._send(200, _reiter_import(self, data))
         if p == "/api/mqtt/auswahl":
             return self._send(200, _auswahl_speichern(self, data))
         if p == "/api/import":
@@ -984,6 +1005,52 @@ def _diagramme_speichern(handler, data):
     dienst.mqtt.reload()            # Topics neu abonnieren
     log(f"Diagramme gespeichert: {len(new['energie']['diagramme'])} (von {handler.client_address[0]})")
     return {"ok": True}
+
+
+def _reiter_speichern(handler, data):
+    """Reiter „Diagramme“ speichern (Bearbeiten im Programm)."""
+    if not isinstance(data.get("reiter"), dict):
+        return {"ok": False, "fehler": "Konfiguration fehlt"}
+
+    def aendern(e):
+        e["reiter"] = data["reiter"]
+    ok, err, old, new = _energie_aendern(aendern)
+    if not ok:
+        return {"ok": False, "fehler": err}
+    dienst.mqtt.reload()
+    log(f"Reiter Diagramme gespeichert: {len(new['energie']['reiter']['diagramme'])} Diagramme "
+        f"(von {handler.client_address[0]})")
+    return {"ok": True}
+
+
+def _reiter_import(handler, data):
+    """config.json des MQTT-Dashboard-MK4 übernehmen (modus "ersetzen" oder "anhaengen")."""
+    try:
+        roh, info = RD.aus_mk4(data.get("datei"))
+    except ValueError as ex:
+        return {"ok": False, "fehler": str(ex)}
+    neu_r, fehler = RD.pruefen(roh)
+    if data.get("modus") == "anhaengen":
+        neu_r, f2 = RD.pruefen(RD.zusammenfuehren(get_energie()["reiter"], neu_r))
+        fehler = fehler + [f for f in f2 if f not in fehler]
+    elif "spalten" not in roh:
+        neu_r["spalten"] = get_energie()["reiter"]["spalten"]
+    if not neu_r["diagramme"] and not info["diagramme"]:
+        return {"ok": False, "fehler": "Die Datei enthält keine Diagramme"}
+
+    def aendern(e):
+        e["reiter"] = neu_r
+    ok, err, old, new = _energie_aendern(aendern)
+    if not ok:
+        return {"ok": False, "fehler": err}
+    dienst.mqtt.reload()
+    r = new["energie"]["reiter"]
+    text = (f"{info['format']}: {len(r['diagramme'])} Diagramme, {len(r['gruppen'])} Gruppen, "
+            f"{len(r['virtuell'])} virtuelle Topics übernommen")
+    if info["ignoriert"]:
+        text += f" · {info['ignoriert']} Schalter/Anzeigen nicht übernommen (nur Diagramme)"
+    log(f"Reiter Diagramme importiert – {text} (von {handler.client_address[0]})")
+    return {"ok": True, "text": text, "hinweise": fehler[:20]}
 
 
 def _tarife_speichern(handler, data):

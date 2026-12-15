@@ -1,6 +1,6 @@
 # Energie-Dashboard-MK2 – Windows-exe offline bauen: Mac lädt, Win10 baut
 
-**Offline-Build-Kit v1.0.0**
+**Offline-Build-Kit v1.0.1**
 
 Drei Skripte, drei Schritte. Python 3.11 (64-Bit) muss auf dem Windows-10-PC
 bereits installiert sein. Das Kit lädt auf dem Mac PyInstaller herunter,
@@ -117,6 +117,7 @@ Neue Programmversion bauen: neuen Quellcode in den Projektordner kopieren
 
 ## Änderungen
 
+- **v1.0.1** – Schritt 3 führt zusätzlich die Tests des Reiters Diagramme aus (`tests.test_reiter`, ab Energie-Dashboard-MK2 2.0.0). Pakete unverändert – ein mit v1.0.0 vorbereiteter Ordner `pakete` kann weiterverwendet werden.
 - **v1.0.0** – erste Version für Energie-Dashboard-MK2 1.0.0 (PyInstaller 6.22.3,
   Python 3.11, Paket wie GitHub-Release). Der Schnelltest in Schritt 3 prüft
   Energiefluss, Tarife, Wärmepumpe und alle Sicherheitstests der Solar-Steuerung.
