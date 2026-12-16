@@ -8,11 +8,15 @@ Preisarten
 Fehlt der Börsen- bzw. MQTT-Preis, wird der feste Preis als Ersatz verwendet (gekennzeichnet).
 
 Preisbestandteile (optional, „bestandteile“: true)
-Statt Aufschlag/MwSt bzw. pauschalem Grundpreis werden die Bestandteile wie auf der Preisseite des
-Anbieters eingetragen – alle brutto – in Zeiträumen mit Stichtag („gültig ab“), z. B. bis 31.12.2026
-und ab 1.1.2027:
-  dynamisch: Arbeitspreis = Börsenpreis × (1 + MwSt) + Summe der Arbeitspreis-Bestandteile
-  alle Arten: Grundpreis je Tag = (Anbietergebühr €/Monat × 12 + Netzentgelt €/Jahr + Messstelle €/Jahr) / 365
+Statt Aufschlag/MwSt bzw. pauschalem Grundpreis werden die Werte wie auf dem Preisblatt des Anbieters
+eingetragen, in Zeiträumen mit Stichtag („gültig ab“), z. B. bis 31.12.2026 und ab 1.1.2027. Je Zeitraum:
+  angabe  "brutto" (Standard) oder "netto" – netto wird mit der MwSt des Vertrags hochgerechnet
+  modus   "einzeln" (Standard): Arbeitspreis-Bestandteile (ct/kWh) und Grundpreis-Bestandteile
+                     (Anbieter €/Monat, Netzentgelt und Messentgelt je €/Monat oder €/Jahr)
+          "summe":   nur Verbrauchspreis gesamt (ct/kWh) und Grundpreis gesamt (€/Monat) –
+                     für Preisblätter, die nur die Summen nennen
+  dynamisch: Arbeitspreis = Börsenpreis × (1 + MwSt) + Verbrauchspreis brutto
+  alle Arten: Grundpreis je Tag = Grundpreis brutto €/Monat × 12 / 365
 """
 
 import copy
@@ -23,11 +27,14 @@ ARTEN = {"dynamisch": "Dynamisch (Börsenpreis + Aufschlag)", "fest": "Fester Ar
          "mqtt": "Preis per MQTT"}
 TARIF_IDS = ("haus", "wp")
 # Arbeitspreis-Bestandteile in ct/kWh brutto (Reihenfolge wie auf den üblichen Preisblättern)
-ARBEIT = (("netzentgelt", "Netznutzungsentgelt"), ("konzession", "Konzessionsabgabe"), ("stromsteuer", "Stromsteuer"),
-          ("offshore", "Offshore-Netzumlage"), ("kwkg", "KWKG-Umlage"), ("stromnev", "StromNEV-Umlage"),
-          ("beschaffung", "Weitere Beschaffungskosten"), ("sonstiges", "Sonstiges / Anbieteraufschlag"))
-GRUND = (("anbieter_eur_monat", "Anbietergebühr (€/Monat)"), ("netz_eur_jahr", "Netzentgelte (€/Jahr)"),
-         ("mess_eur_jahr", "Messstellenentgelte (€/Jahr)"))
+ARBEIT = (("netzentgelt", "Netzentgelt (Verbrauchspreis)"), ("konzession", "Konzessionsabgabe"),
+          ("stromsteuer", "Stromsteuer"), ("offshore", "Offshore-Netzumlage"), ("kwkg", "KWKG-Umlage"),
+          ("stromnev", "Aufschlag für besondere Netznutzung (§ 19 StromNEV)"),
+          ("beschaffung", "Versorgeranteil / Beschaffung (Verbrauchspreis)"), ("sonstiges", "Sonstiges / Anbieteraufschlag"))
+# Grundpreis-Bestandteile; Netz- und Messentgelt wahlweise je Monat oder je Jahr
+GRUND = (("anbieter_eur_monat", "Versorgeranteil / Anbieter (€/Monat)"),
+         ("netz_eur_monat", "Netzentgelt Grundpreis (€/Monat)"), ("netz_eur_jahr", "Netzentgelt Grundpreis (€/Jahr)"),
+         ("mess_eur_monat", "Messentgelte (€/Monat)"), ("mess_eur_jahr", "Messentgelte (€/Jahr)"))
 MAX_PERIODEN = 6
 
 DEFAULT_TARIF = {"name": "", "art": "dynamisch", "aufschlag_ct": 18.0, "mwst_pct": 19, "fest_ct": 30.0,
@@ -152,7 +159,19 @@ def perioden_pruefen(lst, name):
                 fehler.append(f"Tarif {name}: Grundpreis-Bestandteil {k} ungültig (0…5000)")
                 v = 0.0
             g[k] = round(v, 4)
-        out.append(dict({"ab": ab, "arbeit": arbeit}, **g))
+        summen = {}
+        for k, hi in (("arbeit_summe_ct", 150), ("grund_summe_eur_monat", 500)):
+            try:
+                v = float(p.get(k) or 0)
+                if not math.isfinite(v) or not 0 <= v <= hi:
+                    raise ValueError
+            except (TypeError, ValueError):
+                fehler.append(f"Tarif {name}: {'Verbrauchspreis' if k.startswith('arbeit') else 'Grundpreis'} gesamt ungültig (0…{hi})")
+                v = 0.0
+            summen[k] = round(v, 4)
+        out.append(dict({"ab": ab, "angabe": "netto" if p.get("angabe") == "netto" else "brutto",
+                         "modus": "summe" if p.get("modus") == "summe" else "einzeln", "arbeit": arbeit},
+                        **g, **summen))
     out.sort(key=lambda p: p["ab"])
     if len({p["ab"] for p in out}) != len(out):
         fehler.append(f"Tarif {name}: zwei Zeiträume mit demselben Stichtag")
@@ -168,14 +187,35 @@ def periode(t, ts=None):
     return gueltig[-1] if gueltig else t["perioden"][0]
 
 
-def summe_arbeit(p):
-    return sum(float(v) for v in p["arbeit"].values())
+def _faktor(p, t):
+    """Umrechnung der eingetragenen Werte auf brutto (netto-Angaben × (1 + MwSt))."""
+    return 1 + float(t.get("mwst_pct", 19)) / 100.0 if p.get("angabe") == "netto" else 1.0
+
+
+def summe_arbeit(p, t=None):
+    """Verbrauchspreis des Zeitraums in ct/kWh brutto (ohne Börsenpreis)."""
+    if p.get("modus") == "summe":
+        v = float(p.get("arbeit_summe_ct") or 0)
+    else:
+        v = sum(float(x) for x in p["arbeit"].values())
+    return v * _faktor(p, t or {})
+
+
+def grund_monat(p, t=None):
+    """Grundpreis des Zeitraums in €/Monat brutto."""
+    if p.get("modus") == "summe":
+        v = float(p.get("grund_summe_eur_monat") or 0)
+    else:
+        v = (float(p.get("anbieter_eur_monat") or 0) + float(p.get("netz_eur_monat") or 0)
+             + float(p.get("mess_eur_monat") or 0)
+             + (float(p.get("netz_eur_jahr") or 0) + float(p.get("mess_eur_jahr") or 0)) / 12.0)
+    return v * _faktor(p, t or {})
 
 
 def endpreis_dynamisch(eur_mwh, t, ts=None):
     p = periode(t, ts)
-    if p is not None:          # Börsenpreis brutto + Bestandteile (brutto)
-        return eur_mwh / 10.0 * (1 + float(t["mwst_pct"]) / 100.0) + summe_arbeit(p)
+    if p is not None:          # Börsenpreis brutto + Verbrauchspreis brutto
+        return eur_mwh / 10.0 * (1 + float(t["mwst_pct"]) / 100.0) + summe_arbeit(p, t)
     return (eur_mwh / 10.0 + float(t["aufschlag_ct"])) * (1 + float(t["mwst_pct"]) / 100.0)
 
 
@@ -204,7 +244,7 @@ def preiskurve(t, slots, von, bis):
 def grundpreis_tag(t, ts=None):
     p = periode(t, ts)
     if p is not None:
-        return (float(p["anbieter_eur_monat"]) * 12.0 + float(p["netz_eur_jahr"]) + float(p["mess_eur_jahr"])) / 365.0
+        return grund_monat(p, t) * 12.0 / 365.0
     return float(t["grundpreis_eur_monat"]) * 12.0 / 365.0
 
 

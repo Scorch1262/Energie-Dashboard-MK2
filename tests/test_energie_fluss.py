@@ -259,6 +259,29 @@ class Messstellen(unittest.TestCase):
         mw.werte["wp_innen"]["zeit"] -= 120
         self.assertIsNone(mw.wert("wp_innen", 60))
 
+    def test_tarif_netto_und_summen(self):
+        """Preisblatt: bis 31.12.2026 nur Summen brutto (9,13 ct, 7,08 €/Monat),
+        ab 1.1.2027 Bestandteile netto, Netz-/Messentgelt je Monat."""
+        import time as _t
+        per = [{"ab": "", "modus": "summe", "arbeit_summe_ct": 9.13, "grund_summe_eur_monat": 7.08},
+               {"ab": "2027-01-01", "angabe": "netto",
+                "arbeit": {"stromsteuer": 2.05, "konzession": 0.11, "kwkg": 0, "stromnev": 2.027, "offshore": 0,
+                           "netzentgelt": 3.36, "beschaffung": 2.008},
+                "netz_eur_monat": 0, "mess_eur_monat": 2.366, "anbieter_eur_monat": 4.193}]
+        t, f = tarife.pruefen({"haus": {"bestandteile": True, "mwst_pct": 19, "perioden": per}})
+        self.assertEqual(f, [])
+        h = t["haus"]
+        dez = _t.mktime((2026, 12, 15, 12, 0, 0, 0, 0, -1))
+        jan = _t.mktime((2027, 1, 15, 12, 0, 0, 0, 0, -1))
+        p1, p2 = h["perioden"]
+        self.assertAlmostEqual(tarife.summe_arbeit(p1, h), 9.13, places=4)
+        self.assertAlmostEqual(tarife.grund_monat(p1, h), 7.08, places=4)
+        self.assertAlmostEqual(tarife.summe_arbeit(p2, h), 11.37, places=2)    # 9,555 netto
+        self.assertAlmostEqual(tarife.grund_monat(p2, h), 7.81, places=2)      # 6,559 netto
+        self.assertAlmostEqual(tarife.preis(h, dez, lambda ts: 100.0)[0], 11.9 + 9.13, places=2)
+        self.assertAlmostEqual(tarife.preis(h, jan, lambda ts: 100.0)[0], 11.9 + 9.555 * 1.19, places=2)
+        self.assertAlmostEqual(tarife.grundpreis_tag(h, jan), 6.559 * 1.19 * 12 / 365, places=5)
+
     def test_tarif_bestandteile_mit_stichtag(self):
         import time as _t
         per = [{"ab": "", "arbeit": {"netzentgelt": 11.34, "konzession": 2.84, "stromsteuer": 2.44, "offshore": 1.12,

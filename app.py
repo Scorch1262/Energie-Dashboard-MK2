@@ -41,7 +41,7 @@ from solar.mqtt import test_broker
 from wp import app_wp
 
 APP_NAME = "Energie-Dashboard-MK2"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 CONFIG_VERSION = 1
 
 

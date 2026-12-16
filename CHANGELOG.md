@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0 – 2026-12-16
+
+- **Verträge – Preisblätter direkt übernehmen:** Je Zeitraum der Preisbestandteile ist jetzt wählbar:
+  - **Werte brutto oder netto** – Netto-Werte (z. B. „So setzen sich Ihre Preise (netto) zusammen“) werden mit der MwSt des Vertrags hochgerechnet.
+  - **Einzelne Bestandteile oder nur Summen** – „nur Summen“ für Preisübersichten, die nur Verbrauchspreis und Grundpreis nennen (z. B. „bis 31.12.2026: 9,13 ct/kWh, 7,08 €/Monat brutto“).
+  - Netzentgelt-Grundpreis und Messentgelte wahlweise in **€/Monat oder €/Jahr**.
+- Bestandteile gegliedert wie auf den Preisblättern: Steuern, Abgaben und Umlagen (inkl. „Aufschlag für besondere Netznutzung“) · Netzentgelte, Messstellenbetrieb · Versorgeranteil (Verbrauchs- und Grundpreis).
+- Unter jedem Zeitraum stehen Verbrauchspreis und Grundpreis netto und brutto zum Vergleich mit dem Preisblatt; das MwSt-Feld ist bei Preisbestandteilen immer sichtbar.
+- Bestehende Zeiträume (brutto, €/Jahr) bleiben unverändert gültig.
+
 ## 2.0.0 – 2026-12-15
 
 - **Neuer Reiter „Diagramme“:** bis zu 60 Liniendiagramme aus MQTT-Topics, nach Gruppen geordnet, 1–4 Spalten, Filter nach Gruppe, Zeitraum 1–72 h. Diagrammhöhen wie im MQTT-Dashboard-MK4 (Klein 160 px, Mittel 240 px, Groß 360 px), Optik wie der Rest des Programms. Je Diagramm bis zu 12 Topics mit eigener Bezeichnung, Farbe, Einheit und Achse (auto/links/rechts, zweite Y-Achse rechts), feste Y-Grenzen je Achse, Linie oder Stufen (Schaltzustände), Fläche füllen, eigener fester Zeitraum. Legende mit aktuellem Wert (anklicken blendet die Linie aus), Tooltip mit Zeitpunkt und Werten. Diagramme direkt im Reiter anlegen, bearbeiten, verschieben und löschen.

@@ -13,7 +13,7 @@
 | **Kosten** | zwei Stromverträge (dynamisch, fest oder per MQTT, auch mit Preisbestandteilen), Kosten je Vertrag, Bereich, Monat und Gruppe |
 | **Diagramme** | eigener Reiter mit MQTT-Diagrammen – Konfiguration aus dem **MQTT-Dashboard-MK4** hochladbar |
 
-Nur Python-Standardbibliothek – läuft als Windows-exe, unter Linux, auf dem Raspberry Pi und auf OpenWrt-Routern (z. B. GL.iNet Brume 2). Aktuelle Version: **2.0.0** (Änderungen: [CHANGELOG.md](CHANGELOG.md)).
+Nur Python-Standardbibliothek – läuft als Windows-exe, unter Linux, auf dem Raspberry Pi und auf OpenWrt-Routern (z. B. GL.iNet Brume 2). Aktuelle Version: **2.1.0** (Änderungen: [CHANGELOG.md](CHANGELOG.md)).
 
 ## Inhalt
 
@@ -190,11 +190,12 @@ Netz ── Z1 ──┬── Z2 ──┬── Wärmepumpe (innen / außen)
 | Name | frei, z. B. „Tibber“, „SimplyGreen“ – erscheint überall auf der Seite und per MQTT |
 | Preisart | **dynamisch** (Börsenpreis + Aufschlag), **fest** oder **per MQTT** (ct/kWh; €/kWh → Faktor 100) |
 | Aufschlag netto, MwSt | Endpreis = (Börsenpreis + Aufschlag) × (1 + MwSt) |
-| Preisbestandteile | statt Aufschlag/Grundpreis die Werte vom Preisblatt (brutto): Netzentgelt, Konzessionsabgabe, Stromsteuer, Umlagen, Beschaffung, Grundpreise – mit Stichtagen („gültig ab“) |
+| Preisbestandteile | statt Aufschlag/Grundpreis die Werte vom Preisblatt, je Zeitraum mit Stichtag („gültig ab“): **brutto oder netto**, **einzeln** (Steuern/Umlagen, Netzentgelte, Messentgelte in €/Monat oder €/Jahr, Versorgeranteil) oder **nur Summen** (Verbrauchspreis und Grundpreis gesamt) |
 | Fester Preis | Arbeitspreis bei „fest“ und Ersatz, wenn kein Börsen-/MQTT-Preis da ist |
 | Grundpreis | €/Monat, anteilig in Monats-/Jahreskosten |
 | lädt den Speicher | der Haushaltsvertrag steuert den Speicher selbst (z. B. Tibber) – Smart-Laden dann höchstens im Probebetrieb |
 
+- **Beispiel Preisblatt**: Zeitraum 1 (gültig ab leer) „nur Summen“, brutto: 9,13 ct/kWh und 7,08 €/Monat. Zeitraum 2 gültig ab 01.01.2027, „einzelne Bestandteile“, netto: Stromsteuer 2,05 · Konzessionsabgabe 0,11 · besondere Netznutzung 2,027 · Netzentgelt 3,36 · Versorgeranteil 2,008 ct/kWh, Messentgelte 2,366 €/Monat, Versorgeranteil-Grundpreis 4,193 €/Monat. Die Kontrollzeile zeigt dann 11,37 ct/kWh und 7,81 €/Monat brutto – wie auf dem Preisblatt.
 - Börsenpreis: EPEX Day-Ahead (15 min) aus derselben Quelle wie Smart-Laden; Gebotszone im Reiter Solar → Smart-Laden.
 - Kosten werden im Augenblick des Bezugs mit dem gültigen Preis berechnet – die Rechnung des Anbieters kann leicht abweichen.
 - **Monate je Anbieter**: Netzbezug, Arbeitspreis, Grundpreis (anteilig nach erfassten Tagen), Summe und Ø-Preis als Diagramm und Tabelle. **Gruppen**: Monatsverbrauch, Netzkosten und Eigenversorgung je Gruppe.

@@ -153,7 +153,8 @@ PAGE = r"""<!doctype html>
 .tper input[type=date],.row input[type=date]{background:var(--bg2);border:1px solid var(--line2);padding:5px 8px;color:var(--txt);font-family:var(--mono);font-size:12.5px;color-scheme:dark;outline:none}
 .tper{border:1px solid var(--line);border-left:3px solid var(--line2);padding:6px 12px 10px;margin:10px 0;background:rgba(255,255,255,.012)}
 .tper .tph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}.tper .tph b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.tper .rl{font-size:12px}.tper .tp-sum{font-family:var(--mono);font-size:11.5px;color:var(--amber);margin-top:6px}
+.tper .rl{font-size:12px}.tper .tpg{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:12px 0 2px;opacity:.85}
+.tper select{background:var(--bg2);border:1px solid var(--line2);padding:5px 8px;color:var(--txt);font-family:var(--mono);font-size:12px;width:auto!important;display:inline-block}.tper .tp-sum{font-family:var(--mono);font-size:11.5px;color:var(--amber);margin-top:6px}
 .f select,.ms select,.sel2{width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);padding:8px 9px;font-family:var(--mono);font-size:12.5px;outline:none;color:var(--txt)}
 .ms .f input[type=text],.ms .f input[type=number]{background:var(--panel)}
 .topics{max-height:360px;overflow:auto;margin-top:10px}
@@ -439,7 +440,7 @@ PAGE = r"""<!doctype html>
       <div class="f"><label>Einspeisevergütung (ct/kWh)</label><input type="number" step="0.01" min="0" id="t_einsp"><div class="h">für die Einspeisung am Netzanschluss</div></div>
     </div>
     <div class="acts"><button class="btn pri" id="tSave">Verträge speichern</button><span class="msg" id="tMsg"></span></div>
-    <div class="note"><b>Preisbestandteile:</b> Häkchen „Preisbestandteile einzeln eintragen“ setzen und die Werte vom Preisblatt des Anbieters übernehmen (alle brutto). Ändern sich Preise zu einem Stichtag (z. B. ab 1. Januar), einen weiteren Zeitraum mit „gültig ab“ anlegen – bis dahin gilt der vorige. Dynamischer Arbeitspreis = Börsenpreis × (1 + MwSt) + Summe der Bestandteile; Grundpreis = Anbietergebühr + (Netz- und Messstellenentgelte ÷ 12).</div>
+    <div class="note"><b>Preisbestandteile:</b> Häkchen „Preisbestandteile vom Preisblatt eintragen“ setzen und die Werte übernehmen – je Zeitraum wahlweise <b>brutto oder netto</b> (netto wird mit der MwSt des Vertrags hochgerechnet) und als <b>einzelne Bestandteile</b> (Steuern/Umlagen, Netzentgelte und Messentgelte je €/Monat oder €/Jahr, Versorgeranteil) oder <b>nur als Summen</b> (Verbrauchspreis und Grundpreis gesamt, z. B. aus der Preisübersicht). Ändern sich Preise zu einem Stichtag (z. B. ab 1. Januar), einen weiteren Zeitraum mit „gültig ab“ anlegen – bis dahin gilt der vorige. Unter jedem Zeitraum steht die Summe brutto zum Vergleich mit dem Preisblatt. Dynamischer Arbeitspreis = Börsenpreis × (1 + MwSt) + Verbrauchspreis brutto.</div>
     <div class="note">Ohne Bestandteile: Dynamischer Preis = (Börsenpreis + Aufschlag) × (1 + MwSt). Der Börsenpreis (EPEX Day-Ahead, Viertelstunden) kommt aus derselben Quelle wie Smart-Laden; die Gebotszone stellst du im Reiter <a href="#so">Solar</a> → Smart-Laden ein. In den Aufschlag gehören Netzentgelt, Umlagen, Stromsteuer und die Gebühr des Anbieters (netto). Fehlt der Börsenpreis, wird der feste Preis als Ersatz verwendet.</div>
   </div></div>
   </div>
@@ -1481,38 +1482,59 @@ function tBuild(){ if(!CFG) return; const T=CFG.energie.tarife; const out=[];
       else if(typ==='chk') ctl=`<input type="checkbox" class="mqcb" id="t_${t}_${k}" ${v?'checked':''}>`;
       else ctl=`<input type="${typ}" id="t_${t}_${k}" value="${esc(v??'')}" ${typ==='number'?'step="any" style="width:110px"':'style="width:230px;background:var(--bg2);border:1px solid var(--line2);padding:6px 8px;font-family:var(--mono);font-size:12.5px;color:var(--txt);outline:none"'}${k==='mqtt_topic'?' data-topic="1"':''}>`;
       return `<div class="row" data-k="${k}"><div class="rl">${esc(l)}</div><div class="rc">${ctl}</div></div>`; }).join('');
-    const bt=`<div class="row" data-k="bestandteile"><div class="rl">Preisbestandteile einzeln eintragen (brutto, mit Stichtag)</div><div class="rc"><input type="checkbox" class="mqcb" id="t_${t}_bestandteile" ${T[t].bestandteile?'checked':''}></div></div>
+    const bt=`<div class="row" data-k="bestandteile"><div class="rl">Preisbestandteile vom Preisblatt eintragen (brutto oder netto, mit Stichtag)</div><div class="rc"><input type="checkbox" class="mqcb" id="t_${t}_bestandteile" ${T[t].bestandteile?'checked':''}></div></div>
       <div id="tPer_${t}"></div><div class="acts" id="tPerAdd_${t}" style="margin-top:4px"><button class="btn" data-add="${t}">+ Zeitraum (neuer Stichtag)</button><span class="small" id="tPerHint_${t}"></span></div>`;
     out.push(`<div><div class="ph" style="padding-left:0"><b style="color:${c}">● ${esc(titel)}</b></div>${rows}${bt}</div>`); }
   $('tForm').innerHTML=out.join(''); $('t_einsp').value=T.einspeisung_ct;
   TPER={haus:JSON.parse(JSON.stringify(T.haus.perioden||[])),wp:JSON.parse(JSON.stringify(T.wp.perioden||[]))};
   for(const t of ['haus','wp']){ tPerZeichnen(t); $('t_'+t+'_bestandteile').onchange=()=>tSicht(t); document.querySelector(`[data-add="${t}"]`).onclick=()=>{ tPerLesen(t);
-      const letzte=TPER[t][TPER[t].length-1]; const neu=letzte?JSON.parse(JSON.stringify(letzte)):{ab:'',arbeit:{},anbieter_eur_monat:0,netz_eur_jahr:0,mess_eur_jahr:0};
+      const letzte=TPER[t][TPER[t].length-1]; const neu=letzte?JSON.parse(JSON.stringify(letzte)):tPerLeer();
       if(letzte){ const d=new Date(); neu.ab=(d.getFullYear()+1)+'-01-01'; if(TPER[t].some(p=>p.ab===neu.ab)) neu.ab=''; }
       TPER[t].push(neu); tPerZeichnen(t); }; }
   for(const t of ['haus','wp']){ const sel=$('t_'+t+'_art'); const vis=()=>{ const a=sel.value; document.querySelectorAll(`#tForm [id^="t_${t}_"]`).forEach(el=>{ const k=el.id.slice(3+t.length); const row=el.closest('.row');
-      if(['aufschlag_ct','mwst_pct'].includes(k)) row.style.display=a==='dynamisch'?'':'none'; if(['mqtt_topic','mqtt_pfad','mqtt_faktor'].includes(k)) row.style.display=a==='mqtt'?'':'none'; }); tSicht(t); }; sel.onchange=vis; vis(); } }
-// Preisbestandteile je Zeitraum (Stichtag „gültig ab“), Werte brutto wie auf dem Preisblatt des Anbieters
-const T_ARB=[['netzentgelt','Netznutzungsentgelt'],['konzession','Konzessionsabgabe'],['stromsteuer','Stromsteuer'],['offshore','Offshore-Netzumlage'],
-  ['kwkg','KWKG-Umlage'],['stromnev','StromNEV-Umlage'],['beschaffung','Weitere Beschaffungskosten'],['sonstiges','Sonstiges / Anbieteraufschlag']];
-const T_GRD=[['anbieter_eur_monat','Anbietergebühr','€/Monat'],['netz_eur_jahr','Netzentgelte','€/Jahr'],['mess_eur_jahr','Messstellenentgelte','€/Jahr']];
+      if(k==='aufschlag_ct') row.style.display=a==='dynamisch'?'':'none'; if(k==='mwst_pct') row.style.display=(a==='dynamisch'||$('t_'+t+'_bestandteile').checked)?'':'none'; if(['mqtt_topic','mqtt_pfad','mqtt_faktor'].includes(k)) row.style.display=a==='mqtt'?'':'none'; }); tSicht(t); }; sel.onchange=vis; vis(); } }
+// Preisbestandteile je Zeitraum (Stichtag „gültig ab“), Werte brutto oder netto wie auf dem Preisblatt des Anbieters
+const T_ABS=[['Steuern, Abgaben und Umlagen',[['stromsteuer','Stromsteuer'],['konzession','Konzessionsabgabe'],['kwkg','KWKG-Umlage'],['stromnev','Aufschlag für besondere Netznutzung (§ 19 StromNEV)'],['offshore','Offshore-Netzumlage']],[]],
+  ['Netzentgelte, Messstellenbetrieb',[['netzentgelt','Netzentgelt – Verbrauchspreis']],[['netz','Netzentgelt – Grundpreis'],['mess','Messentgelte']]],
+  ['Versorgeranteil (Anbieter)',[['beschaffung','Versorgeranteil – Verbrauchspreis'],['sonstiges','Sonstiges / weiterer Aufschlag']],[['anbieter','Versorgeranteil – Grundpreis']]]];
 let TPER={haus:[],wp:[]};
+const tPerLeer=()=>({ab:'',angabe:'brutto',modus:'einzeln',arbeit:{},anbieter_eur_monat:0,netz_eur_monat:0,netz_eur_jahr:0,mess_eur_monat:0,mess_eur_jahr:0,arbeit_summe_ct:0,grund_summe_eur_monat:0});
 function tSicht(t){ const an=$('t_'+t+'_bestandteile').checked, art=$('t_'+t+'_art').value;
   $('tPer_'+t).style.display=an?'':'none'; $('tPerAdd_'+t).style.display=an?'':'none';
   for(const k of ['aufschlag_ct','grundpreis_eur_monat']){ const r=$('t_'+t+'_'+k); if(r) r.closest('.row').style.display=an?'none':(k==='aufschlag_ct'&&art!=='dynamisch'?'none':''); }
-  $('tPerHint_'+t).textContent=an&&art!=='dynamisch'?'Hinweis: Bei dieser Preisart zählen nur die Grundpreis-Bestandteile; der Arbeitspreis bleibt wie eingestellt.':'';
-  if(an&&!TPER[t].length){ TPER[t].push({ab:'',arbeit:{},anbieter_eur_monat:0,netz_eur_jahr:0,mess_eur_jahr:0}); tPerZeichnen(t); } }
+  const mw=$('t_'+t+'_mwst_pct'); if(mw) mw.closest('.row').style.display=(an||art==='dynamisch')?'':'none';
+  $('tPerHint_'+t).textContent=an&&art!=='dynamisch'?'Hinweis: Bei dieser Preisart zählen nur die Grundpreise; der Arbeitspreis bleibt wie eingestellt.':'';
+  if(an&&!TPER[t].length){ TPER[t].push(tPerLeer()); tPerZeichnen(t); } }
+function tGrund(p,k){ if(k==='anbieter') return [Number(p.anbieter_eur_monat||0),'monat'];
+  const m=Number(p[k+'_eur_monat']||0), j=Number(p[k+'_eur_jahr']||0); return j&&!m?[j,'jahr']:[m+j/12,'monat']; }
 function tPerZeichnen(t){
-  const mw=Number(($('t_'+t+'_mwst_pct')||{}).value||19);
-  $('tPer_'+t).innerHTML=TPER[t].map((p,i)=>{ const sa=T_ARB.reduce((a,[k])=>a+Number(p.arbeit[k]||0),0), gm=Number(p.anbieter_eur_monat||0)+(Number(p.netz_eur_jahr||0)+Number(p.mess_eur_jahr||0))/12;
-    return `<div class="tper" data-i="${i}"><div class="tph"><b>Zeitraum ${i+1}</b> gültig ab <input type="date" class="tp-ab" value="${esc(p.ab||'')}"><span class="small">${p.ab?'':'leer = von Anfang an'}</span><button class="btn" data-del="${i}" style="margin-left:auto">entfernen</button></div>
-      ${T_ARB.map(([k,n])=>`<div class="row"><div class="rl">${n} <span class="small">ct/kWh</span></div><div class="rc"><input type="number" step="any" class="tp-a" data-k="${k}" value="${p.arbeit[k]??0}"></div></div>`).join('')}
-      ${T_GRD.map(([k,n,e])=>`<div class="row"><div class="rl">${n} <span class="small">${e}</span></div><div class="rc"><input type="number" step="any" class="tp-g" data-k="${k}" value="${p[k]??0}"></div></div>`).join('')}
-      <div class="tp-sum">Bestandteile ${nf(sa,3)} ct/kWh · Arbeitspreis = Börsenpreis × ${nf(1+mw/100,2)} + ${nf(sa,2)} ct · Grundpreis ${nf(gm,2)} €/Monat</div></div>`; }).join('');
+  const mw=Number(($('t_'+t+'_mwst_pct')||{}).value||19), f=1+mw/100;
+  $('tPer_'+t).innerHTML=TPER[t].map((p,i)=>{ const netto=p.angabe==='netto', summe=p.modus==='summe';
+    const sa=summe?Number(p.arbeit_summe_ct||0):Object.values(p.arbeit||{}).reduce((a,v)=>a+Number(v||0),0);
+    const gm=summe?Number(p.grund_summe_eur_monat||0):Number(p.anbieter_eur_monat||0)+Number(p.netz_eur_monat||0)+Number(p.mess_eur_monat||0)+(Number(p.netz_eur_jahr||0)+Number(p.mess_eur_jahr||0))/12;
+    const ab=netto?sa*f:sa, gb=netto?gm*f:gm, ang=netto?'netto':'brutto';
+    const zeile=(lbl,einh,inp)=>`<div class="row"><div class="rl">${lbl} <span class="small">${einh}</span></div><div class="rc">${inp}</div></div>`;
+    let felder;
+    if(summe) felder=`<div class="tpg">Summen laut Preisblatt (${ang})</div>`+zeile('Verbrauchspreis gesamt','ct/kWh · ohne Börsenpreis',`<input type="number" step="any" class="tp-s" data-k="arbeit_summe_ct" value="${p.arbeit_summe_ct??0}">`)
+      +zeile('Grundpreis gesamt','€/Monat',`<input type="number" step="any" class="tp-s" data-k="grund_summe_eur_monat" value="${p.grund_summe_eur_monat??0}">`);
+    else felder=T_ABS.map(([titel,arb,grd])=>`<div class="tpg">${titel}</div>`
+      +arb.map(([k,n])=>zeile(n,'ct/kWh',`<input type="number" step="any" class="tp-a" data-k="${k}" value="${(p.arbeit||{})[k]??0}">`)).join('')
+      +grd.map(([k,n])=>{ const [v,je]=tGrund(p,k); return zeile(n,'',`<input type="number" step="any" class="tp-g" data-k="${k}" value="${Math.round(v*10000)/10000}">`
+          +(k==='anbieter'?'<span class="small" style="margin-left:6px">€/Monat</span>':`<select class="tp-je" data-k="${k}" style="margin-left:6px"><option value="monat" ${je==='monat'?'selected':''}>€/Monat</option><option value="jahr" ${je==='jahr'?'selected':''}>€/Jahr</option></select>`)); }).join('')).join('');
+    return `<div class="tper" data-i="${i}"><div class="tph"><b>Zeitraum ${i+1}</b> gültig ab <input type="date" class="tp-ab" value="${esc(p.ab||'')}"><span class="small">${p.ab?'':'leer = von Anfang an'}</span>
+      <select class="tp-ang"><option value="brutto" ${netto?'':'selected'}>Werte brutto</option><option value="netto" ${netto?'selected':''}>Werte netto (zzgl. ${nf(mw,0)} % MwSt)</option></select>
+      <select class="tp-mod"><option value="einzeln" ${summe?'':'selected'}>einzelne Bestandteile</option><option value="summe" ${summe?'selected':''}>nur Summen</option></select>
+      <button class="btn" data-del="${i}" style="margin-left:auto">entfernen</button></div>${felder}
+      <div class="tp-sum">Verbrauchspreis ${netto?nf(sa,3)+' ct netto = ':''}${nf(ab,2)} ct/kWh brutto · Grundpreis ${netto?nf(gm,3)+' € netto = ':''}${nf(gb,2)} €/Monat brutto<br>Arbeitspreis (dynamisch) = Börsenpreis × ${nf(f,2)} + ${nf(ab,2)} ct</div></div>`; }).join('');
   $('tPer_'+t).querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ tPerLesen(t); TPER[t].splice(Number(b.dataset.del),1); tPerZeichnen(t); });
-  $('tPer_'+t).querySelectorAll('input').forEach(el=>el.onchange=()=>{ tPerLesen(t); tPerZeichnen(t); }); }
-function tPerLesen(t){ TPER[t]=[...$('tPer_'+t).querySelectorAll('.tper')].map(d=>{ const p={ab:d.querySelector('.tp-ab').value||'',arbeit:{}};
-    d.querySelectorAll('.tp-a').forEach(i=>p.arbeit[i.dataset.k]=Number(i.value||0)); d.querySelectorAll('.tp-g').forEach(i=>p[i.dataset.k]=Number(i.value||0)); return p; }); }
+  $('tPer_'+t).querySelectorAll('input,select').forEach(el=>el.onchange=()=>{ tPerLesen(t); tPerZeichnen(t); }); }
+function tPerLesen(t){ TPER[t]=[...$('tPer_'+t).querySelectorAll('.tper')].map((d,i)=>{ const alt=TPER[t][i]||tPerLeer();
+    const p=Object.assign(tPerLeer(),JSON.parse(JSON.stringify(alt)),{ab:d.querySelector('.tp-ab').value||'',angabe:d.querySelector('.tp-ang').value,modus:d.querySelector('.tp-mod').value});
+    d.querySelectorAll('.tp-s').forEach(x=>p[x.dataset.k]=Number(x.value||0));
+    if(d.querySelector('.tp-a')){ p.arbeit={}; d.querySelectorAll('.tp-a').forEach(x=>p.arbeit[x.dataset.k]=Number(x.value||0)); }
+    d.querySelectorAll('.tp-g').forEach(x=>{ const k=x.dataset.k, v=Number(x.value||0); if(k==='anbieter'){ p.anbieter_eur_monat=v; return; }
+      const je=(d.querySelector(`.tp-je[data-k="${k}"]`)||{}).value||'monat'; p[k+'_eur_monat']=je==='monat'?v:0; p[k+'_eur_jahr']=je==='jahr'?v:0; });
+    return p; }); }
 $('tSave').onclick=async()=>{ if(!CFG) return; const T=JSON.parse(JSON.stringify(CFG.energie.tarife));
   for(const t of ['haus','wp']) for(const [k,,typ] of TF){ const el=$('t_'+t+'_'+k); if(!el) continue; T[t][k]=typ==='chk'?el.checked:typ==='number'?(el.value===''?null:Number(el.value)):el.value.trim(); }
   T.einspeisung_ct=Number($('t_einsp').value);
